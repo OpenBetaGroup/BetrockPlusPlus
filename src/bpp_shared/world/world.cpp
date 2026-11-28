@@ -1481,7 +1481,7 @@ void WorldManager::FlushBleedWrites() {
 void WorldManager::SetViewRadius(int _viewRadius) {
 	int newViewRadius = std::max(3, _viewRadius);
 	viewRadius = newViewRadius;
-	simulationRadius = std::min(3, newViewRadius);
+	simulationRadius = std::min(9, newViewRadius);
 }
 
 void WorldManager::NotifyNeighborsOfUpdate(Int3 _globalPos, BlockType _blockId) {
