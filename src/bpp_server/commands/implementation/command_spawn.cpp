@@ -40,7 +40,7 @@ void TeleportToSpawn(const strategos::CmdNode&, void* _userData) {
 	// We can do a generic tp since the chunk is guaranteed to be loaded
 	if (hasSpawnChunksEnabled) {
 		Vec3 dest{ double(ipos.x) + 0.5, double(overworld->GetHeightValue(ipos.x, ipos.z)) + 0.01,
-			       double(ipos.z) + 0.5 };
+				   double(ipos.z) + 0.5 };
 		if (ctx.world->dimension->id != Dimension::Overworld) {
 			ctx.server->SendPlayerToDimension(Dimension::Overworld, *ctx.session, dest);
 			return;
@@ -63,6 +63,10 @@ void TeleportToSpawn(const strategos::CmdNode&, void* _userData) {
 
 void SetSpawnPos(const strategos::CmdNode& _cmd, void* _userData) {
 	auto& ctx = CmdCtx(_userData);
+	if (!IsOperator(ctx)) {
+		SendErrorFeedback(ctx, ERROR_OPERATOR);
+		return;
+	}
 	auto cmdPos = _cmd.get_arg<strategos::Vec3>("pos");
 	if (!cmdPos) {
 		SendErrorFeedback(ctx, ERROR_REASON_PARAMETERS);
@@ -105,9 +109,9 @@ void GetSpawn(const strategos::CmdNode&, void* _userData) {
 
 void RegisterSpawn(strategos::BrigadierContext& _dispatcher) {
 	_dispatcher.add_command(
-		strategos::Node::literal("spawn").describe("Teleport to, get and set spawn").executes(TeleportToSpawn)
-		.op()
+	strategos::Node::literal("spawn").describe("Teleport to, get and set spawn").executes(TeleportToSpawn)
 		.then(strategos::Node::literal("set").describe("Set world spawn at current x,z position")
+		// TODO: Using .op() on this doesn't seem to work. Look into this maybe?
 			.then(strategos::Node::vec3("pos").describe("Set world spawn at passed x,z position (requires x,y,z)").executes(SetSpawnPos)))
 		.then(strategos::Node::literal("get").describe("Get world spawn").executes(GetSpawn))
 	);
