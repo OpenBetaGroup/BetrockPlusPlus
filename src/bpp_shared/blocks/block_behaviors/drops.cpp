@@ -242,7 +242,7 @@ std::vector<ItemStack> GetBlockDrops(BlockType _blockId, uint8_t _meta, Java::Ra
 
 	const BlockBehavior& behavior = blockBehaviors[static_cast<uint8_t>(_blockId)];
 	int count = behavior.quantityDropped ? behavior.quantityDropped(_rng) : 1;
-	int16_t damage = behavior.damageDropped ? behavior.damageDropped(_meta) : 0;
+	ItemDamage damage = behavior.damageDropped ? behavior.damageDropped(_meta) : 0;
 
 	for (int i = 0; i < count; i++) {
 		ItemId id = behavior.idDropped ? behavior.idDropped(_meta, _rng) : ItemId(_blockId);
