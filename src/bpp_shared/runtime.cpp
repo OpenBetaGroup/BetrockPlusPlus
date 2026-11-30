@@ -117,10 +117,8 @@ void Runtime::Tick(std::vector<std::shared_ptr<PlayerSession>>& _players, bool _
 		auto& world = it.second;
 
 		auto& thisPlayers = activePlayers[dimension];
-		if (thisPlayers.size() <= 0)
-			continue;
-
-		world->Tick(thisPlayers, _advanceSimulation, profiler);
+		const bool hasPlayers = !thisPlayers.empty();
+		world->Tick(thisPlayers, _advanceSimulation && hasPlayers, profiler);
 		world->Update(thisPlayers);
 	}
 }
