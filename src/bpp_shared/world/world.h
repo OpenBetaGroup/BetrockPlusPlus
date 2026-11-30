@@ -27,6 +27,7 @@
 #include "generator/overworld/biome_gen.h"
 #include "helpers/aabb.h"
 #include "helpers/explosion.h"
+#include "helpers/concurrency.h"
 #include "inventory/inventory.h"
 #include "items/item_properties.h"
 #include "java_math.h"
@@ -98,7 +99,7 @@ private:
 	static BiomeGenerator biomeGenerator;
 
 public:
-	BS::thread_pool<> pool{ 2 };
+	BS::thread_pool<> pool{ ThreadAmount::WORLD_GEN };
 	std::unique_ptr<RegionManager> regionManager = nullptr;
 	TickTime elapsedTicks = 0;
 	int skylightOffset = 0;

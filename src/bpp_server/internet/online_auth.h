@@ -7,7 +7,8 @@
 
 #ifdef ONLINE_MODE_AUTHENTICATION
 #pragma once
-#include "../bpp_shared/helpers/java/java_random.h"
+#include "helpers/java/java_random.h"
+#include "helpers/concurrency.h"
 #include "BS_thread_pool.hpp"
 #include "logger.h"
 #include <cstdint>
@@ -29,6 +30,6 @@ struct Authentication {
 	std::future<bool> IsRegisteredUsernameAsync(std::string _serverId, std::string _username);
 
 private:
-	BS::thread_pool<> pool{ 2 };
+	BS::thread_pool<> pool{ ThreadAmount::ONLINE_AUTH };
 };
 #endif

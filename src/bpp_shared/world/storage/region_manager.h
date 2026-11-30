@@ -11,6 +11,7 @@
 #include "numeric_structs.h"
 #include "region.h"
 #include "tile_entities/tile_entity_base.h"
+#include "helpers/concurrency.h"
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -31,7 +32,7 @@ class WorldManager;
 struct RegionManager {
 	std::function<void()> onIoError;
 
-	BS::thread_pool<> iopool{ 2 };
+	BS::thread_pool<> iopool{ ThreadAmount::REGION_MANAGER };
 
 	static constexpr size_t MAX_PENDING_REGIONS = 32;
 

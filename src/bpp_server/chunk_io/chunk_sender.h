@@ -55,7 +55,7 @@ struct ChunkSender {
 	// Drained in-order by flush() after the full-chunk queue.
 	std::unordered_map<PlayerSessionMP*, std::vector<PendingSubRegion>> subRegionFlight;
 
-	BS::thread_pool<> pool{ 2 };
+	BS::thread_pool<> pool{ ThreadAmount::CHUNK_SENDER };
 
 	// reuse chunk packets across clients for 1 tick.
 	std::unordered_map<const Chunk*, std::shared_future<Packet::ChunkData>> tickPackets;
