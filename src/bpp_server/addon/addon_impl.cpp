@@ -211,11 +211,11 @@ static void ForEachChunkVoxel(const Chunk& _chunk, WriteFn&& _write) {
 	}
 }
 
-bool IsReadyChunk(bp_world* _world, bp_int2_xz _pos) {
+bool IsChunkLoaded(bp_world* _world, bp_int2_xz _pos) {
 	return GetReadyChunk(_world, _pos) != nullptr;
 }
 
-bool IsFinishedChunk(bp_world* _world, bp_int2_xz _pos) {
+bool IsChunkFinished(bp_world* _world, bp_int2_xz _pos) {
 	auto* chunk = GetReadyChunk(_world, _pos);
 	return chunk && chunk->state.load() == ChunkState::Populated;
 }
@@ -459,8 +459,8 @@ bp_api MakeAddonAPI(Addon* _addon) {
 		.world = { .setBlock = SetBlock,
 			.getBlock = GetBlock,
 			.sendBlockUpdate = SendBlockUpdate,
-			.isReadyChunk = IsReadyChunk,
-			.isFinishedChunk = IsFinishedChunk,
+			.isChunkLoaded = IsChunkLoaded,
+			.isChunkFinished = IsChunkFinished,
 			.getChunkBlockArray = GetChunkBlockArray,
 			.getChunkMetaArray = GetChunkMetaArray,
 			.getChunkBlockMetaArray = GetChunkBlockMetaArray,
