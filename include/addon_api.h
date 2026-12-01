@@ -153,7 +153,7 @@ struct bp_api {
 		bp_block (*getBlock)(bp_world* world, bp_block_pos pos);
 		void (*sendBlockUpdate)(bp_world* world, bp_block_pos pos, bp_block block);
 		// Chunk functions
-		bool (*isChunkReady)(bp_world* world, bp_int2_xz pos); // If the Chunk is currently loaded
+		bool (*isChunkLoaded)(bp_world* world, bp_int2_xz pos); // If the Chunk is currently loaded
 		bool (*isChunkFinished)(bp_world* world, bp_int2_xz pos); // If Chunk is currently loaded and fully populated
 		// Get chunk data
 		bool (*getChunkBlockArray)(bp_world* world, bp_int2_xz pos, int8_t* out); // out = BP_CHUNK_VOLUME (32768 Bytes)
