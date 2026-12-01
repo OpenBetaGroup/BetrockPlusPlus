@@ -180,6 +180,42 @@ void SendBlockUpdate(bp_world* _world, bp_block_pos _pos, bp_block _block) {
 	                     chunk->cpos);
 }
 
+bool IsLoadedChunk(bp_world* _world, bp_int2_xz _pos) {
+    auto world = reinterpret_cast<WorldManager*>(_world);
+    auto* chunk = world->GetChunkRaw({ _pos.x >> 4, _pos.z >> 4 });
+    if (!chunk)
+        return false;
+    return true;
+}
+
+bool IsFinishedChunk(bp_world* _world, bp_int2_xz _pos) {
+    auto world = reinterpret_cast<WorldManager*>(_world);
+    auto* chunk = world->GetChunkRaw({ _pos.x >> 4, _pos.z >> 4 });
+    if (!chunk)
+        return false;
+	return (chunk->state == ChunkState::Populated);
+}
+
+// "_out" needs to be 32768 Bytes!
+bool GetChunkBlockArray(bp_world* _world, bp_int2_xz _pos, int8_t* _out) {
+    if (!_out)
+        return false;
+    auto world = reinterpret_cast<WorldManager*>(_world);
+    auto* chunk = world->GetChunkRaw({ _pos.x >> 4, _pos.z >> 4 });
+    if (!chunk)
+        return false;
+
+    for (int x = 0; x < CHUNK_WIDTH; x++) {
+        for (int z = 0; z < CHUNK_WIDTH; z++) {
+            for (int y = 0; y < CHUNK_HEIGHT; y++) {
+                _out[y + (z * CHUNK_HEIGHT) + (x * CHUNK_HEIGHT * CHUNK_WIDTH)] =
+                    int8_t(chunk->GetBlock({ x, y, z }));
+            }
+        }
+    }
+    return true;
+}
+
 bool ExecuteCommand(const bp_api* _api, bp_player* _sender, const char* _command) noexcept {
 	try {
 		if (!_api || !_api->internal || !_command)
@@ -347,7 +383,7 @@ bp_api MakeAddonAPI(Addon* _addon) {
 		.server = { .getPlayerCount = GetPlayerCount, .getPlayerAt = GetPlayerAt, .stop = ServerStop, .getMsptAverage = ServerGetMsptAverage, .getTpsAverage = ServerGetTpsAverage, .getVersion = ServerGetVersion },
 		.player = { .sendMessage = PlayerSendMessage, .kick = PlayerKick, .getUsername = PlayerGetUsername, .getEntity = PlayerGetEntity, },
 		.entity = { .getPosition = EntityGetPosition, .setPosition = EntitySetPosition, .getWorld = EntityGetWorld, .toPlayer = EntityToPlayer },
-		.world = { .setBlock = SetBlock, .getBlock = GetBlock, .sendBlockUpdate = SendBlockUpdate },
+		.world = { .setBlock = SetBlock, .getBlock = GetBlock, .sendBlockUpdate = SendBlockUpdate, .getChunkBlockArray = GetChunkBlockArray },
 		.cmd = { .makeNode = MakeCommandNode,
 			.makeIntegerEx = MakeIntegerCmdNode,
 			.makeFloatEx = MakeFloatCmdNode,

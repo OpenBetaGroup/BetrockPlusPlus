@@ -16,7 +16,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define ADDON_API_VERSION 6
+#define ADDON_API_VERSION 7
 
 typedef struct bp_api bp_api;
 typedef struct bp_player bp_player;
@@ -30,6 +30,22 @@ typedef struct {
 	double y;
 	double z;
 } bp_vec3;
+
+typedef struct {
+	int32_t x;
+	int32_t y;
+	int32_t z;
+} bp_int3;
+
+typedef struct {
+	int32_t x;
+	int32_t z;
+} bp_int2_xz;
+
+typedef struct {
+	int32_t x;
+	int32_t y;
+} bp_int2_xy;
 
 typedef struct {
 	int16_t id;
@@ -131,6 +147,18 @@ struct bp_api {
 		void (*setBlock)(bp_world* world, bp_block_pos pos, bp_block block);
 		bp_block (*getBlock)(bp_world* world, bp_block_pos pos);
 		void (*sendBlockUpdate)(bp_world* world, bp_block_pos pos, bp_block block);
+		// Chunk state checks
+		//bool (*isExistingChunk)(bp_world* _world, bp_int2_xz _pos); // If Chunk exists on disk or is in memory
+		bool (*isLoadedChunk)(bp_world* _world, bp_int2_xz _pos); // If Chunk is currently in memory
+		bool (*isFinishedChunk)(bp_world* _world, bp_int2_xz _pos); // If Chunk is fully generated
+		// Get chunk data
+		bool (*getChunkBlockArray)(bp_world* _world, bp_int2_xz _pos, int8_t* _out); // _out = 16x16x128 (32768 Bytes)
+		bool (*getChunkMetaArray)(bp_world* _world, bp_int2_xz _pos, uint8_t* _out); // _out = 16x16x128 (32768 Bytes)
+		bool (*getChunkBlockMetaArray)(bp_world* _world, bp_int2_xz _pos, bp_block* _out); // _out = 16x16x128 x sizeof(bp_block) (32768 bp_block structs)
+		bool (*getChunkBlockLightArray)(bp_world* _world, bp_int2_xz _pos, uint8_t* _out); // _out = 16x16x128 (32768 Bytes)
+		bool (*getChunkSkyLightArray)(bp_world* _world, bp_int2_xz _pos, uint8_t* _out); // _out = 16x16x128 (32768 Bytes)
+		bool (*getChunkLightArray)(bp_world* _world, bp_int2_xz _pos, uint8_t* _out); // _out = 16x16x128 (32768 Bytes)
+		bool (*getChunkHeightmap)(bp_world* _world, bp_int2_xz _pos, uint8_t* _out); // _out = 16x16 (256 Bytes)
 	} world;
 
 	struct {
