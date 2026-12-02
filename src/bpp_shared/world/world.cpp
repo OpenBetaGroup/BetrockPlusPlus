@@ -934,7 +934,14 @@ void WorldManager::PumpPipeline(const std::vector<std::shared_ptr<PlayerSession>
 	};
 
 	auto startOne = [&](const Int32_2& _pos) -> bool {
-		return regionManager->ChunkExists(_pos) ? startLoading(_pos) : startGeneration(_pos);
+		switch (regionManager->QueryChunk(_pos)) {
+		case ChunkPresence::Present:
+			return startLoading(_pos);
+		case ChunkPresence::Missing:
+			return startGeneration(_pos);
+		default:
+			return false; // IO error
+		}
 	};
 
 	// Round-robin so every player gets their slice each tick; each walks their own spiral.

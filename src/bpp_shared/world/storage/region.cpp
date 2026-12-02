@@ -55,7 +55,7 @@ size_t InitialDecompressedSize() {
 } // namespace
 
 bool Region::AddChunk(std::shared_ptr<Chunk> _chunk, int64_t _timestamp,
-                      std::shared_ptr<const std::vector<Tag>> _entities) {
+                      std::shared_ptr<const std::vector<Tag>> _entities, uint64_t _seq) {
 	if (!_chunk) {
 		Logger::Error << "Region::AddChunk: null chunk\n";
 		return false;
@@ -70,6 +70,13 @@ bool Region::AddChunk(std::shared_ptr<Chunk> _chunk, int64_t _timestamp,
 
 	// Only lock after encoding (hehe)
 	std::lock_guard<std::mutex> lock(mutex);
+
+	Int2 local{ _chunk->cpos.x & 31, _chunk->cpos.z & 31 };
+	int index = local.x + local.z * 32;
+
+	// A newer save of this chunk already made it to disk
+	if (_seq != 0 && _seq <= lastWrittenSeq[size_t(index)])
+		return true;
 
 	// Chunk header: 4 bytes length + 1 byte compression type
 	uint32_t payloadLength = uint32_t(compressed.size()) + 1; // +1 for the format byte
@@ -159,9 +166,6 @@ bool Region::AddChunk(std::shared_ptr<Chunk> _chunk, int64_t _timestamp,
 	}
 
 	// Write updated header entry to file
-	Int2 local{ _chunk->cpos.x & 31, _chunk->cpos.z & 31 };
-	int index = local.x + local.z * 32;
-
 	file.seekp(index * 4);
 	uint32_t entry = (chosenOffset << 8) | uint8_t(sectorsNeeded);
 	entry = ToBigEndian(entry);
@@ -175,6 +179,8 @@ bool Region::AddChunk(std::shared_ptr<Chunk> _chunk, int64_t _timestamp,
 	// Only update the in-memory header once the file is fully written
 	regionHeader[index].offset = chosenOffset;
 	regionHeader[index].numberOfSectors = uint8_t(sectorsNeeded);
+	if (_seq != 0)
+		lastWrittenSeq[size_t(index)] = _seq;
 	return true;
 }
 
@@ -271,6 +277,13 @@ std::shared_ptr<Chunk> Region::GetChunk(Int32_2 _cpos, ReadStatus& _status) {
 
 std::vector<uint8_t> Region::EncodeNbtData(const std::shared_ptr<Chunk>& _chunk, int64_t _timestamp,
                                            std::shared_ptr<const std::vector<Tag>> _entities) {
+	auto raw = SerializeNbtData(_chunk, _timestamp, std::move(_entities));
+	// Compress
+	return Deflate::Compress(Deflate::Format::Zlib, raw, 1);
+}
+
+std::vector<uint8_t> Region::SerializeNbtData(const std::shared_ptr<Chunk>& _chunk, int64_t _timestamp,
+                                              std::shared_ptr<const std::vector<Tag>> _entities) {
 	// Build a compound tag representing a chunk level entry
 	Tag root;
 	root.type = TAG_COMPOUND;
@@ -408,8 +421,7 @@ std::vector<uint8_t> Region::EncodeNbtData(const std::shared_ptr<Chunk>& _chunk,
 	// Serialize to bytes
 	std::vector<uint8_t> raw;
 	NBTwriter writer(raw, root);
-	// Compress
-	return Deflate::Compress(Deflate::Format::Zlib, raw, 1);
+	return raw;
 }
 
 std::shared_ptr<Chunk> Region::DecodeNbtData(const std::vector<uint8_t>& _rawData) {

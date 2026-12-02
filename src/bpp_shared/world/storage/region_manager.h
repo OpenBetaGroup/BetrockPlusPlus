@@ -13,10 +13,13 @@
 #include "tile_entities/tile_entity_base.h"
 #include "helpers/concurrency.h"
 #include <atomic>
+#include <bitset>
 #include <cstddef>
 #include <cstdint>
+#include <list>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -25,6 +28,13 @@
 struct SnapshotContainer {
 	std::shared_ptr<Chunk> chunkSnapshot;
 	std::shared_ptr<const std::vector<Tag>> entitySnapshot;
+	uint64_t seq = 0; // order of SaveChunk calls
+};
+
+enum class ChunkPresence : uint8_t {
+	Missing, // never saved: generate it
+	Present, // load it
+	Error    // couldn't tell
 };
 
 class WorldManager;
@@ -60,8 +70,11 @@ struct RegionManager {
 	// Does this region exist in memory or on the disk?
 	bool RegionExists(const Int32_2 _rpos);
 
-	// Has this chunk been saved to a region file yet?
-	bool ChunkExists(const Int32_2 _cpos);
+	// Has this chunk been saved?
+	ChunkPresence QueryChunk(const Int32_2 _cpos);
+	bool ChunkExists(const Int32_2 _cpos) {
+		return QueryChunk(_cpos) == ChunkPresence::Present;
+	}
 
 	// Creates a new region file
 	bool CreateRegion(const Int32_2 _rpos);
@@ -69,16 +82,16 @@ struct RegionManager {
 	// Serialize and save a chunk to a region
 	void SaveChunk(const std::shared_ptr<Chunk> _chunk, bool _unloadEntities = false);
 
-	// Queue a chunk to be loaded from disk
+	// Queue a chunk to be loaded
 	void LoadChunk(const Int32_2 _cpos);
 
 	// Returns nullptr until chunk is done loading
 	std::shared_ptr<Chunk> GetChunk(const Int32_2 _cpos);
 
-	// Drop a pending/finished load result (e.g. chunk left the load radius).
+	// Drop a pending/finished load result
 	void DiscardChunk(const Int32_2 _cpos);
 
-	// Pop and clear any load failures since the last call.
+	// Pop and clear any load failures since the last call
 	std::vector<Int32_2> TakeFailedLoads();
 
 	void PumpPipeline();
@@ -101,10 +114,29 @@ struct RegionManager {
 
 private:
 	bool TryMergePendingRegion(std::shared_ptr<Region>& _region);
+	std::optional<SnapshotContainer> FindQueuedSave(const Int32_2 _cpos);
+	bool SaveInFlight(const Int32_2 _cpos);
+	void SetPresence(const Int32_2 _cpos, bool _present);
 	bool CreateRegionOnCache(const Int2 _rpos);
 	void MarkLoadFailed(const Int32_2 _cpos);
 
 	std::atomic<bool> ioFatal{ false };
+
+	std::atomic<uint64_t> nextSaveSeq{ 0 };
+
+	// Saves handed to the IO pool and not finished yet, per chunk (a chunk can have two in flight)
+	std::mutex inFlightMutex;
+	std::unordered_map<Int32_2, uint32_t> inFlightSaves;
+
+	// Presence index
+	static constexpr size_t MAX_PRESENCE_REGIONS = 1024;
+	struct PresenceEntry {
+		std::bitset<1024> bits;
+		std::list<Int32_2>::iterator lru; // position in presenceLru
+	};
+	std::mutex presenceMutex;
+	std::unordered_map<Int32_2, PresenceEntry> presence;
+	std::list<Int32_2> presenceLru; // most recently touched first
 
 	std::vector<std::shared_ptr<Region>> pendingRegions;
 	std::shared_ptr<Region> regionCache[8];
