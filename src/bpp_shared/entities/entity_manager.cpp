@@ -59,6 +59,10 @@ void EntityManager::AlertWolves(PlayerEntity& _player, Entity& _target, bool _ig
 	if (_target.type == EntityType::CREEPER || _target.type == EntityType::GHAST)
 		return;
 
+	// If the target isn't a mobile entity, such as a boat, skip it
+	if (!dynamic_cast<MobileEntity*>(&_target))
+    	return;
+
 	auto wolf = dynamic_cast<WolfEntity*>(&_target);
 	if (wolf) {
 		if (wolf->IsTamed() && NormalizeUsername(_player.username) == NormalizeUsername(wolf->ownerUsername))
