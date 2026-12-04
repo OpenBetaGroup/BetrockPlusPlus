@@ -12,7 +12,7 @@
 struct PlayerInventoryInteraction : CraftingInventoryInteraction {
 	InventoryPlayer* playerInventory;
 
-	PlayerInventoryInteraction(InventoryPlayer* _inv, Runtime& _gameRuntime);
+	PlayerInventoryInteraction(InventoryPlayer* _inv, RecipeManager& _recipes);
 	bool CanExist(PlayerEntity& player) override;
 	void OnLeftClick(int _slot) override;
 	void OnRightClick(int _slot) override;

@@ -415,10 +415,6 @@ void WorldManager::Tick(const std::vector<std::shared_ptr<PlayerSession>>& _play
 		if (_profiler)
 			_profiler->Record(TickTask::Environment, Clock::now() - environmentStart);
 	}
-	if (!regionManager) {
-		Logger::Error << "No region manager while trying to Tick!\n";
-		return;
-	}
 	if (_advanceSimulation) {
 		auto environmentStart = _profiler ? Clock::now() : Clock::time_point{};
 		UpdateSkylightOffset();
@@ -428,7 +424,8 @@ void WorldManager::Tick(const std::vector<std::shared_ptr<PlayerSession>>& _play
 
 	auto loadingStart = _profiler ? Clock::now() : Clock::time_point{};
 	DrainGenQueue();  // process generation results first
-	DrainLoadQueue(); // integrate finished loads
+	if (regionManager)
+		DrainLoadQueue(); // integrate finished loads
 
 	if (_profiler)
 		_profiler->Record(TickTask::ChunkLoading, Clock::now() - loadingStart);
@@ -475,7 +472,7 @@ void WorldManager::Tick(const std::vector<std::shared_ptr<PlayerSession>>& _play
 		if (_profiler)
 			_profiler->Record(TickTask::Environment, Clock::now() - start);
 		// Saving
-		if (tickScheduler.currentTick % 40 == 0) {
+		if (regionManager && tickScheduler.currentTick % 40 == 0) {
 			auto saveStart = _profiler ? Clock::now() : Clock::time_point{};
 			SaveChunks(tickScheduler.currentTick % 600 == 0);
 			if (_profiler)
@@ -489,7 +486,8 @@ void WorldManager::Tick(const std::vector<std::shared_ptr<PlayerSession>>& _play
 	auto pipelineStart = _profiler ? Clock::now() : Clock::time_point{};
 	PopulateReady(Gamerule::Get<int32_t>(Gamerule::Id::PopulationPerTick));
 	lightManager.ProcessLightQueue(*this, Gamerule::Get<int32_t>(Gamerule::Id::LightUpdatesPerTick));
-	regionManager->PumpPipeline();
+	if (regionManager) 
+		regionManager->PumpPipeline();
 	if (_profiler)
 		_profiler->Record(TickTask::ChunkLoading, Clock::now() - pipelineStart);
 }
@@ -577,6 +575,8 @@ void WorldManager::PerformRandomTicks(const std::vector<std::shared_ptr<PlayerSe
 }
 
 void WorldManager::SaveChunks(const bool _saveIfEntities, const bool _deleteEntities) {
+	if (!regionManager)
+		return;
 	for (auto& [pos, chunk] : chunks) {
 		ChunkState s = chunk->state.load();
 		if (s < ChunkState::Generated)
@@ -934,7 +934,7 @@ void WorldManager::PumpPipeline(const std::vector<std::shared_ptr<PlayerSession>
 	};
 
 	auto startOne = [&](const Int32_2& _pos) -> bool {
-		switch (regionManager->QueryChunk(_pos)) {
+		switch (regionManager ? regionManager->QueryChunk(_pos) : ChunkPresence::Error) {
 		case ChunkPresence::Present:
 			return startLoading(_pos);
 		case ChunkPresence::Missing:

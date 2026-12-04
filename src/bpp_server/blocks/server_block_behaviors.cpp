@@ -60,7 +60,7 @@ void ServerBlock::Initialize() {
 		ow.Serialize(_session.stream);
 
 		_session.activeInteraction = std::make_unique<CraftingTableInventoryInteraction>(&_session.inventory, _world,
-		                                                                                 _gameRuntime, _position);
+		                                                                                 _gameRuntime.recipeManager, _position);
 		_session.activeInteraction->InitSnapshot();
 		return false;
 	};
