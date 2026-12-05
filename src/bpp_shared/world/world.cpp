@@ -481,8 +481,8 @@ void WorldManager::Tick(const std::vector<std::shared_ptr<PlayerSession>>& _play
 	}
 	auto unloadingStart = _profiler ? Clock::now() : Clock::time_point{};
 
-	//If there's actually players, we do the update load.
-	//Otherwise, if there's still is chunks, we save them and then unload them.
+	//If there's actually players, this function will be called, however, there's a check in it
+	//No players? If there's still chunks, we save them and then unload them
 
 	//Why my mind is on crack right now?
 	if (_players.size() > 0) {
@@ -822,7 +822,7 @@ void WorldManager::SeedChunkLighting(Int32_2 _pos) {
 }
 
 void WorldManager::UpdateLoadRadius(const std::vector<std::shared_ptr<PlayerSession>>& _players) {
-	//This will only run if we have a playing joining, leaving, teleporting, or going near the world barrier.
+	//This will only run if we have a playing joining, leaving/death, teleporting, or going near the "chunk barrier"
 	if (updateChunks) {
 		std::unordered_set<Int32_2> wanted;
 		for (const auto& player : _players) {
