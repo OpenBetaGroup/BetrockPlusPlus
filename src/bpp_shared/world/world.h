@@ -97,6 +97,7 @@ private:
 	bool frozen = false;
 	bool replayingDeferred = false;
 	static BiomeGenerator biomeGenerator;
+	bool updateChunks = false;
 
 public:
 	BS::thread_pool<> pool{ ThreadAmount::WORLD_GEN };
@@ -439,6 +440,10 @@ public:
 		return _y >= 0 && _y < CHUNK_HEIGHT;
 	}
 
+	void SetUpdateChunks() {
+		updateChunks = true;
+	}
+
 private:
 	// I believe the vanilla default is
 	int viewRadius = 9;
@@ -489,4 +494,6 @@ private:
 			return false;
 		return true;
 	}
+
+	void UnloadChunks(std::unordered_set<Int32_2> exception = {});
 };

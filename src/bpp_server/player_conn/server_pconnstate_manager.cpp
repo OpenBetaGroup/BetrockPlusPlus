@@ -272,6 +272,8 @@ void PlayerConnStateManager::FinishLogin(PlayerSessionMP& _session, Server& _ser
 		_session.pendingTeleport = spawnLocation;
 	}
 
+	_session.entity->oldCenterPos = _session.entity->position;
+
 	// Log that we logged in!
 	Logger::Info << "Player " << _session.username << " logged in with entity ID " << _session.entity->id << " at ("
 	             << _session.position.x << ", " << _session.position.y << ", " << _session.position.z
@@ -343,6 +345,7 @@ static bool PortalAreaReady(WorldManager& _world, const Vec3& _pos) {
 
 void PlayerConnStateManager::WaitForSpawnChunks(PlayerSessionMP& _session, Server& _server) {
 	WorldManager& sessionWorld = *_server.GetWorldForDimension(_session.dimension);
+	sessionWorld.SetUpdateChunks();
 	_session.viewDistanceOverride = _session.pendingPortalPlacement ? PORTAL_SEARCH_CHUNK_RADIUS + 1
 	                                                                         : (_session.portalAreaLoaded ? 0 : 3);
 	_server.chunkSender.Enqueue(_session, sessionWorld, _server.flushChunkCount);

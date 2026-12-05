@@ -135,6 +135,9 @@ void EntityManager::RemoveEntity(EntityId _id) {
 	entity->isDead = true;
 	if (onEntityDespawn)
 		onEntityDespawn(entity);
+
+	if (entity->type == EntityType::PLAYER)
+		world->SetUpdateChunks();
 }
 
 void EntityManager::AddEntity(std::shared_ptr<Entity> _entity, EntityId _forceEntityId) {

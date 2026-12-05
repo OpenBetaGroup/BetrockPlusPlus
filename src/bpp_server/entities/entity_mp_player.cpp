@@ -521,6 +521,15 @@ void EntityMPPlayer::OnDeath(Entity* _killer, DamageType _type) {
 void EntityMPPlayer::Move(Vec3& _velocity) {
 	// Remove the step logic so we can do it ourselves in the anti cheat
 	Entity::Move(_velocity);
+
+	//We calculate the distance between the last center point and the current player position.
+	int centerDistance = std::abs(std::sqrt(std::pow((position.x - oldCenterPos.x), 2) + std::pow(position.z - oldCenterPos.z, 2)));
+
+	//If we are over the zone, we allow the world to update itself.
+	if (centerDistance > 140) {
+		oldCenterPos = position;
+		world->SetUpdateChunks();
+	}
 }
 
 void EntityMPPlayer::OnEnterPortal() {

@@ -483,7 +483,17 @@ void WorldManager::Tick(const std::vector<std::shared_ptr<PlayerSession>>& _play
 		}
 	}
 	auto unloadingStart = _profiler ? Clock::now() : Clock::time_point{};
-	UpdateLoadRadius(_players);
+
+	//If there's actually players, we do the update load.
+	//Otherwise, if there's still is chunks, we save them and then unload them.
+
+	//Why my mind is on crack right now?
+	if (_players.size() > 0) {
+		UpdateLoadRadius(_players);
+	} else if (chunks.size() > 0) {
+		UnloadChunks();
+	}
+
 	if (_profiler)
 		_profiler->Record(TickTask::ChunkUnloading, Clock::now() - unloadingStart);
 	auto pipelineStart = _profiler ? Clock::now() : Clock::time_point{};
@@ -812,17 +822,28 @@ void WorldManager::SeedChunkLighting(Int32_2 _pos) {
 }
 
 void WorldManager::UpdateLoadRadius(const std::vector<std::shared_ptr<PlayerSession>>& _players) {
-	std::unordered_set<Int32_2> wanted;
-	for (const auto& player : _players) {
-		Int2 center = { int(std::floor(player->position.x)) >> 4, int(std::floor(player->position.z)) >> 4 };
-		int viewDist = (player->viewDistanceOverride) ? player->viewDistanceOverride : viewRadius;
-		for (int dx = -viewDist; dx <= viewDist; dx++)
-			for (int dz = -viewDist; dz <= viewDist; dz++)
-				wanted.insert({ center.x + dx, center.z + dz });
-	}
+	//This will only run if we have a playing joining, leaving, teleporting, or going near the world barrier.
+	if (updateChunks) {
+		std::unordered_set<Int32_2> wanted;
+		for (const auto& player : _players) {
+			if (updateChunks) {
 
+				Int2 center = { int(std::floor(player->position.x)) >> 4, int(std::floor(player->position.z)) >> 4 };
+				int viewDist = (player->viewDistanceOverride) ? player->viewDistanceOverride : viewRadius;
+				for (int dx = -viewDist; dx <= viewDist; dx++)
+					for (int dz = -viewDist; dz <= viewDist; dz++)
+						wanted.insert({ center.x + dx, center.z + dz });
+			}
+		}
+
+		UnloadChunks(wanted);
+		updateChunks = false;
+	}
+}
+
+void WorldManager::UnloadChunks(std::unordered_set<Int32_2> exception) {
 	// Get chunks we want
-	for (const auto& pos : wanted) {
+	for (const auto& pos : exception) {
 		if (!chunks.contains(pos)) {
 			auto c = std::make_shared<Chunk>();
 			c->cpos = pos;
@@ -832,7 +853,7 @@ void WorldManager::UpdateLoadRadius(const std::vector<std::shared_ptr<PlayerSess
 
 	// Remove chunks we don't want
 	for (auto it = chunks.begin(); it != chunks.end();) {
-		if (wanted.contains(it->first)) {
+		if (exception.contains(it->first)) {
 			++it;
 			continue;
 		}

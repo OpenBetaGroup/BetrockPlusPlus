@@ -261,20 +261,7 @@ struct Entity {
 
 	virtual void OnStruckByLightning(LightningEntity& _bolt);
 
-	void Teleport(Vec3 _newpos, Vec2 _newrot = { 0, 0 }) {
-		position.x = _newpos.x;
-		position.y = _newpos.y;
-		position.z = _newpos.z;
-		rotationYaw = static_cast<float>(_newrot.x);
-		rotationPitch = static_cast<float>(_newrot.y);
-		ySize = 0.0f;
-		velocity.x = 0.0;
-		velocity.y = 0.0;
-		velocity.z = 0.0;
-		fallDistance = 0.0;
-		onGround = true;
-		RebuildCollider();
-	}
+	void Teleport(Vec3 _newpos, Vec2 _newrot = { 0, 0 });
 
 	virtual bool AttackEntityFrom(Entity* /*_entity*/, int /*_damage*/, DamageType /*_type*/) {
 		beenAttacked = true;
