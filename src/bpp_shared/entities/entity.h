@@ -262,7 +262,7 @@ struct Entity {
 
 	virtual void OnStruckByLightning(LightningEntity& _bolt);
 
-	void Teleport(Vec3 _newpos, Vec2 _newrot = { 0, 0 });
+	virtual void Teleport(Vec3 _newpos, Vec2 _newrot = { 0, 0 });
 
 	virtual bool AttackEntityFrom(Entity* /*_entity*/, int /*_damage*/, DamageType /*_type*/) {
 		beenAttacked = true;

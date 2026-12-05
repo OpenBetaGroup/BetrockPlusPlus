@@ -523,14 +523,19 @@ void EntityMPPlayer::Move(Vec3& _velocity) {
 	// Remove the step logic so we can do it ourselves in the anti cheat
 	Entity::Move(_velocity);
 
-	//We calculate the distance between the last player center point and the current player position
-	int centerDistance = std::abs(std::sqrt(std::pow((position.x - oldCenterPos.x), 2) + std::pow(position.z - oldCenterPos.z, 2)));
-
-	//If we are past a certain distance, we tell the world to update
-	if (centerDistance > 140) {
-		oldCenterPos = position;
-		world->SetUpdateChunks();
+	//We calculate the new center pos.
+	Int2 newCenterPos = { int(std::floor(position.x)) >> 4, int(std::floor(position.z)) >> 4 };
+	//If we are in a different chunk, we tell the world to update
+	if (oldCenterPos != newCenterPos) {
+		oldCenterPos = newCenterPos;
+		session->RebuildChunkList();
 	}
+}
+
+void EntityMPPlayer::Teleport(Vec3 _newpos, Vec2 _newrot)
+{
+	Entity::Teleport(_newpos, _newrot);
+	session->RebuildChunkList();
 }
 
 void EntityMPPlayer::OnEnterPortal() {

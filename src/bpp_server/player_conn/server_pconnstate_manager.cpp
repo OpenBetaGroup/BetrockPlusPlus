@@ -273,7 +273,7 @@ void PlayerConnStateManager::FinishLogin(PlayerSessionMP& _session, Server& _ser
 		_session.pendingTeleport = spawnLocation;
 	}
 
-	_session.entity->oldCenterPos = _session.entity->position;
+	_session.entity->oldCenterPos = { int(std::floor(_session.entity->position.x)) >> 4, int(std::floor(_session.entity->position.z)) >> 4 };
 
 	// Log that we logged in!
 	Logger::Info << "Player " << _session.username << " logged in with entity ID " << _session.entity->id << " at ("
@@ -346,7 +346,12 @@ static bool PortalAreaReady(WorldManager& _world, const Vec3& _pos) {
 
 void PlayerConnStateManager::WaitForSpawnChunks(PlayerSessionMP& _session, Server& _server) {
 	WorldManager& sessionWorld = *_server.GetWorldForDimension(_session.dimension);
-	sessionWorld.SetUpdateChunks();
+
+	if (!_session.entity->world)
+		_session.entity->world = &sessionWorld;
+
+	_session.RebuildChunkList();
+
 	_session.viewDistanceOverride = _session.pendingPortalPlacement ? PORTAL_SEARCH_CHUNK_RADIUS + 1
 	                                                                         : (_session.portalAreaLoaded ? 0 : 3);
 	_server.chunkSender.Enqueue(_session, sessionWorld, _server.flushChunkCount);
@@ -364,6 +369,7 @@ void PlayerConnStateManager::WaitForSpawnChunks(PlayerSessionMP& _session, Serve
 		_server.ResetDimensionState(_session, _session.dimension);
 	}
 
+	/*
 	// Spawn chunk radius; 3 chunks in each direction
 	int spawnChunkX = int(std::floor(_session.position.x)) >> 4;
 	int spawnChunkZ = int(std::floor(_session.position.z)) >> 4;
@@ -385,6 +391,8 @@ void PlayerConnStateManager::WaitForSpawnChunks(PlayerSessionMP& _session, Serve
 
 	if (loadedChunks < totalSpawnChunks)
 		return;
+
+	*/
 
 	// If we didn't find a respawn point, check our respawn state
 	std::optional<Vec3> respawnOptional = _session.position;

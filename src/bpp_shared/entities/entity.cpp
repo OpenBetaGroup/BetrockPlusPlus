@@ -697,7 +697,4 @@ void Entity::Teleport(Vec3 _newpos, Vec2 _newrot) {
 	fallDistance = 0.0;
 	onGround = true;
 	RebuildCollider();
-
-	if (world && type == EntityType::PLAYER)
-		world->SetUpdateChunks();
 }

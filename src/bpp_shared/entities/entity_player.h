@@ -35,7 +35,7 @@ struct PlayerEntity : public MobileEntity {
 	Int3 spawnPosition = {};
 	std::weak_ptr<FishingBobberEntity> fishingBobber;
 
-	Vec3 oldCenterPos = {};
+	Int2 oldCenterPos = {};
 
 	// Also called "SleepTimer" in the player save
 	TickTime ticksInBed = 0;
