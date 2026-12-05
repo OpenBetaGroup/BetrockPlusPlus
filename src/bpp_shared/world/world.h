@@ -142,9 +142,9 @@ public:
 
 	~WorldManager() override {}
 
-	void Tick(const std::vector<std::shared_ptr<PlayerSession>>& _players, bool _advanceSimulation = true,
+	virtual void Tick(const std::vector<std::shared_ptr<PlayerSession>>& _players, bool _advanceSimulation = true,
 	          TickProfiler* _profiler = nullptr);
-	void Update(const std::vector<std::shared_ptr<PlayerSession>>& _players);
+	virtual void Update(const std::vector<std::shared_ptr<PlayerSession>>& _players);
 	void SaveChunks(const bool _saveIfEntities = false, const bool _deleteEntities = false);
 	void Shutdown();
 	void SeedChunkLighting(Int32_2 _pos);
@@ -167,7 +167,7 @@ public:
 	bool IsMaterialInAabb(const AABB& _collider, const Material& _material);
 	bool IsAabbInFluidLevel(const AABB& _collider, const Material& _material);
 	void UpdateLoadRadius(const std::vector<std::shared_ptr<PlayerSession>>& _players);
-	void PumpPipeline(const std::vector<std::shared_ptr<PlayerSession>>& _players);
+	virtual void PumpPipeline(const std::vector<std::shared_ptr<PlayerSession>>& _players);
 	void PopulateReady(int _maxPopulates);
 	void DrainLoadQueue();
 	void DropInventory(Inventory& inventory, Int3 _wpos);

@@ -239,7 +239,10 @@ void WolfEntity::UpdateAIState() {
 
 		if (currentTarget) {
 			float turnSpeed = isSitting ? 20.0f : 40.0f;
-			FaceEntity(dynamic_cast<MobileEntity&>(*currentTarget), turnSpeed, turnSpeed);
+			if (auto* mob = dynamic_cast<MobileEntity*>(currentTarget.get()))
+				FaceEntity(*mob, turnSpeed, turnSpeed);
+			else
+				attackTarget.reset(); // not something a wolf can fight, skip
 		}
 	} else {
 		UpdateState();

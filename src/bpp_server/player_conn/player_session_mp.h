@@ -69,7 +69,7 @@ struct PlayerSessionMP : PlayerSession {
 	std::chrono::steady_clock::time_point authStartTime;
 
 	explicit PlayerSessionMP(int _socket, Runtime& _gameRuntime)
-	    : stream(_socket), PlayerSession(_gameRuntime) {}
+	    : stream(_socket), PlayerSession(_gameRuntime.recipeManager) {}
 	~PlayerSessionMP() {
 		// So our player entity despawns from the world
 		if (entity) {

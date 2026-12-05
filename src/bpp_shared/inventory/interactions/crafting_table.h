@@ -28,7 +28,7 @@ struct CraftingTableInventoryInteraction : CraftingInventoryInteraction {
 		}
 	} sharedInventory;
 
-	CraftingTableInventoryInteraction(InventoryPlayer* _pinv, WorldManager& _worldMng, Runtime& _gameRuntime,
+	CraftingTableInventoryInteraction(InventoryPlayer* _pinv, WorldManager& _worldMng, RecipeManager& _recipes,
 	                                  Int3 _craftingTablePos);
 	~CraftingTableInventoryInteraction();
 

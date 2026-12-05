@@ -48,6 +48,9 @@ struct PendingBlockBreak {
 struct PlayerSession {
 	Vec3 position;
 
+	// rotation.x = yaw, rotation.y = pitch
+	Float2 rotation = { 0.0f, 0.0f };
+
 	// Override
 	int viewDistanceOverride = 0;
 
@@ -61,9 +64,6 @@ struct PlayerSession {
 
 	// Our player entity
 	std::shared_ptr<PlayerEntity> entity;
-
-	// rotation.x = yaw, rotation.y = pitch
-	Float2 rotation = { 0.0f, 0.0f };
 
 	ConnectionState connState = ConnectionState::Handshaking;
 	std::string username = "(username not yet set)";
@@ -92,7 +92,9 @@ struct PlayerSession {
 
 	Dimension dimension = Dimension::Overworld; // 0 = overworld, -1 = nether
 
-	explicit PlayerSession(Runtime& _gameRuntime) : inventoryInteraction(&inventory, _gameRuntime) {}
+	// Takes the game's RecipeManager (Runtime::recipeManager or ClientRuntime::recipeManager): crafting is all the
+	// session needs from the game runtime
+	explicit PlayerSession(RecipeManager& _recipes) : inventoryInteraction(&inventory, _recipes) {}
 	virtual ~PlayerSession() {
 		// So our player entity despawns from the world
 		if (entity) {
