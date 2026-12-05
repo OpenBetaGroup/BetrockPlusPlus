@@ -827,14 +827,11 @@ void WorldManager::UpdateLoadRadius(const std::vector<std::shared_ptr<PlayerSess
 	if (updateChunks) {
 		std::unordered_set<Int32_2> wanted;
 		for (const auto& player : _players) {
-			if (updateChunks) {
-
-				Int2 center = { int(std::floor(player->position.x)) >> 4, int(std::floor(player->position.z)) >> 4 };
-				int viewDist = (player->viewDistanceOverride) ? player->viewDistanceOverride : viewRadius;
-				for (int dx = -viewDist; dx <= viewDist; dx++)
-					for (int dz = -viewDist; dz <= viewDist; dz++)
-						wanted.insert({ center.x + dx, center.z + dz });
-			}
+			Int2 center = { int(std::floor(player->position.x)) >> 4, int(std::floor(player->position.z)) >> 4 };
+			int viewDist = (player->viewDistanceOverride) ? player->viewDistanceOverride : viewRadius;
+			for (int dx = -viewDist; dx <= viewDist; dx++)
+				for (int dz = -viewDist; dz <= viewDist; dz++)
+					wanted.insert({ center.x + dx, center.z + dz });
 		}
 
 		UnloadChunks(wanted);
