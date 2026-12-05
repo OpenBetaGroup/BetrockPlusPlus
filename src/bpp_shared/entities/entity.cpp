@@ -1,5 +1,6 @@
 /*
  * Copyright (c) 2026, Aidan <JcbbcEnjoyer>
+ * Copyright (c) 2026, Tad Walter <spacethaddeus@gmail.com>
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  *
