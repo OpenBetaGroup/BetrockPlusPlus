@@ -1,6 +1,7 @@
 /*
  * Copyright (c) 2026, Aidan <JcbbcEnjoyer>
  * Copyright (c) 2026, jomner <github.com/jomner>
+ * Copyright (c) 2026, Tad Walter <spacethaddeus@gmail.com>
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  *
@@ -40,6 +41,7 @@ struct EntityMPPlayer : public PlayerEntity {
 	}
 	virtual void Tick() override;
 	void Move(Vec3& _velocity) override;
+	void Teleport(Vec3 _newpos, Vec2 _newrot = { 0, 0 }) override;
 	bool PickupItem(ItemStack& _stack, EntityId _entityId) override;
 	void UpdateFallState(float _movedY) override;
 	void OnDeath(Entity* _killer, DamageType _type) override;

@@ -1,6 +1,7 @@
 /*
  * Copyright (c) 2026, Aidan <JcbbcEnjoyer>
  * Copyright (c) 2026, jomner <github.com/jomner>
+ * Copyright (c) 2026, Tad Walter <spacethaddeus@gmail.com>
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  *
@@ -521,6 +522,20 @@ void EntityMPPlayer::OnDeath(Entity* _killer, DamageType _type) {
 void EntityMPPlayer::Move(Vec3& _velocity) {
 	// Remove the step logic so we can do it ourselves in the anti cheat
 	Entity::Move(_velocity);
+
+	//We calculate the new center pos.
+	Int2 newCenterPos = { int(std::floor(position.x)) >> 4, int(std::floor(position.z)) >> 4 };
+	//If we are in a different chunk, we tell the world to update
+	if (oldCenterPos != newCenterPos) {
+		oldCenterPos = newCenterPos;
+		session->RebuildChunkList();
+	}
+}
+
+void EntityMPPlayer::Teleport(Vec3 _newpos, Vec2 _newrot)
+{
+	Entity::Teleport(_newpos, _newrot);
+	session->RebuildChunkList();
 }
 
 void EntityMPPlayer::OnEnterPortal() {

@@ -1,5 +1,6 @@
 /*
  * Copyright (c) 2026, Aidan <JcbbcEnjoyer>
+ * Copyright (c) 2026, Tad Walter <spacethaddeus@gmail.com>
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  *
@@ -681,4 +682,19 @@ bool Entity::DecodeMetadata(const std::vector<PacketData::EntityMetadata::DataEn
 		return true;
 	}
 	return false;
+}
+
+void Entity::Teleport(Vec3 _newpos, Vec2 _newrot) {
+	position.x = _newpos.x;
+	position.y = _newpos.y;
+	position.z = _newpos.z;
+	rotationYaw = static_cast<float>(_newrot.x);
+	rotationPitch = static_cast<float>(_newrot.y);
+	ySize = 0.0f;
+	velocity.x = 0.0;
+	velocity.y = 0.0;
+	velocity.z = 0.0;
+	fallDistance = 0.0;
+	onGround = true;
+	RebuildCollider();
 }

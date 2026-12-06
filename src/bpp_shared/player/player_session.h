@@ -1,6 +1,7 @@
 /*
  * Copyright (c) 2026, Pixel Brush <pixelbrush.dev>
  * Copyright (c) 2026, Aidan <JcbbcEnjoyer>
+ * Copyright (c) 2026, Tad Walter <spacethaddeus@gmail.com>
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  *
@@ -47,6 +48,9 @@ struct PendingBlockBreak {
 
 struct PlayerSession {
 	Vec3 position;
+
+	//Session chunks
+	std::unordered_set<Int32_2> chunks;
 
 	// rotation.x = yaw, rotation.y = pitch
 	Float2 rotation = { 0.0f, 0.0f };
@@ -221,6 +225,23 @@ struct PlayerSession {
 			rootTag.compound["SpawnZ"] = spawnZTag;
 		}
 		return rootTag;
+	}
+
+	void RebuildChunkList() {
+		//If we don't have world, don't do it.
+		if (!entity->world)
+			return;
+
+		//First off, we clear the list.
+		chunks.clear();
+
+		//We get the chunks we want.
+		Int2 center = { int(std::floor(entity->position.x)) >> 4, int(std::floor(entity->position.z)) >> 4 };
+		int viewDist = (viewDistanceOverride) ? viewDistanceOverride : entity->world->GetViewRadius();
+		for (int dx = -viewDist; dx <= viewDist; dx++)
+			for (int dz = -viewDist; dz <= viewDist; dz++)
+				chunks.insert({ center.x + dx, center.z + dz });
+
 	}
 
 	// I love polymorphism!!

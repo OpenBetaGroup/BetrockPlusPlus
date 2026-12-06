@@ -1,5 +1,6 @@
 /*
  * Copyright (c) 2026, Aidan <JcbbcEnjoyer>
+ * Copyright (c) 2026, Tad Walter <spacethaddeus@gmail.com>
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  *
@@ -33,6 +34,8 @@ struct PlayerEntity : public MobileEntity {
 	Int3 bedPosition{ 0, 0, 0 };
 	Int3 spawnPosition = {};
 	std::weak_ptr<FishingBobberEntity> fishingBobber;
+
+	Int2 oldCenterPos = {};
 
 	// Also called "SleepTimer" in the player save
 	TickTime ticksInBed = 0;
