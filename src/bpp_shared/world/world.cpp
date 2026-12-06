@@ -482,15 +482,7 @@ void WorldManager::Tick(const std::vector<std::shared_ptr<PlayerSession>>& _play
 	}
 	auto unloadingStart = _profiler ? Clock::now() : Clock::time_point{};
 
-	//If there's actually players, this function will be called, however, there's a check in it
-	//No players? If there's still chunks, we save them and then unload them
-
-	//Why my mind is on crack right now?
-	if (_players.size() > 0) {
-		UpdateLoadRadius(_players);
-	} else if (chunks.size() > 0) {
-		UnloadChunks();
-	}
+	UpdateLoadRadius(_players);
 
 	if (_profiler)
 		_profiler->Record(TickTask::ChunkUnloading, Clock::now() - unloadingStart);
@@ -828,12 +820,8 @@ void WorldManager::UpdateLoadRadius(const std::vector<std::shared_ptr<PlayerSess
 		wanted.insert_range(player->chunks);
 	}
 
-	UnloadChunks(wanted);
-}
-
-void WorldManager::UnloadChunks(std::unordered_set<Int32_2> exception) {
 	// Get chunks we want
-	for (const auto& pos : exception) {
+	for (const auto& pos : wanted) {
 		if (!chunks.contains(pos)) {
 			auto c = std::make_shared<Chunk>();
 			c->cpos = pos;
@@ -843,7 +831,7 @@ void WorldManager::UnloadChunks(std::unordered_set<Int32_2> exception) {
 
 	// Remove chunks we don't want
 	for (auto it = chunks.begin(); it != chunks.end();) {
-		if (exception.contains(it->first)) {
+		if (wanted.contains(it->first)) {
 			++it;
 			continue;
 		}
