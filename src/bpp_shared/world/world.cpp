@@ -823,16 +823,12 @@ void WorldManager::SeedChunkLighting(Int32_2 _pos) {
 }
 
 void WorldManager::UpdateLoadRadius(const std::vector<std::shared_ptr<PlayerSession>>& _players) {
-	//This will only run if we have a playing joining, leaving/death, teleporting, or going near the "chunk barrier"
-	if (updateChunks) {
-		std::unordered_set<Int32_2> wanted;
-		for (const auto& player : _players) {
-			wanted.insert_range(player->chunks);
-		}
-
-		UnloadChunks(wanted);
-		updateChunks = false;
+	std::unordered_set<Int32_2> wanted;
+	for (const auto& player : _players) {
+		wanted.insert_range(player->chunks);
 	}
+
+	UnloadChunks(wanted);
 }
 
 void WorldManager::UnloadChunks(std::unordered_set<Int32_2> exception) {

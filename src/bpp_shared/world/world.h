@@ -98,7 +98,6 @@ private:
 	bool frozen = false;
 	bool replayingDeferred = false;
 	static BiomeGenerator biomeGenerator;
-	bool updateChunks = false;
 
 public:
 	BS::thread_pool<> pool{ ThreadAmount::WORLD_GEN };
@@ -439,10 +438,6 @@ public:
 	// Returns true when the world-space Y is within valid chunk bounds.
 	static constexpr bool InBounds(int _y) {
 		return _y >= 0 && _y < CHUNK_HEIGHT;
-	}
-
-	void SetUpdateChunks() {
-		updateChunks = true;
 	}
 
 private:

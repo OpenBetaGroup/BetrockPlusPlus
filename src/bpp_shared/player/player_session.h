@@ -228,7 +228,7 @@ struct PlayerSession {
 	}
 
 	void RebuildChunkList() {
-		//We don't have world, don't do it.
+		//If we don't have world, don't do it.
 		if (!entity->world)
 			return;
 
@@ -242,8 +242,6 @@ struct PlayerSession {
 			for (int dz = -viewDist; dz <= viewDist; dz++)
 				chunks.insert({ center.x + dx, center.z + dz });
 
-		//Tell the world to update.
-		entity->world->SetUpdateChunks();
 	}
 
 	// I love polymorphism!!
