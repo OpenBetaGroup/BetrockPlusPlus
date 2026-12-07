@@ -16,7 +16,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define ADDON_API_VERSION 6
+#define ADDON_API_VERSION 7
 
 typedef struct bp_api bp_api;
 typedef struct bp_player bp_player;
@@ -149,7 +149,9 @@ struct bp_api {
 		bool (*getEnumArg)(const bp_cmd_action_ctx* ctx, const char* name, int* out);
 		bool (*getVec3Arg)(const bp_cmd_action_ctx* ctx, const char* name, bp_cmd_vec3* out);
 		void (*setAction)(const bp_api* api, bp_cmd_node* node, bp_cmd_action_fn action, void* userData);
+		// Text shown for this command in /help
 		void (*setDescription)(bp_cmd_node* node, const char* description);
+		// Only operators may run this node
 		void (*requireOperator)(bp_cmd_node* node);
 		// Note: This consumes the root node and it's children, don't hold references to them
 		void (*registerCommand)(const bp_api* api, bp_cmd_node* root);

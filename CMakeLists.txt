@@ -348,6 +348,7 @@ set(SHARED_SOURCES
 # Server-specific source code
 set(SERVER_SOURCES
     src/bpp_server/server.cpp
+    src/bpp_server/public_server.cpp
     src/bpp_server/console/server_console.cpp
     src/bpp_server/internet/uuid.cpp
     src/bpp_server/internet/online_auth.cpp

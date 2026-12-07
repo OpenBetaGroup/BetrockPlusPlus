@@ -45,6 +45,7 @@
 #define MAX_CHAT_MESSAGE_SIZE 119
 
 class Server;
+class PublicServer;
 struct Entity;
 struct CommandContext;
 
@@ -55,6 +56,8 @@ struct CommandTarget {
 
 bool IsOperator(PlayerSessionMP& _session, Server& _server);
 bool IsOperator(const CommandContext& _ctx);
+// Returns the dedicated server, or sends an error to the sender and returns nullptr
+PublicServer* RequirePublicServer(const CommandContext& _ctx);
 void SendCommandFeedback(PlayerSessionMP* _recipient, const std::string& _message);
 void SendFeedback(const CommandContext& _ctx, const std::string& _message);
 void SendErrorFeedback(const CommandContext& _ctx, const std::string& _message);
@@ -129,4 +132,4 @@ inline void SendTeleport2d(PlayerSessionMP& _target, Vec2 _position, float _yaw 
 	Vec3 transformedPosition = { _position.x, CHUNK_HEIGHT * 4, _position.z };
 	_target.pending2dTeleport = { MathHelper::FloorDouble(_position.x), MathHelper::FloorDouble(_position.z) };
 	SendTeleport(_target, transformedPosition, _yaw, _pitch);
-};
+};

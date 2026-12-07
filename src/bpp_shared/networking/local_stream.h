@@ -7,6 +7,7 @@
 #pragma once
 #include "network_stream.h"
 #include "vector"
+#include <memory>
 #include <mutex>
 
 // Local networking for the integrated server
@@ -17,42 +18,34 @@ struct Pipe {
 };
 
 struct LocalNetworkStream : public NetworkStream {
-	LocalNetworkStream(int _socket) : NetworkStream(_socket) {};
+	LocalNetworkStream() : NetworkStream(BPP_INVALID_SOCKET) {}
 
-	bool FlushWriteBuffer();
-	void FlushWriteBufferBlocking();
-	void DrainToBuffer();
-	
-	void SetConnected(bool _val) {
-		{
-			if (out) {
-				std::lock_guard lock(out->m);
-				out->closed = _val;
-			}
+	bool FlushWriteBuffer() override;
+	void FlushWriteBufferBlocking() override;
+	void DrainToBuffer() override;
+
+	// Closing either end closes both pipes, so the other side sees the disconnect too
+	void SetConnected(bool _val) override {
+		if (out) {
+			std::lock_guard lock(out->m);
+			out->closed = !_val;
 		}
-		{
-			if (in) {
-				std::lock_guard lock(in->m);
-				in->closed = _val;
-			}
+		if (in) {
+			std::lock_guard lock(in->m);
+			in->closed = !_val;
 		}
 	}
-	bool IsConnected() const {
-		bool p1c = false;
-		bool p2c = false;
+	// Connected while bound and neither pipe has been closed
+	bool IsConnected() const override {
+		if (!out || !in)
+			return false;
 		{
-			if (out) {
-				std::lock_guard lock(out->m);
-				p1c = out->closed;
-			}
+			std::lock_guard lock(out->m);
+			if (out->closed)
+				return false;
 		}
-		{
-			if (in) {
-				std::lock_guard lock(in->m);
-				p2c = in->closed;
-			}
-		}
-		return p1c && p2c;
+		std::lock_guard lock(in->m);
+		return !in->closed;
 	}
 	std::shared_ptr<Pipe> out;
 	std::shared_ptr<Pipe> in;

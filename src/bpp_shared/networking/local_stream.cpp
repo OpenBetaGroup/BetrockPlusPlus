@@ -12,13 +12,13 @@ bool LocalNetworkStream::FlushWriteBuffer() {
 
 	{
 		std::lock_guard lock(out->m);
-		if (writeBuffer.empty())
-			return connected;
-
-		out->buf.insert(out->buf.end(), writeBuffer.begin(), writeBuffer.end());
-		writeBuffer.clear(); // everything was accepted
+		if (!writeBuffer.empty()) {
+			out->buf.insert(out->buf.end(), writeBuffer.begin(), writeBuffer.end());
+			writeBuffer.clear(); // everything was accepted
+		}
 	}
-	return connected;
+	// Checked after the lock is released: IsConnected() takes the same mutex
+	return IsConnected();
 }
 
 void LocalNetworkStream::DrainToBuffer() {

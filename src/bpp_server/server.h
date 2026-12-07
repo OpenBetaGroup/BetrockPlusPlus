@@ -24,14 +24,10 @@
 #include <atomic>
 extern std::atomic<bool> shutdownRequested;
 
-#include "./internet/betacraft_heartbeat.h"
-#include "./internet/online_auth.h"
-#include "BS_thread_pool.hpp"
 #include "chunk_io/chunk_broadcaster.h"
 #include "chunk_io/chunk_sender.h"
 #include "commands/command_manager.h"
 #include "config/config.h"
-#include "console/server_console.h"
 #include "networking/packets.h"
 #include "packet/packet_dispatcher.h"
 #include "player_conn/player_session_mp.h"
@@ -54,26 +50,69 @@ extern std::atomic<bool> shutdownRequested;
 #include <utility>
 #include <vector>
 
+#ifdef ONLINE_MODE_AUTHENTICATION
+struct Authentication;
+#endif
+class PublicServer;
+
+// Base server: owns the game runtime and everything needed to simulate the world and talk
+// to already-connected sessions (packet handling, chunk sending, entity tracking, commands).
+// It knows nothing about listening sockets, authentication, the console or admin lists;
+// those live in PublicServer (dedicated server). InternalServer (integrated/singleplayer)
+// feeds it sessions over local pipes instead.
 class Server {
 public:
 	Server();
-	~Server();
+	virtual ~Server();
+	Server(const Server&) = delete;
+	Server& operator=(const Server&) = delete;
 
-private:
+	// Runs the server until a shutdown is requested. Blocks the calling thread.
+	virtual void Run() = 0;
+
+	// Disconnects everyone, saves and closes the world. Safe to call more than once.
+	virtual void Stop();
+
+	// Ask this server to stop at the end of its current tick (thread-safe)
+	void RequestShutdown() noexcept {
+		stopRequested.store(true);
+	}
+	// True once this server, or the whole process (Ctrl+C etc.), asked to stop
+	bool IsShutdownRequested() const noexcept {
+		return stopRequested.load() || shutdownRequested.load();
+	}
+
+	// Cheap downcast for features that only exist on the dedicated server
+	virtual PublicServer* AsPublicServer() noexcept {
+		return nullptr;
+	}
+
+	// ---- Login policy hooks (used by PlayerConnStateManager) ----
+	// Return a kick reason to refuse the login, or nullopt to let the player in.
+	virtual std::optional<std::string> CheckLoginAllowed(const PlayerSessionMP& /*_session*/,
+	                                                     const std::string& /*_username*/) {
+		return std::nullopt;
+	}
+	virtual bool AllowFloodgatePrefix() {
+		return false;
+	}
+	virtual bool IsOperator(const std::string& /*_username*/) const {
+		return false;
+	}
+#ifdef ONLINE_MODE_AUTHENTICATION
+	// nullptr means no online-mode authentication is done
+	virtual Authentication* GetAuthentication() noexcept {
+		return nullptr;
+	}
+#endif
+
+protected:
 	int serverViewRadius = BPP_DEFAULT_VIEW_DISTANCE;
 	int spawnChunkRadius = 5;
 	std::atomic<uint16_t> shutdownTimer{ 0 };
+	std::atomic<bool> stopRequested{ false };
 
 public:
-#ifdef ONLINE_MODE_AUTHENTICATION
-	Authentication auth;
-#endif
-#ifdef BETACRAFT_HEARTBEAT
-	BetacraftHeartbeat betacraftHeartbeat;
-	std::chrono::steady_clock::time_point nextHeartbeatSnapshot{};
-#endif
-	Config config;
-	Config gamerulesConfig;
 	Runtime gameRuntime;
 	ChunkSender chunkSender;
 
@@ -81,12 +120,6 @@ public:
 	std::atomic<double> averageTickMs{ 0.0 };
 	std::atomic<double> averageTickPerSecond{ 0.0 };
 
-	// Whitelist and Operator storage
-	bool useWhitelist = false;
-	std::vector<std::string> whitelistedUsernames = {};
-	std::vector<std::string> operatorUsernames = {};
-	std::vector<std::string> bannedUsernames = {};
-	std::vector<std::string> bannedIps = {};
 	int flushChunkCount = 10;
 
 	// Entity trackers per dimension
@@ -227,29 +260,22 @@ public:
 		Health,
 		Entities
 	};
-	bool BeginTickSample(SampleMode _mode, int _ticks, PlayerSessionMP* _requester);
+	// Tick profiling is only supported by servers that override this (the dedicated server)
+	virtual bool BeginTickSample(SampleMode /*_mode*/, int /*_ticks*/, PlayerSessionMP* /*_requester*/) {
+		return false;
+	}
 	void ResetDimensionState(PlayerSessionMP& _session, Dimension _dim);
 	void SendEntityToDimension(Dimension _dim, std::shared_ptr<Entity> _entity);
 	void SendPlayerToDimension(Dimension _dim, PlayerSessionMP& _session,
 	                           std::optional<Vec3> _destOverride = std::nullopt);
-	void SetWhitelistEnabled(bool _enabled, bool _persist = true);
-	void LoadWhitelist();
-	void UnloadWhitelist();
-	bool SaveWhitelist();
-	bool SaveOperators();
-	bool SaveBannedPlayers();
-	bool SaveBannedIps();
-	void ReloadWhitelist();
 	void SaveLevelFile();
-	bool PersistGamerule(const std::string& _name);
-	void Run();
-	void Stop();
+	// Saves a changed gamerule somewhere persistent
+	virtual bool PersistGamerule(const std::string& _name);
 	void StopTimeout(float _secondsUntilShutdown);
 	void ResetTimeout();
 	void ProcessIncoming(PlayerSessionMP& _session);
 
-private:
-	bool whitelistLoaded = false;
+protected:
 	friend bool PacketDispatcher::Dispatch(PacketId _packetId, PlayerSessionMP& _session, WorldManager& _sessionWorld,
 	                                       Server& _server);
 	friend void ChunkBroadcaster::BroadcastBlockChanges(Server& _server,
@@ -258,21 +284,50 @@ private:
 	friend void WorldEventBroadcaster::BroadcastWorldEvent(Server& _server, PacketData::WorldEvent _eventType,
 	                                                       Int3 _position, int32_t _data, Dimension _dimension,
 	                                                       PlayerSessionMP* _triggeringSession, double _rangeSq);
+
+	// Loads/creates the world and registers commands. Call once from the subclass constructor.
+	void InitializeGame(const std::string& _levelName, const std::string& _seed, int _viewDistance);
+
+	// Hooks world callbacks (block updates, world events, explosions, entity trackers, ...)
+	void InitializeWorldHooks();
+
+	// Generates/loads the spawn chunks (if the gamerule is on). Blocks until done.
+	void PrepareSpawnChunks();
+
+	// Adds an already connected session (it starts in the handshake state)
+	void AddSession(std::shared_ptr<PlayerSessionMP> _session);
+
+	// Reads and handles packets / connection state for every session
+	void ProcessSessions();
+	bool ShouldAdvanceSimulation() const noexcept {
+		return !tickFrozen || pendingTickSteps > 0;
+	}
+	bool IsAutosaveTick(bool _advanceSimulation);
+
+	// Saves every in-game player, returns how long it took
+	std::chrono::nanoseconds AutosavePlayers(TickProfiler* _profiler = nullptr);
+
+	// Inventories, addon tick, world simulation, sleeping and block change broadcasting
+	void TickGameplay(bool _advanceSimulation, TickProfiler* _profiler = nullptr);
+
+	// Entity trackers, weather, dropping dead sessions and flushing outgoing data
+	void TickNetworkOutput();
+
+	// Counts down a pending StopTimeout()
+	void TickShutdownCountdown();
+
+	// Sends what was written to the session streams this tick. The default flushes
+	// synchronously; the dedicated server hands this off to a write thread.
+	virtual void FlushOutgoing(std::vector<std::shared_ptr<PlayerSessionMP>>& _removedSessions);
+
 	std::vector<std::shared_ptr<PlayerSessionMP>> DisconnectClients();
 
-	void Tick();
-	void Startup();
-	void AcceptNewPlayers();
 	// If every connected player in a dimension is currently sleeping, skip to
 	// morning and wake everyone up. Called once per Tick, per dimension.
 	void ProcessSleeping(Dimension _dimension);
 
 	// When a player breaks a block
 	void OnPlayerBlockBreak(PlayerSessionMP& _session, WorldManager& _world);
-
-	// Config file stuff
-	void LoadConfig();
-	void LoadGamerules();
 
 	// Chunk-session index helpers
 	void IndexAddChunk(PlayerSessionMP& _session, const Int32_2& _pos);
@@ -302,29 +357,14 @@ private:
 
 	bool lastSentRaining = false;
 
-	// Server specifics
-	int serverSocket = -1;
-	int serverPort = 25565;
+	// Seconds without a packet before a session is dropped. 0 disables the timeout.
 	int64_t timeoutSeconds = 60;
 	uint16_t maximumPlayers = 20;
 	CommandManager commandManager;
 	AddonManager addonManager;
 	bool stopped = false;
-	ServerConsole serverConsole;
-	std::vector<std::string> playerNamesSnapshot;
 	double tickRate = 20.0;
 	std::thread::id commandThreadId{};
 	bool tickFrozen = false;
 	int pendingTickSteps = 0;
-	TickProfiler tickProfiler;
-	SampleMode pendingSampleMode = SampleMode::None;
-	SampleMode activeSampleMode = SampleMode::None;
-	int requestedSampleTicks = 0;
-	int collectedSampleTicks = 0;
-	std::weak_ptr<PlayerSessionMP> sampleRequester;
-	bool sampleToConsole = false;
-	bool samplingStartsNextTick = false;
-
-	// Flushes session write buffers off the main tick thread.
-	BS::thread_pool<> writePool{ 1 };
 };

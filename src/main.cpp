@@ -59,17 +59,17 @@
 #include "bpp_shared/platform/platform_label.h"
 #include "version.h"
 
+// libcurl setup (the header is empty unless a curl feature is enabled)
+#include "internet/curl_runtime.h"
+
 // Server includes
 #ifdef BUILD_SERVER
-#if defined(ONLINE_MODE_AUTHENTICATION) || defined(BETACRAFT_HEARTBEAT)
-#include "internet/curl_runtime.h"
-#include "internet/uuid.h"
-#endif
-#include "bpp_server/server.h"
+#include "public_server.h"
 #endif
 
 // Client includes
 #ifdef BUILD_CLIENT
+#include "internet/uuid.h"
 #include "bpp_client/client.h"
 #endif
 
@@ -77,6 +77,9 @@
 std::atomic<bool> shutdownRequested{ false };
 #ifdef BUILD_SERVER
 static Server* server = nullptr;
+#endif
+#ifdef BUILD_CLIENT
+static Client* client = nullptr;
 #endif
 
 // TODO: command line arguments
@@ -231,7 +234,7 @@ static void RunServer() {
 #endif
 #endif
 
-	Server serv;
+	PublicServer serv;
 	// if (args.enableWhitelist)
 	//	serv.SetWhitelistEnabled(true, false);
 	server = &serv;
@@ -246,8 +249,19 @@ static void RunServer() {
 
 #ifdef BUILD_CLIENT
 static void RunClient() {
-	Client client;
-	client.Run();
+	// Initialize libcurl before the client starts its thread pools. First-login
+	// curl_easy_init() would otherwise do this unsafely and can block SIGTERM.
+	if (!Curl::Init())
+		Logger::Warning << "libcurl global init failed; online-mode auth may not work.\n";
+	// libcurl/OpenSSL may have replaced our handlers; put them back.
+	InstallProcessSignalHandlers();
+#if defined(BPP_HAS_POSIX_SIGNALS)
+	BlockStopSignals();
+#endif
+	Client cl;
+	client = &cl;
+	client->Run();
+	client = nullptr;
 }
 #endif
 
@@ -267,8 +281,7 @@ int main(int /*argc*/, char** /*argv*/) {
 	Logger::Info << "Running on " << platformString << "\n";
 #ifdef BUILD_SERVER
 	RunServer();
-#endif
-#ifdef BUILD_CLIENT
+#else
 	RunClient();
 #endif
 

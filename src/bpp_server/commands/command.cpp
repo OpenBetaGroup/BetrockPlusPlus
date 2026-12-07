@@ -8,7 +8,7 @@
 #include "command.h"
 #include "../../bpp_shared/helpers/identifiers.h"
 #include "../entities/entity_mp_player.h"
-#include "../server.h"
+#include "../public_server.h"
 #include "base_types.h"
 #include "command_manager.h"
 #include "entities/entity_manager.h"
@@ -38,7 +38,14 @@
 #include <utility>
 
 bool IsOperator(PlayerSessionMP& _session, Server& _server) {
-	return ContainsUsername(_server.operatorUsernames, _session.username);
+	return _server.IsOperator(_session.username);
+}
+
+PublicServer* RequirePublicServer(const CommandContext& _ctx) {
+	PublicServer* server = _ctx.server ? _ctx.server->AsPublicServer() : nullptr;
+	if (!server)
+		SendErrorFeedback(_ctx, "This command is only available on dedicated servers.");
+	return server;
 }
 
 bool IsOperator(const CommandContext& _ctx) {

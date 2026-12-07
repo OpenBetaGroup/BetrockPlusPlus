@@ -106,8 +106,8 @@ void PlayerConnStateManager::HandleHandshake(PlayerSessionMP& _session, Server& 
 	// Authentication
 	_session.serverId = "-";
 #ifdef ONLINE_MODE_AUTHENTICATION
-	if (_server.auth.onlineMode)
-		_session.serverId = _server.auth.GenerateAuthHash();
+	if (auto* auth = _server.GetAuthentication(); auth && auth->onlineMode)
+		_session.serverId = auth->GenerateAuthHash();
 #endif
 
 	Packet::PreLogin response;
@@ -133,28 +133,15 @@ void PlayerConnStateManager::HandleLogin(PlayerSessionMP& _session, Server& _ser
 		return;
 	}
 	// Check if the username contains any invalid characters
-	if (!IsValidUsername(incoming.username, _server.config.GetAsBoolean("allow-floodgate-prefix"))) {
+	if (!IsValidUsername(incoming.username, _server.AllowFloodgatePrefix())) {
 		DisconnectPlayer(_session, "Invalid username!", _server, false);
 		return;
 	}
 	_session.username = incoming.username;
 
-	// User is banned, reject
-	if (ContainsUsername(_server.bannedUsernames, incoming.username)) {
-		DisconnectPlayer(_session, "You are banned from this server!", _server, false);
-		return;
-	}
-
-	// User's IP is banned, reject
-	if (!_session.ipAddress.empty() &&
-	    std::find(_server.bannedIps.begin(), _server.bannedIps.end(), _session.ipAddress) != _server.bannedIps.end()) {
-		DisconnectPlayer(_session, "Your IP address is banned from this server!", _server, false);
-		return;
-	}
-
-	// User isn't whitelisted, reject
-	if (_server.useWhitelist && !ContainsUsername(_server.whitelistedUsernames, incoming.username)) {
-		DisconnectPlayer(_session, "You're not whitelisted!", _server, false);
+	// Server-specific rules (bans, whitelist, ...)
+	if (auto reason = _server.CheckLoginAllowed(_session, incoming.username)) {
+		DisconnectPlayer(_session, *reason, _server, false);
 		return;
 	}
 
@@ -177,8 +164,8 @@ void PlayerConnStateManager::HandleLogin(PlayerSessionMP& _session, Server& _ser
 	Logger::Info << "Player " << _session.username << " is logging in.\n";
 
 #ifdef ONLINE_MODE_AUTHENTICATION
-	if (_server.auth.onlineMode) {
-		_session.pendingAuthFuture = _server.auth.IsRegisteredUsernameAsync(_session.serverId, _session.username);
+	if (auto* auth = _server.GetAuthentication(); auth && auth->onlineMode) {
+		_session.pendingAuthFuture = auth->IsRegisteredUsernameAsync(_session.serverId, _session.username);
 		_session.authStartTime = std::chrono::steady_clock::now();
 		_session.connState = ConnectionState::VerifyingUsername;
 		return;
@@ -446,4 +433,4 @@ void PlayerConnStateManager::WaitForSpawnChunks(PlayerSessionMP& _session, Serve
 	}
 
 	_session.entityRegistered = true;
-}
+}
