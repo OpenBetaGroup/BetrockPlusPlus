@@ -57,7 +57,7 @@ void ServerBlock::Initialize() {
 		ow.slotCount = 9;
 		ow.title = "Crafting";
 		ow.windowType = PacketData::WindowType::CRAFTING_TABLE;
-		ow.Serialize(_session.stream);
+		ow.Serialize(*_session.stream);
 
 		_session.activeInteraction = std::make_unique<CraftingTableInventoryInteraction>(&_session.inventory, _world,
 		                                                                                 _gameRuntime.recipeManager, _position);
@@ -77,7 +77,7 @@ void ServerBlock::Initialize() {
 		ow.slotCount = 9;
 		ow.title = "Dispenser";
 		ow.windowType = PacketData::WindowType::DISPENSER;
-		ow.Serialize(_session.stream);
+		ow.Serialize(*_session.stream);
 
 		_session.activeInteraction = std::make_unique<TrapInventoryInteraction>(&_session.inventory, trap);
 		_session.activeInteraction->InitSnapshot();
@@ -97,7 +97,7 @@ void ServerBlock::Initialize() {
 		ow.slotCount = 3;
 		ow.title = "Furnace";
 		ow.windowType = PacketData::WindowType::FURNACE;
-		ow.Serialize(_session.stream);
+		ow.Serialize(*_session.stream);
 
 		_session.activeInteraction = std::make_unique<FurnaceInventoryInteraction>(&_session.inventory, furnace);
 		_session.activeInteraction->InitSnapshot();
@@ -108,7 +108,7 @@ void ServerBlock::Initialize() {
 		cd.windowId = _session.openWindowId;
 		cd.containerData.type = PacketData::ContainerDataType::FUEL_DURATION;
 		cd.containerData.value = furnace->GetMaxBurnTime();
-		cd.Serialize(_session.stream);
+		cd.Serialize(*_session.stream);
 
 		return false;
 	};
@@ -156,7 +156,7 @@ void ServerBlock::Initialize() {
 			ow.slotCount = 54;
 			ow.title = "Large Chest";
 			ow.windowType = PacketData::WindowType::CHEST;
-			ow.Serialize(_session.stream);
+			ow.Serialize(*_session.stream);
 
 			_session.activeInteraction = std::make_unique<LargeChestInventoryInteraction>(&_session.inventory, chest,
 			                                                                              partnerChest);
@@ -177,7 +177,7 @@ void ServerBlock::Initialize() {
 		ow.slotCount = 27;
 		ow.title = "Chest";
 		ow.windowType = PacketData::WindowType::CHEST;
-		ow.Serialize(_session.stream);
+		ow.Serialize(*_session.stream);
 
 		// Send inventory
 		PacketUtilities::SendInventory(_session, _session.openWindowId, *_session.activeInteraction->inventory);

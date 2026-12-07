@@ -8,7 +8,7 @@
 #include "command.h"
 #include "../../bpp_shared/helpers/identifiers.h"
 #include "../entities/entity_mp_player.h"
-#include "../server.h"
+#include "../public_server.h"
 #include "base_types.h"
 #include "command_manager.h"
 #include "entities/entity_manager.h"
@@ -38,7 +38,14 @@
 #include <utility>
 
 bool IsOperator(PlayerSessionMP& _session, Server& _server) {
-	return ContainsUsername(_server.operatorUsernames, _session.username);
+	return _server.IsOperator(_session.username);
+}
+
+PublicServer* RequirePublicServer(const CommandContext& _ctx) {
+	PublicServer* server = _ctx.server ? _ctx.server->AsPublicServer() : nullptr;
+	if (!server)
+		SendErrorFeedback(_ctx, "This command is only available on dedicated servers.");
+	return server;
 }
 
 bool IsOperator(const CommandContext& _ctx) {
@@ -47,7 +54,7 @@ bool IsOperator(const CommandContext& _ctx) {
 
 void SendCommandFeedback(PlayerSessionMP* _recipient, const std::string& _message) {
 	if (_recipient) {
-		if (!_recipient->stream.IsConnected())
+		if (!_recipient->stream->IsConnected())
 			return;
 		SendChat(*_recipient, _message);
 		return;
@@ -362,7 +369,7 @@ std::expected<std::vector<CommandTarget>, std::string> ResolveCmdTargets(std::st
 	if (_target.empty() || _target.front() != '@') {
 		auto player = _ctx.server->GetSessionByUsername(std::string(_target));
 		if (!player || !player->entity || player->entity->isDead || player->connState != ConnectionState::Playing ||
-		    !player->stream.IsConnected())
+		    !player->stream->IsConnected())
 			return std::unexpected(std::string(_target) + " is not connected!");
 
 		return std::vector<CommandTarget>{ { player->entity.get(), player.get() } };
@@ -401,7 +408,7 @@ std::expected<std::vector<CommandTarget>, std::string> ResolveCmdTargets(std::st
 	std::vector<CommandTarget> eligible;
 	if (selector == "@a" || selector == "@r" || selector == "@p") {
 		for (const auto& session : _ctx.server->GetPlayers()) {
-			if (!session || !session->stream.IsConnected() || session->connState != ConnectionState::Playing ||
+			if (!session || !session->stream->IsConnected() || session->connState != ConnectionState::Playing ||
 			    !session->entity || session->entity->isDead ||
 			    _ctx.server->GetWorldForDimension(session->dimension) != _ctx.world)
 				continue;

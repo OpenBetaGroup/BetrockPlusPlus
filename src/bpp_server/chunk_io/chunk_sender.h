@@ -111,7 +111,7 @@ struct ChunkSender {
 			vis.pos.x = p.x;
 			vis.pos.z = p.z;
 			vis.visible = false;
-			vis.Serialize(_session.stream);
+			vis.Serialize(*_session.stream);
 			_session.sentChunks.erase(p);
 			_session.flushedChunks.erase(p);
 			_session.pendingBlockChanges.erase(p); // drop queued updates for unloaded chunk
@@ -226,9 +226,9 @@ struct ChunkSender {
 			vis.pos.x = pc.pos.x;
 			vis.pos.z = pc.pos.z;
 			vis.visible = true;
-			vis.Serialize(_session.stream);
+			vis.Serialize(*_session.stream);
 
-			pc.data.get().Serialize(_session.stream);
+			pc.data.get().Serialize(*_session.stream);
 
 			_session.flushedChunks.insert(pc.pos);
 			_session.newlyFlushed.push_back(pc.pos);
@@ -261,7 +261,7 @@ struct ChunkSender {
 					pkt.lines[2] = sign->text3;
 					pkt.lines[3] = sign->text4;
 
-					pkt.Serialize(_session.stream);
+					pkt.Serialize(*_session.stream);
 				}
 			}
 		}
@@ -277,7 +277,7 @@ struct ChunkSender {
 				if (!psr.data.valid() || psr.data.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
 					break;
 				psr.header.compressedData = psr.data.get();
-				psr.header.Serialize(_session.stream);
+				psr.header.Serialize(*_session.stream);
 				srQueue.erase(srQueue.begin());
 			}
 		}

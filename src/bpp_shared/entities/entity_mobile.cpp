@@ -28,10 +28,8 @@
 #include <string>
 #include <unordered_map>
 
-#ifdef BUILD_SERVER
 #include "server.h"
 #include "addon/addon_impl.h"
-#endif
 
 MobileEntity::MobileEntity() {
 	stepHeight = 0.5;
@@ -406,8 +404,7 @@ bool MobileEntity::AttackEntityFrom(Entity* _entity, int _damage, DamageType _ty
 	if (health <= 0)
 		return false;
 
-#ifdef BUILD_SERVER
-	{
+	if (world && world->server) {
 		bp_entity_damage_event event{ .entity = reinterpret_cast<bp_entity*>(this),
 									  .attacker = reinterpret_cast<bp_entity*>(_entity),
 									  .amount = _damage,
@@ -422,7 +419,6 @@ bool MobileEntity::AttackEntityFrom(Entity* _entity, int _damage, DamageType _ty
 		_damage = event.amount;
 		_type = static_cast<DamageType>(event.type);
 	}
-#endif
 
 	bool freshHit = true;
 

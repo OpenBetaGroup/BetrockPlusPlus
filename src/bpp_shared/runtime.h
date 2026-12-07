@@ -25,6 +25,7 @@
 #include <vector>
 
 struct PlayerSession;
+class Server;
 
 // General game runtime that the client and server can use so that way we don't reuse a bunch of code and have to maintain it in two places.
 struct Runtime {
@@ -39,12 +40,9 @@ struct Runtime {
 	// Each world shares an entity id counter
 	EntityId sharedEntityId = 2;
 
-#ifdef BUILD_SERVER
-	Server* server;
-	Runtime(Server* _server);
-#else
-	Runtime();
-#endif
+	// The server that owns this runtime, or nullptr when there is none
+	Server* server = nullptr;
+	explicit Runtime(Server* _server = nullptr);
 
 	void InitializeDimension(std::unique_ptr<DimensionBase> _dimension);
 

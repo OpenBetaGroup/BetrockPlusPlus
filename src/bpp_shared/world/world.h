@@ -70,9 +70,7 @@ constexpr TickTime DAY_LENGTH = 24000;
 constexpr TickTime NIGHT_START_TICK = 12541;
 constexpr TickTime NIGHT_END_TICK = 23458;
 
-#ifdef BUILD_SERVER
 class Server;
-#endif
 
 class WorldManager : public WorldAccess {
 private:
@@ -123,16 +121,11 @@ public:
 	std::unique_ptr<DimensionBase> dimension;
 	WeatherSystem weatherSystem;
 
-#ifdef BUILD_SERVER
-	Server* server;
-#endif
+	// The server simulating this world, or nullptr for a client-side world
+	Server* server = nullptr;
 
-#ifdef BUILD_SERVER
-	explicit WorldManager(Server* _server)
+	explicit WorldManager(Server* _server = nullptr)
 	    : server(_server)
-#else
-	WorldManager()
-#endif
 	{
 		entityManager.world = this;
 		tickScheduler.world = this;
