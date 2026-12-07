@@ -268,6 +268,8 @@ void PlayerConnStateManager::FinishLogin(PlayerSessionMP& _session, Server& _ser
 	_session.entity->rotationYaw = _session.rotation.x;
 	_session.entity->rotationPitch = _session.rotation.y;
 
+	_session.entity->oldCenterPos = { int(std::floor(_session.entity->position.x)) >> 4, int(std::floor(_session.entity->position.z)) >> 4 };
+
 	// Let everyone else know we logged in
 	_server.SendGlobalChatMessage("§e" + _session.username + " joined the game.");
 
@@ -330,6 +332,12 @@ static bool PortalAreaReady(WorldManager& _world, const Vec3& _pos) {
 
 void PlayerConnStateManager::WaitForSpawnChunks(PlayerSessionMP& _session, Server& _server) {
 	WorldManager& sessionWorld = *_server.GetWorldForDimension(_session.dimension);
+
+	if (!_session.entity->world)
+		_session.entity->world = &sessionWorld;
+
+	_session.RebuildChunkList();
+
 	_session.viewDistanceOverride = _session.pendingPortalPlacement ? PORTAL_SEARCH_CHUNK_RADIUS + 1
 	                                                                         : (_session.portalAreaLoaded ? 0 : 3);
 	_server.chunkSender.Enqueue(_session, sessionWorld, _server.flushChunkCount);
