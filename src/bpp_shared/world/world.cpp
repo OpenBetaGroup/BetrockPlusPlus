@@ -817,7 +817,7 @@ void WorldManager::SeedChunkLighting(Int32_2 _pos) {
 void WorldManager::UpdateLoadRadius(const std::vector<std::shared_ptr<PlayerSession>>& _players) {
 	std::unordered_set<Int32_2> wanted;
 	for (const auto& player : _players) {
-		wanted.insert_range(player->chunks);
+		wanted.insert(player->chunks.begin(), player->chunks.end());
 	}
 
 	// Get chunks we want
