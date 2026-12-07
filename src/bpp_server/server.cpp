@@ -109,7 +109,7 @@ bool Server::ExecuteCommand(std::string_view _command, PlayerSessionMP* _sender)
 					break;
 				}
 			}
-			if (!owned || !owned->stream.IsConnected() || owned->connState != ConnectionState::Playing || !owned->entity)
+			if (!owned || !owned->stream->IsConnected() || owned->connState != ConnectionState::Playing || !owned->entity)
 				return false;
 		}
 
@@ -184,7 +184,7 @@ void Server::SendPlayerToDimension(Dimension _dim, PlayerSessionMP& _session, st
 
 	Packet::Respawn pkt;
 	pkt.dimension = _dim;
-	pkt.Serialize(_session.stream);
+	pkt.Serialize(*_session.stream);
 	_session.connState = ConnectionState::WaitingForSpawnChunks;
 	_session.position = _session.entity->position;
 	_session.pendingTeleport = _session.entity->position;
@@ -193,7 +193,7 @@ void Server::SendPlayerToDimension(Dimension _dim, PlayerSessionMP& _session, st
 
 	Packet::SetHealth sh;
 	sh.health = _session.entity->health;
-	sh.Serialize(_session.stream);
+	sh.Serialize(*_session.stream);
 	PacketUtilities::SendInventory(_session, 0, _session.inventory);
 
 	_session.entity->wasMetadataUpdated = true;
@@ -681,7 +681,7 @@ void Server::Stop() {
 	Logger::Info << "Server shutting down...\n";
 	for (auto& session : players) {
 		connStateManager.DisconnectPlayer(*session, "Server Closed", *this);
-		session->stream.FlushWriteBufferBlocking();
+		session->stream->FlushWriteBufferBlocking();
 	}
 	ServerSocketManager::CloseSocket(serverSocket);
 
@@ -734,7 +734,8 @@ void Server::AcceptNewPlayers() {
 		auto clientSocket = ServerSocketManager::CreateClientSocket(serverSocket, &clientIp);
 		if (clientSocket < 0)
 			return; // queue is empty
-		auto session = std::make_shared<PlayerSessionMP>(clientSocket, gameRuntime);
+		auto session = std::make_shared<PlayerSessionMP>(std::make_unique<NetworkStream>(clientSocket),
+		                                                 gameRuntime.recipeManager);
 		if (pendingTotal >= K_MAX_PENDING_TOTAL || (!clientIp.empty() && pendingPerIp[clientIp] >= K_MAX_PENDING_PER_IP))
 			continue; // dropping the session closes the socket; don't spend a kick packet on a flooder
 		++pendingTotal;
@@ -852,7 +853,7 @@ void Server::Tick() {
 	chunkSender.BeginTick();
 
 	for (auto& session : players) {
-		session->stream.DrainToBuffer();
+		session->stream->DrainToBuffer();
 		if (session->connState == ConnectionState::WaitingForSpawnChunks ||
 		    session->connState == ConnectionState::Playing) {
 			// Process our packets
@@ -944,20 +945,20 @@ void Server::Tick() {
 	// pool has a single thread anyway, and Tick() waits for it before touching streams again.
 	std::vector<std::shared_ptr<PlayerSessionMP>> toFlush;
 	for (auto& session : players) {
-		if (!session->stream.GetRawWriteBuffer().empty())
+		if (!session->stream->GetRawWriteBuffer().empty())
 			toFlush.push_back(session);
 	}
 	if (!toFlush.empty()) {
 		writePool.detach_task([batch = std::move(toFlush)]() {
 			for (auto& session : batch)
-				session->stream.FlushWriteBuffer();
+				session->stream->FlushWriteBuffer();
 		});
 	}
 
 	// Sessions removed this tick get one final synchronous flush (their
 	// pending data is small) before their shared_ptr drops and they are destroyed
 	for (auto& session : removedSessions)
-		session->stream.FlushWriteBuffer();
+		session->stream->FlushWriteBuffer();
 	if (sampling)
 		tickProfiler.Record(TickTask::Network, networkInputElapsed + Clock::now() - networkOutputStart);
 
@@ -1054,7 +1055,7 @@ void Server::Tick() {
 	bool namesChanged = false;
 
 	for (const auto& session : players) {
-		if (!session || !session->stream.IsConnected() || session->connState != ConnectionState::Playing ||
+		if (!session || !session->stream->IsConnected() || session->connState != ConnectionState::Playing ||
 		    !session->entity)
 			continue;
 		if (eligibleCount >= playerNamesSnapshot.size() || playerNamesSnapshot[eligibleCount] != session->username)
@@ -1070,7 +1071,7 @@ void Server::Tick() {
 		names.reserve(eligibleCount);
 
 		for (const auto& session : players) {
-			if (session && session->stream.IsConnected() && session->connState == ConnectionState::Playing &&
+			if (session && session->stream->IsConnected() && session->connState == ConnectionState::Playing &&
 			    session->entity)
 				names.push_back(session->username);
 		}
@@ -1257,7 +1258,7 @@ std::vector<std::shared_ptr<PlayerSessionMP>> Server::DisconnectClients() {
 			// Kill stuck handshakers
 			auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(now - session->lastPacketTime).count();
 			if (elapsed > timeoutSeconds) {
-				session->stream.SetConnected(false);
+				session->stream->SetConnected(false);
 				Logger::Info << "Disconnected dataless stream. (Most likely a prober!)\n";
 			}
 		}
@@ -1267,7 +1268,7 @@ std::vector<std::shared_ptr<PlayerSessionMP>> Server::DisconnectClients() {
 	std::vector<std::shared_ptr<PlayerSessionMP>> removed;
 	players.erase(std::remove_if(players.begin(), players.end(),
 	                             [&removed](const auto& _session) {
-		                             if (_session->stream.IsConnected())
+		                             if (_session->stream->IsConnected())
 			                             return false;
 		                             removed.push_back(_session);
 		                             return true;
@@ -1296,8 +1297,8 @@ void Server::ProcessIncoming(PlayerSessionMP& _session) {
 	WorldManager& sessionWorld = *GetWorldForDimension(_session.dimension);
 
 	// Nothing the client sends before it is fully in-game is meaningful, drop it in O(1)
-	if (_session.connState != ConnectionState::Playing || !_session.stream.IsConnected()) {
-		_session.stream.Discard();
+	if (_session.connState != ConnectionState::Playing || !_session.stream->IsConnected()) {
+		_session.stream->Discard();
 		return;
 	}
 
@@ -1307,23 +1308,23 @@ void Server::ProcessIncoming(PlayerSessionMP& _session) {
 	int handled = 0;
 	bool recvPacket = false;
 
-	while (_session.stream.HasData() && handled++ < K_MAX_PACKETS_PER_TICK) {
-		size_t packetMark = _session.stream.Mark();
+	while (_session.stream->HasData() && handled++ < K_MAX_PACKETS_PER_TICK) {
+		size_t packetMark = _session.stream->Mark();
 
-		PacketId packetId = _session.stream.Read<PacketId>();
+		PacketId packetId = _session.stream->Read<PacketId>();
 
-		if (_session.stream.CheckAndClearShortRead()) {
+		if (_session.stream->CheckAndClearShortRead()) {
 			// Not even the ID has fully arrived yet.
-			_session.stream.Rollback(packetMark);
+			_session.stream->Rollback(packetMark);
 			break;
 		}
 
 		if (!PacketDispatcher::Dispatch(packetId, _session, sessionWorld, *this))
 			return; // session is dead, or sent an unknown packet
 
-		if (_session.stream.CheckAndClearShortRead()) {
+		if (_session.stream->CheckAndClearShortRead()) {
 			// The packet wasn't full.
-			_session.stream.Rollback(packetMark);
+			_session.stream->Rollback(packetMark);
 			break;
 		}
 

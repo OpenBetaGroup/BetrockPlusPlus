@@ -78,7 +78,7 @@ bool IsValidActionInSpawnRadius(PlayerSessionMP& _session, Server& _server, Int3
 namespace HandlePacket {
 void KeepAlive(Packet::KeepAlive& /*pkt*/, PlayerSessionMP& _session) {
 	Packet::KeepAlive ka;
-	ka.Serialize(_session.stream);
+	ka.Serialize(*_session.stream);
 }
 
 void ChatMessage(Packet::ChatMessage& _pkt, PlayerSessionMP& _session,
@@ -144,7 +144,7 @@ void ChatMessage(Packet::ChatMessage& _pkt, PlayerSessionMP& _session,
 	for (auto& receiver : _players) {
 		if (receiver->connState != ConnectionState::Playing)
 			continue;
-		reply.Serialize(receiver->stream);
+		reply.Serialize(*receiver->stream);
 	}
 }
 
@@ -198,7 +198,7 @@ static bool HandlePlayerMove(Vec3 _to, PlayerSessionMP& _session, Server& _serve
 		pkt.onGround = _session.entity ? _session.entity->onGround : true;
 		pkt.position = { finalTo.x, finalTo.y + PLAYER_EYE_HEIGHT, finalTo.z };
 		pkt.cameraY = finalTo.y; // This is backwards, thanks notch
-		pkt.Serialize(_session.stream);
+		pkt.Serialize(*_session.stream);
 	}
 
 	if (event.cancel)
@@ -610,7 +610,7 @@ void ClickSlot(Packet::ClickSlot& _pkt, PlayerSessionMP& _session) {
 		ct.accepted = true;
 		ct.transactionId = _session.pendingTransactionId;
 		ct.windowId = _pkt.windowId;
-		ct.Serialize(_session.stream);
+		ct.Serialize(*_session.stream);
 	};
 
 	auto sendFailAndLock = [&]() {
@@ -618,7 +618,7 @@ void ClickSlot(Packet::ClickSlot& _pkt, PlayerSessionMP& _session) {
 		ct.accepted = false;
 		ct.transactionId = _session.pendingTransactionId;
 		ct.windowId = _pkt.windowId;
-		ct.Serialize(_session.stream);
+		ct.Serialize(*_session.stream);
 		_session.inventoryLocked = true;
 	};
 
@@ -834,12 +834,12 @@ void Respawn(Packet::Respawn& /*_pkt*/, PlayerSessionMP& _session, Server& _serv
 		// Pain in my ass -Aids
 		Packet::Respawn pkt;
 		pkt.dimension = Dimension::Nether;
-		pkt.Serialize(_session.stream);
+		pkt.Serialize(*_session.stream);
 	}
 	_session.connState = ConnectionState::WaitingForSpawnChunks;
 	Packet::Respawn pkt;
 	pkt.dimension = TARGET_DIM;
-	pkt.Serialize(_session.stream);
+	pkt.Serialize(*_session.stream);
 
 	auto world = _server.GetWorldForDimension(TARGET_DIM);
 	Int3 spawn = {};
@@ -856,7 +856,7 @@ void Respawn(Packet::Respawn& /*_pkt*/, PlayerSessionMP& _session, Server& _serv
 
 	Packet::SetTime stPkt;
 	stPkt.time = world->elapsedTicks;
-	stPkt.Serialize(_session.stream);
+	stPkt.Serialize(*_session.stream);
 
 	// Send inventory if keep inventory is true
 	if (Gamerule::Get<bool>(Gamerule::Id::KeepInventory))
@@ -892,7 +892,7 @@ void UpdateSign(Packet::UpdateSign& _pkt, PlayerSessionMP& /*_session*/, WorldMa
 		if (!viewer->sentChunks.contains(chunkCoord))
 			continue;
 
-		_pkt.Serialize(viewer->stream);
+		_pkt.Serialize(*viewer->stream);
 	}
 }
 

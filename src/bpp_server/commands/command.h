@@ -90,7 +90,7 @@ inline void SendChat(PlayerSessionMP& _session, const std::string& _message) {
 
 		Packet::ChatMessage pkt;
 		pkt.message = ToUTF8(line);
-		pkt.Serialize(_session.stream);
+		pkt.Serialize(*_session.stream);
 	}
 }
 
@@ -120,7 +120,7 @@ inline void SendTeleport(PlayerSessionMP& _target, Vec3 _position, float _yaw = 
 	pkt.yaw = _yaw;
 	pkt.pitch = _pitch;
 	pkt.onGround = false;
-	pkt.Serialize(_target.stream);
+	pkt.Serialize(*_target.stream);
 }
 
 inline void SendTeleport2d(PlayerSessionMP& _target, Vec2 _position, float _yaw = 0.0f, float _pitch = 0.0f) {

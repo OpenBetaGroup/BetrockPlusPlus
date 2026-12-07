@@ -165,7 +165,7 @@ public:
 				continue;
 			Packet::ChatMessage reply;
 			reply.message = _message;
-			reply.Serialize(other->stream);
+			reply.Serialize(*other->stream);
 		}
 		Logger::LogStyled(_message);
 	}

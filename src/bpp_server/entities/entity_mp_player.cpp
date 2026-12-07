@@ -69,7 +69,7 @@ SleepFailureReason EntityMPPlayer::TrySleep(Int3 _pos) {
 	pkt.entityId = session->entity->id;
 	pkt.interactionId = PacketData::BlockInteraction::SLEEPING;
 	pkt.position = { _pos.x, static_cast<int8_t>(_pos.y), _pos.z };
-	pkt.Serialize(session->stream);
+	pkt.Serialize(*session->stream);
 
 	Packet::Animation anim;
 	anim.entityId = session->entity->id;
@@ -91,7 +91,7 @@ void EntityMPPlayer::WakeUp(bool _confirmSpawn) {
 	Packet::Animation anim;
 	anim.entityId = this->id;
 	anim.animation = PacketData::Animation::LEAVE_BED;
-	anim.Serialize(session->stream);
+	anim.Serialize(*session->stream);
 	session->entityTracker->SendPacketToViewers(anim, this->id);
 
 	this->Teleport(this->position, { rotationYaw, rotationPitch });
@@ -102,7 +102,7 @@ void EntityMPPlayer::WakeUp(bool _confirmSpawn) {
 	pos.onGround = false;
 	pos.position = { this->position.x, this->position.y + PLAYER_EYE_HEIGHT, this->position.z };
 	pos.cameraY = this->position.y; // This is backwards, thanks notch
-	pos.Serialize(session->stream);
+	pos.Serialize(*session->stream);
 }
 
 void EntityMPPlayer::OnMountEntity() {
@@ -112,7 +112,7 @@ void EntityMPPlayer::OnMountEntity() {
 		pkt.passengerEntityId = this->id;
 		pkt.vehicleEntityId = vehiclePtr->id;
 		this->session->entityTracker->SendPacketToViewers(pkt, this->id);
-		pkt.Serialize(session->stream);
+		pkt.Serialize(*session->stream);
 	}
 }
 
@@ -124,7 +124,7 @@ void EntityMPPlayer::OnDismountEntity() {
 		pkt.passengerEntityId = this->id;
 		pkt.vehicleEntityId = -1;
 		this->session->entityTracker->SendPacketToViewers(pkt, this->id);
-		pkt.Serialize(session->stream);
+		pkt.Serialize(*session->stream);
 	}
 }
 
@@ -176,7 +176,7 @@ bool EntityMPPlayer::PickupItem(ItemStack& _stack, EntityId _entityId) {
 	pkt.itemEntityId = _entityId;
 	if (this->session->entityTracker)
 		this->session->entityTracker->SendPacketToViewers(pkt, this->id);
-	pkt.Serialize(this->session->stream);
+	pkt.Serialize(*this->session->stream);
 	return true;
 }
 
@@ -245,7 +245,7 @@ void EntityMPPlayer::HandlePositionChecks() {
 			pkt.onGround = onGround;
 			pkt.position = { position.x, position.y + PLAYER_EYE_HEIGHT, position.z };
 			pkt.cameraY = position.y; // This is backwards, thanks notch
-			pkt.Serialize(session->stream);
+			pkt.Serialize(*session->stream);
 			return;
 		}
 
@@ -265,7 +265,7 @@ void EntityMPPlayer::HandlePositionChecks() {
 			pkt.onGround = onGround;
 			pkt.position = { position.x, position.y + PLAYER_EYE_HEIGHT, position.z };
 			pkt.cameraY = position.y; // This is backwards, thanks notch
-			pkt.Serialize(session->stream);
+			pkt.Serialize(*session->stream);
 			return;
 		}
 
@@ -287,7 +287,7 @@ void EntityMPPlayer::HandlePositionChecks() {
 			pkt.onGround = onGround;
 			pkt.position = { position.x, position.y + PLAYER_EYE_HEIGHT, position.z };
 			pkt.cameraY = position.y; // This is backwards, thanks notch
-			pkt.Serialize(session->stream);
+			pkt.Serialize(*session->stream);
 			return;
 		}
 	}
@@ -440,7 +440,7 @@ void EntityMPPlayer::HandlePositionChecks() {
 			pkt.onGround = onGround;
 			pkt.position = { safeRollback.x, safeRollback.y + PLAYER_EYE_HEIGHT, safeRollback.z };
 			pkt.cameraY = safeRollback.y; // This is backwards, thanks notch
-			pkt.Serialize(session->stream);
+			pkt.Serialize(*session->stream);
 		}
 
 		// We moved successfully!
@@ -541,7 +541,7 @@ ItemStack* EntityMPPlayer::GetHeldItem() {
 void EntityMPPlayer::NotifyBedMissing() {
 	Packet::ChatMessage pkt;
 	pkt.message = "Your home bed was missing or obstructed";
-	pkt.Serialize(session->stream);
+	pkt.Serialize(*session->stream);
 }
 
 void EntityMPPlayer::Tick() {
@@ -596,7 +596,7 @@ void EntityMPPlayer::Tick() {
 	if (this->lastNotifiedHealth != GetHeartsHealth()) {
 		Packet::SetHealth healthPkt;
 		healthPkt.health = GetHeartsHealth();
-		healthPkt.Serialize(session->stream);
+		healthPkt.Serialize(*session->stream);
 		this->lastNotifiedHealth = GetHeartsHealth();
 	}
 

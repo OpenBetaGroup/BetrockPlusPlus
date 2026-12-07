@@ -360,7 +360,6 @@ set(SERVER_SOURCES
     src/bpp_server/trackers/inventory_tracker.cpp
     src/bpp_server/entities/entity_mp_player.cpp
     src/bpp_server/blocks/server_block_behaviors.cpp
-    src/bpp_server/entities/entity_dummy_player.cpp
     src/bpp_server/world/world_event_broadcaster.cpp
 
     src/bpp_server/commands/command.cpp

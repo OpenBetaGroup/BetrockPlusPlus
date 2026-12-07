@@ -26,15 +26,15 @@ namespace {
 template <typename Pkt, typename Fn>
 void Handle(PlayerSessionMP& _session, Fn&& _fn) {
 	Pkt pkt;
-	pkt.Deserialize(_session.stream);
-	if (!_session.stream.IsShortRead())
+	pkt.Deserialize(*_session.stream);
+	if (!_session.stream->IsShortRead())
 		_fn(pkt);
 }
 } // namespace
 
 bool PacketDispatcher::Dispatch(PacketId _packetId, PlayerSessionMP& _session, WorldManager& _sessionWorld,
                                 Server& _server) {
-	if (_session.connState != ConnectionState::Playing || !_session.stream.IsConnected())
+	if (_session.connState != ConnectionState::Playing || !_session.stream->IsConnected())
 		return true;
 
 	auto& tracker = *_session.entityTracker;
@@ -52,7 +52,7 @@ bool PacketDispatcher::Dispatch(PacketId _packetId, PlayerSessionMP& _session, W
 		break;
 	case PacketId::SetTime: {
 		Packet::SetTime pkt;
-		pkt.Deserialize(_session.stream);
+		pkt.Deserialize(*_session.stream);
 		break;
 	}
 	case PacketId::InteractWithEntity:
@@ -103,7 +103,7 @@ bool PacketDispatcher::Dispatch(PacketId _packetId, PlayerSessionMP& _session, W
 		break;
 	case PacketId::PlayerInput: { // Consumed but unused
 		Packet::PlayerInput pkt;
-		pkt.Deserialize(_session.stream);
+		pkt.Deserialize(*_session.stream);
 		break;
 	}
 	case PacketId::CloseContainer:
@@ -123,8 +123,8 @@ bool PacketDispatcher::Dispatch(PacketId _packetId, PlayerSessionMP& _session, W
 		break;
 	case PacketId::Disconnect: {
 		Packet::Disconnect pkt;
-		pkt.Deserialize(_session.stream);
-		if (_session.stream.IsShortRead())
+		pkt.Deserialize(*_session.stream);
+		if (_session.stream->IsShortRead())
 			return true;
 		HandlePacket::Disconnect(pkt, _session, _server);
 		return false; // session is dead; stop processing

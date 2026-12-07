@@ -33,7 +33,7 @@ public:
 	static constexpr int SHUTDOWN_FLUSH_TIMEOUT_MS = 2000;
 
 	NetworkStream(int _clientSocket);
-	~NetworkStream();
+	virtual ~NetworkStream();
 	NetworkStream(const NetworkStream&) = delete;
 	NetworkStream& operator=(const NetworkStream&) = delete;
 	NetworkStream(NetworkStream&& _other) noexcept
@@ -73,10 +73,10 @@ public:
 		}
 	}
 
-	void SetConnected(bool _val) {
+	virtual void SetConnected(bool _val) {
 		connected = _val;
 	}
-	bool IsConnected() const {
+	virtual bool IsConnected() const {
 		return connected;
 	}
 
@@ -103,18 +103,15 @@ public:
 	// Flush the write buffer to the socket (non-blocking).
 	// On the server this runs on the write thread, not the tick thread.
 	// Returns false if the connection was lost.
-	bool FlushWriteBuffer();
+	virtual bool FlushWriteBuffer();
 	// Blocking flush for use SHUTDOWN ONLY
-	void FlushWriteBufferBlocking();
+	virtual void FlushWriteBufferBlocking();
+
+	// Drains everything currently available on the socket into the internal read buffer.
+	virtual void DrainToBuffer();
 
 	// Check if there is unconsumed buffer data.
 	bool HasData();
-
-	// Drains everything currently available on the socket (non-blocking,
-	// looping until EWOULDBLOCK/EAGAIN) into the internal read buffer.
-	//
-	// Call this exactly once per tick, per client, before anything else
-	void DrainToBuffer();
 
 	// Snapshot the read cursor. Call this right before reading a packet's
 	// ID, for example before you start parsing a new packet.
@@ -158,7 +155,7 @@ public:
 		return shortRead;
 	}
 
-private:
+protected:
 	int clientSocket = BPP_INVALID_SOCKET;
 	// Written by the write thread (flush), read by the tick thread
 	std::atomic<bool> connected{ true };
