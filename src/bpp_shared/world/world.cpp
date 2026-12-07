@@ -2,6 +2,7 @@
  * Copyright (c) 2026, Aidan <JcbbcEnjoyer>
  * Copyright (c) 2026, Pixel Brush <pixelbrush.dev>
  * Copyright (c) 2026, Anya Rihtarshich <vesui@proton.me>
+ * Copyright (c) 2026, Tad Walter <spacethaddeus@gmail.com>
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  *
@@ -480,7 +481,9 @@ void WorldManager::Tick(const std::vector<std::shared_ptr<PlayerSession>>& _play
 		}
 	}
 	auto unloadingStart = _profiler ? Clock::now() : Clock::time_point{};
+
 	UpdateLoadRadius(_players);
+
 	if (_profiler)
 		_profiler->Record(TickTask::ChunkUnloading, Clock::now() - unloadingStart);
 	auto pipelineStart = _profiler ? Clock::now() : Clock::time_point{};
@@ -814,11 +817,7 @@ void WorldManager::SeedChunkLighting(Int32_2 _pos) {
 void WorldManager::UpdateLoadRadius(const std::vector<std::shared_ptr<PlayerSession>>& _players) {
 	std::unordered_set<Int32_2> wanted;
 	for (const auto& player : _players) {
-		Int2 center = { int(std::floor(player->position.x)) >> 4, int(std::floor(player->position.z)) >> 4 };
-		int viewDist = (player->viewDistanceOverride) ? player->viewDistanceOverride : viewRadius;
-		for (int dx = -viewDist; dx <= viewDist; dx++)
-			for (int dz = -viewDist; dz <= viewDist; dz++)
-				wanted.insert({ center.x + dx, center.z + dz });
+		wanted.insert(player->chunks.begin(), player->chunks.end());
 	}
 
 	// Get chunks we want
