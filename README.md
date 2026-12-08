@@ -71,6 +71,7 @@ For anyone curious in how to use the addon C ABI, check our [addon_api.h](./incl
 - Keith Potz. Licensed under the MIT license. CrashCatch. https://github.com/keithpotz/CrashCatch
 - Dugy. Licensed under the MIT license. quick_arg_parser. https://github.com/Dugy/quick_arg_parser
 - Andre Weissflog. Licensed under the zlib license. sokol. https://github.com/floooh/sokol
+- Micha Mettke. Licensed under the MIT license/Public Domain. sdefl & sinfl. https://github.com/vurtun/lib
 
 ## Star History
 

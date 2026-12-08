@@ -19,6 +19,8 @@ option(BPP_USE_CCACHE "Use ccache as compiler launcher when it is installed" ON)
 option(BPP_USE_MOLD "Link with mold when it is installed and the compiler supports it (Linux only)" ON)
 set(GENERATION_PRECISION "DOUBLE" CACHE STRING "Reduces perlin and simplex noise precision (all values other than DOUBLE are experimental and not really supported)")
 set_property(CACHE GENERATION_PRECISION PROPERTY STRINGS "DOUBLE" "FLOAT" "LONG" "INT")
+set(DEFLATE_LIBRARY "DOUBLE" CACHE STRING "Allows the use of alternative deflate libraries, such as sdefl")
+set_property(CACHE DEFLATE_LIBRARY PROPERTY STRINGS "LIBDEFLATE" "SINGLE_HEADER")
 option(BUILD_ADDON_EXAMPLES "Build example addons" OFF)
 
 option(BUILD_SERVER "Build as server" ON)
@@ -585,7 +587,12 @@ endif()
 # REMEMBER TO UPDATE THIS FOR FUTURE TOGGLES!!!!!!
 target_compile_definitions(BetrockPlusPlus PRIVATE
     GENERATION_PRECISION_${GENERATION_PRECISION}
+    DEFLATE_LIBRARY_${DEFLATE_LIBRARY}
 )
+
+if (DEFLATE_LIBRARY_SINGLE_HEADER)
+    warning("Not yet implemented! Hopefully something for the future!")
+endif()
 
 if(CRASH_LOGGING)
     target_compile_definitions(BetrockPlusPlus PRIVATE CRASH_LOGGING)
