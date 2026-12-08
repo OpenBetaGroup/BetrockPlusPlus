@@ -8,7 +8,7 @@
 #include "../command.h"
 #include "../command_manager.h"
 #include "../command_registry.h"
-#include "server.h"
+#include "public_server.h"
 #include "username.h"
 #include <algorithm>
 #include <cctype>
@@ -37,6 +37,9 @@ bool IsValidIpAddress(const std::string& _ip) {
 
 void BanPlayer(const strategos::CmdNode& _cmd, void* _userData) {
 	auto& ctx = CmdCtx(_userData);
+	auto* server = RequirePublicServer(ctx);
+	if (!server)
+		return;
 	auto targetName = ResolveCmdTargetName(_cmd, ctx);
 	if (!targetName) {
 		SendErrorFeedback(ctx, ERROR_PLAYER_NAME_REQUIRED);
@@ -51,18 +54,18 @@ void BanPlayer(const strategos::CmdNode& _cmd, void* _userData) {
 
 		for (const CommandTarget& target : *targets) {
 			auto& name = target.session->username;
-			auto it = std::find(ctx.server->bannedUsernames.begin(), ctx.server->bannedUsernames.end(), name);
-			if (it != ctx.server->bannedUsernames.end()) {
+			auto it = std::find(server->bannedUsernames.begin(), server->bannedUsernames.end(), name);
+			if (it != server->bannedUsernames.end()) {
 				SendFeedback(ctx, name + " is already banned!");
 				continue;
 			}
 
-			ctx.server->bannedUsernames.push_back(name);
-			if (!ctx.server->SaveBannedPlayers()) {
+			server->bannedUsernames.push_back(name);
+			if (!server->SaveBannedPlayers()) {
 				SendErrorFeedback(ctx, "Failed to save banned players!");
 				return;
 			}
-			ctx.server->DisconnectPlayer("You are banned from this server!", *target.session);
+			server->DisconnectPlayer("You are banned from this server!", *target.session);
 			SendFeedback(ctx, std::format("{} has been banned!", name));
 		}
 		return;
@@ -72,24 +75,27 @@ void BanPlayer(const strategos::CmdNode& _cmd, void* _userData) {
 		SendErrorFeedback(ctx, "Invalid username!");
 		return;
 	}
-	auto it = FindUsername(ctx.server->bannedUsernames, name);
-	if (it != ctx.server->bannedUsernames.end()) {
+	auto it = FindUsername(server->bannedUsernames, name);
+	if (it != server->bannedUsernames.end()) {
 		SendErrorFeedback(ctx, "User is already banned!");
 		return;
 	}
-	ctx.server->bannedUsernames.push_back(NormalizeUsername(name));
-	if (!ctx.server->SaveBannedPlayers()) {
+	server->bannedUsernames.push_back(NormalizeUsername(name));
+	if (!server->SaveBannedPlayers()) {
 		SendErrorFeedback(ctx, "Failed to save banned players!");
 		return;
 	}
 	// Boot them immediately if they're currently online.
-	if (auto target = ctx.server->GetSessionByUsername(name))
-		ctx.server->DisconnectPlayer("You are banned from this server!", *target);
+	if (auto target = server->GetSessionByUsername(name))
+		server->DisconnectPlayer("You are banned from this server!", *target);
 	SendFeedback(ctx, std::format("{} has been banned!", name));
 }
 
 void PardonPlayer(const strategos::CmdNode& _cmd, void* _userData) {
 	auto& ctx = CmdCtx(_userData);
+	auto* server = RequirePublicServer(ctx);
+	if (!server)
+		return;
 	auto targetName = ResolveCmdTargetName(_cmd, ctx);
 	if (!targetName) {
 		SendErrorFeedback(ctx, ERROR_PLAYER_NAME_REQUIRED);
@@ -104,14 +110,14 @@ void PardonPlayer(const strategos::CmdNode& _cmd, void* _userData) {
 
 		for (const CommandTarget& target : *targets) {
 			const auto& name = target.session->username;
-			auto it = std::find(ctx.server->bannedUsernames.begin(), ctx.server->bannedUsernames.end(), name);
-			if (it == ctx.server->bannedUsernames.end()) {
+			auto it = std::find(server->bannedUsernames.begin(), server->bannedUsernames.end(), name);
+			if (it == server->bannedUsernames.end()) {
 				SendFeedback(ctx, name + " is not banned!");
 				continue;
 			}
 
-			ctx.server->bannedUsernames.erase(it);
-			if (!ctx.server->SaveBannedPlayers()) {
+			server->bannedUsernames.erase(it);
+			if (!server->SaveBannedPlayers()) {
 				SendErrorFeedback(ctx, "Failed to save banned players!");
 				return;
 			}
@@ -120,13 +126,13 @@ void PardonPlayer(const strategos::CmdNode& _cmd, void* _userData) {
 		return;
 	}
 	std::string name = *targetName;
-	auto it = FindUsername(ctx.server->bannedUsernames, name);
-	if (it == ctx.server->bannedUsernames.end()) {
+	auto it = FindUsername(server->bannedUsernames, name);
+	if (it == server->bannedUsernames.end()) {
 		SendErrorFeedback(ctx, "User is not banned!");
 		return;
 	}
-	ctx.server->bannedUsernames.erase(it);
-	if (!ctx.server->SaveBannedPlayers()) {
+	server->bannedUsernames.erase(it);
+	if (!server->SaveBannedPlayers()) {
 		SendErrorFeedback(ctx, "Failed to save banned players!");
 		return;
 	}
@@ -135,6 +141,9 @@ void PardonPlayer(const strategos::CmdNode& _cmd, void* _userData) {
 
 void BanIp(const strategos::CmdNode& _cmd, void* _userData) {
 	auto& ctx = CmdCtx(_userData);
+	auto* server = RequirePublicServer(ctx);
+	if (!server)
+		return;
 	auto arg = _cmd.get_arg<std::string>("target");
 	if (!arg) {
 		SendErrorFeedback(ctx, ERROR_REASON_TOO_FEW_PARAMETERS);
@@ -143,27 +152,27 @@ void BanIp(const strategos::CmdNode& _cmd, void* _userData) {
 	std::string ip = *arg;
 	// Allow the target to be either a raw IP, or the username of a currently connected player.
 	if (!IsValidIpAddress(ip)) {
-		auto target = ctx.server->GetSessionByUsername(ip);
+		auto target = server->GetSessionByUsername(ip);
 		if (!target || target->ipAddress.empty()) {
 			SendErrorFeedback(ctx, "Not a valid IP, and no connected player by that name!");
 			return;
 		}
 		ip = target->ipAddress;
 	}
-	auto it = std::find(ctx.server->bannedIps.begin(), ctx.server->bannedIps.end(), ip);
-	if (it != ctx.server->bannedIps.end()) {
+	auto it = std::find(server->bannedIps.begin(), server->bannedIps.end(), ip);
+	if (it != server->bannedIps.end()) {
 		SendErrorFeedback(ctx, "IP is already banned!");
 		return;
 	}
-	ctx.server->bannedIps.push_back(ip);
-	if (!ctx.server->SaveBannedIps()) {
+	server->bannedIps.push_back(ip);
+	if (!server->SaveBannedIps()) {
 		SendErrorFeedback(ctx, "Failed to save banned IPs!");
 		return;
 	}
 	// Boot anyone currently connected from this IP.
-	for (auto& player : ctx.server->GetPlayers()) {
+	for (auto& player : server->GetPlayers()) {
 		if (player->ipAddress == ip)
-			ctx.server->DisconnectPlayer("Your IP address is banned from this server!", *player);
+			server->DisconnectPlayer("Your IP address is banned from this server!", *player);
 	}
 	SendFeedback(ctx, std::format("{} has been IP banned!", ip));
 }
@@ -171,16 +180,19 @@ void BanIp(const strategos::CmdNode& _cmd, void* _userData) {
 /*
 std::string PardonIp(const strategos::CmdNode& _cmd, void* _userData) {
 	auto& ctx = CmdCtx(_userData);
+	auto* server = RequirePublicServer(ctx);
+	if (!server)
+		return;
 	auto arg = _cmd.get_arg<std::string>("ip");
 	if (!arg)
 		return ERROR_REASON_TOO_FEW_PARAMETERS;
 	if (!IsValidIpAddress(*arg))
 		return "Invalid IP address!";
-	auto it = std::find(ctx.server->bannedIps.begin(), ctx.server->bannedIps.end(), *arg);
-	if (it == ctx.server->bannedIps.end())
+	auto it = std::find(server->bannedIps.begin(), server->bannedIps.end(), *arg);
+	if (it == server->bannedIps.end())
 		return "IP is not banned!";
-	ctx.server->bannedIps.erase(it);
-	if (!ctx.server->SaveBannedIps())
+	server->bannedIps.erase(it);
+	if (!server->SaveBannedIps())
 		return "Failed to save banned IPs!";
 	SendChat(*ctx.session, std::format("{} has been un-banned!", *arg));
 	return "";
@@ -189,13 +201,19 @@ std::string PardonIp(const strategos::CmdNode& _cmd, void* _userData) {
 
 void BanListPlayers(const strategos::CmdNode&, void* _userData) {
 	auto& ctx = CmdCtx(_userData);
-	const auto& names = ctx.server->bannedUsernames;
+	auto* server = RequirePublicServer(ctx);
+	if (!server)
+		return;
+	const auto& names = server->bannedUsernames;
 	SendChunkedList(ctx, std::format("§7-- {} Banned Player(s) --", names.size()), names);
 }
 
 void BanListIps(const strategos::CmdNode&, void* _userData) {
 	auto& ctx = CmdCtx(_userData);
-	const auto& ips = ctx.server->bannedIps;
+	auto* server = RequirePublicServer(ctx);
+	if (!server)
+		return;
+	const auto& ips = server->bannedIps;
 	SendChunkedList(ctx, std::format("§7-- {} Banned IP(s) --", ips.size()), ips);
 }
 

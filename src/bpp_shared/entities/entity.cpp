@@ -1,5 +1,6 @@
 /*
  * Copyright (c) 2026, Aidan <JcbbcEnjoyer>
+ * Copyright (c) 2026, Tad Walter <spacethaddeus@gmail.com>
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  *
@@ -344,9 +345,6 @@ void Entity::ApplyInput(float _acceleration) {
 }
 
 void Entity::Move(Vec3& _velocity) {
-	// Never simulate garbage. NaN would spin forever in the sneak-clamp loops below
-	// (NaN != 0 and neither branch changes it), and a huge velocity makes the collision
-	// query sweep a gigantic area. No legitimate entity moves anywhere near 128 blocks/tick.
 	static constexpr double K_MAX_STEP = 128.0;
 	auto sanitize = [](double _v) {
 		return std::isfinite(_v) ? std::clamp(_v, -K_MAX_STEP, K_MAX_STEP) : 0.0;
@@ -684,4 +682,19 @@ bool Entity::DecodeMetadata(const std::vector<PacketData::EntityMetadata::DataEn
 		return true;
 	}
 	return false;
+}
+
+void Entity::Teleport(Vec3 _newpos, Vec2 _newrot) {
+	position.x = _newpos.x;
+	position.y = _newpos.y;
+	position.z = _newpos.z;
+	rotationYaw = static_cast<float>(_newrot.x);
+	rotationPitch = static_cast<float>(_newrot.y);
+	ySize = 0.0f;
+	velocity.x = 0.0;
+	velocity.y = 0.0;
+	velocity.z = 0.0;
+	fallDistance = 0.0;
+	onGround = true;
+	RebuildCollider();
 }

@@ -2,6 +2,7 @@
  * Copyright (c) 2026, Aidan <JcbbcEnjoyer>
  * Copyright (c) 2026, Pixel Brush <pixelbrush.dev>
  * Copyright (c) 2026, Anya Rihtarshich <vesui@proton.me>
+ * Copyright (c) 2026, Tad Walter <spacethaddeus@gmail.com>
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  *
@@ -415,10 +416,6 @@ void WorldManager::Tick(const std::vector<std::shared_ptr<PlayerSession>>& _play
 		if (_profiler)
 			_profiler->Record(TickTask::Environment, Clock::now() - environmentStart);
 	}
-	if (!regionManager) {
-		Logger::Error << "No region manager while trying to Tick!\n";
-		return;
-	}
 	if (_advanceSimulation) {
 		auto environmentStart = _profiler ? Clock::now() : Clock::time_point{};
 		UpdateSkylightOffset();
@@ -428,7 +425,8 @@ void WorldManager::Tick(const std::vector<std::shared_ptr<PlayerSession>>& _play
 
 	auto loadingStart = _profiler ? Clock::now() : Clock::time_point{};
 	DrainGenQueue();  // process generation results first
-	DrainLoadQueue(); // integrate finished loads
+	if (regionManager)
+		DrainLoadQueue(); // integrate finished loads
 
 	if (_profiler)
 		_profiler->Record(TickTask::ChunkLoading, Clock::now() - loadingStart);
@@ -475,7 +473,7 @@ void WorldManager::Tick(const std::vector<std::shared_ptr<PlayerSession>>& _play
 		if (_profiler)
 			_profiler->Record(TickTask::Environment, Clock::now() - start);
 		// Saving
-		if (tickScheduler.currentTick % 40 == 0) {
+		if (regionManager && tickScheduler.currentTick % 40 == 0) {
 			auto saveStart = _profiler ? Clock::now() : Clock::time_point{};
 			SaveChunks(tickScheduler.currentTick % 600 == 0);
 			if (_profiler)
@@ -483,13 +481,16 @@ void WorldManager::Tick(const std::vector<std::shared_ptr<PlayerSession>>& _play
 		}
 	}
 	auto unloadingStart = _profiler ? Clock::now() : Clock::time_point{};
+
 	UpdateLoadRadius(_players);
+
 	if (_profiler)
 		_profiler->Record(TickTask::ChunkUnloading, Clock::now() - unloadingStart);
 	auto pipelineStart = _profiler ? Clock::now() : Clock::time_point{};
 	PopulateReady(Gamerule::Get<int32_t>(Gamerule::Id::PopulationPerTick));
 	lightManager.ProcessLightQueue(*this, Gamerule::Get<int32_t>(Gamerule::Id::LightUpdatesPerTick));
-	regionManager->PumpPipeline();
+	if (regionManager) 
+		regionManager->PumpPipeline();
 	if (_profiler)
 		_profiler->Record(TickTask::ChunkLoading, Clock::now() - pipelineStart);
 }
@@ -577,6 +578,8 @@ void WorldManager::PerformRandomTicks(const std::vector<std::shared_ptr<PlayerSe
 }
 
 void WorldManager::SaveChunks(const bool _saveIfEntities, const bool _deleteEntities) {
+	if (!regionManager)
+		return;
 	for (auto& [pos, chunk] : chunks) {
 		ChunkState s = chunk->state.load();
 		if (s < ChunkState::Generated)
@@ -814,11 +817,7 @@ void WorldManager::SeedChunkLighting(Int32_2 _pos) {
 void WorldManager::UpdateLoadRadius(const std::vector<std::shared_ptr<PlayerSession>>& _players) {
 	std::unordered_set<Int32_2> wanted;
 	for (const auto& player : _players) {
-		Int2 center = { int(std::floor(player->position.x)) >> 4, int(std::floor(player->position.z)) >> 4 };
-		int viewDist = (player->viewDistanceOverride) ? player->viewDistanceOverride : viewRadius;
-		for (int dx = -viewDist; dx <= viewDist; dx++)
-			for (int dz = -viewDist; dz <= viewDist; dz++)
-				wanted.insert({ center.x + dx, center.z + dz });
+		wanted.insert(player->chunks.begin(), player->chunks.end());
 	}
 
 	// Get chunks we want
@@ -934,7 +933,14 @@ void WorldManager::PumpPipeline(const std::vector<std::shared_ptr<PlayerSession>
 	};
 
 	auto startOne = [&](const Int32_2& _pos) -> bool {
-		return regionManager->ChunkExists(_pos) ? startLoading(_pos) : startGeneration(_pos);
+		switch (regionManager ? regionManager->QueryChunk(_pos) : ChunkPresence::Error) {
+		case ChunkPresence::Present:
+			return startLoading(_pos);
+		case ChunkPresence::Missing:
+			return startGeneration(_pos);
+		default:
+			return false; // IO error
+		}
 	};
 
 	// Round-robin so every player gets their slice each tick; each walks their own spiral.

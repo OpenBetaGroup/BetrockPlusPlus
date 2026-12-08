@@ -93,7 +93,7 @@ void ChunkBroadcaster::BroadcastBlockChanges(Server& _server,
 			sb.Serialize(tmpStream);
 			const auto& buf = tmpStream.GetRawWriteBuffer();
 			for (auto* session : flushedSessions)
-				session->stream.WriteRaw(buf.data(), buf.size());
+				session->stream->WriteRaw(buf.data(), buf.size());
 		} else if (blockChanges.size() < 10) {
 			// Multi-block packet
 			auto formatMultiBlock = [](int8_t _x, int8_t _y, int8_t _z) {
@@ -112,7 +112,7 @@ void ChunkBroadcaster::BroadcastBlockChanges(Server& _server,
 			smb.Serialize(tmpStream);
 			const auto& buf = tmpStream.GetRawWriteBuffer();
 			for (auto* session : flushedSessions)
-				session->stream.WriteRaw(buf.data(), buf.size());
+				session->stream->WriteRaw(buf.data(), buf.size());
 		} else {
 			// Sub-region: compression is async per-session via ChunkSender.
 			for (auto* session : flushedSessions)

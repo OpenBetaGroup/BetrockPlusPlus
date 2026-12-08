@@ -8,7 +8,7 @@
 #include "../command.h"
 #include "../command_manager.h"
 #include "../command_registry.h"
-#include "server.h"
+#include "public_server.h"
 #include "username.h"
 #include <algorithm>
 #include <format>
@@ -17,6 +17,9 @@ namespace {
 
 void OpPlayer(const strategos::CmdNode& _cmd, void* _userData) {
 	auto& ctx = CmdCtx(_userData);
+	auto* server = RequirePublicServer(ctx);
+	if (!server)
+		return;
 	auto targetName = ResolveCmdTargetName(_cmd, ctx);
 	if (!targetName) {
 		SendErrorFeedback(ctx, ERROR_PLAYER_NAME_REQUIRED);
@@ -30,14 +33,14 @@ void OpPlayer(const strategos::CmdNode& _cmd, void* _userData) {
 		}
 		for (const CommandTarget& target : *targets) {
 			const auto& name = target.session->username;
-			if (std::find(ctx.server->operatorUsernames.begin(), ctx.server->operatorUsernames.end(), name) !=
-			    ctx.server->operatorUsernames.end()) {
+			if (std::find(server->operatorUsernames.begin(), server->operatorUsernames.end(), name) !=
+			    server->operatorUsernames.end()) {
 				SendFeedback(ctx, name + " is already an operator!");
 				continue;
 			}
 
-			ctx.server->operatorUsernames.push_back(name);
-			if (!ctx.server->SaveOperators()) {
+			server->operatorUsernames.push_back(name);
+			if (!server->SaveOperators()) {
 				SendErrorFeedback(ctx, "Failed to save ops!");
 				return;
 			}
@@ -50,13 +53,13 @@ void OpPlayer(const strategos::CmdNode& _cmd, void* _userData) {
 		SendErrorFeedback(ctx, "Invalid username!");
 		return;
 	}
-	auto it = std::find(ctx.server->operatorUsernames.begin(), ctx.server->operatorUsernames.end(), name);
-	if (it != ctx.server->operatorUsernames.end()) {
+	auto it = std::find(server->operatorUsernames.begin(), server->operatorUsernames.end(), name);
+	if (it != server->operatorUsernames.end()) {
 		SendErrorFeedback(ctx, "User is already an operator!");
 		return;
 	}
-	ctx.server->operatorUsernames.push_back(name);
-	if (!ctx.server->SaveOperators()) {
+	server->operatorUsernames.push_back(name);
+	if (!server->SaveOperators()) {
 		SendErrorFeedback(ctx, "Failed to save ops!");
 		return;
 	}
@@ -65,6 +68,9 @@ void OpPlayer(const strategos::CmdNode& _cmd, void* _userData) {
 
 void DeopPlayer(const strategos::CmdNode& _cmd, void* _userData) {
 	auto& ctx = CmdCtx(_userData);
+	auto* server = RequirePublicServer(ctx);
+	if (!server)
+		return;
 	auto targetName = ResolveCmdTargetName(_cmd, ctx);
 	if (!targetName) {
 		SendErrorFeedback(ctx, ERROR_PLAYER_NAME_REQUIRED);
@@ -78,14 +84,14 @@ void DeopPlayer(const strategos::CmdNode& _cmd, void* _userData) {
 		}
 		for (const CommandTarget& target : *targets) {
 			const auto& name = target.session->username;
-			auto it = std::find(ctx.server->operatorUsernames.begin(), ctx.server->operatorUsernames.end(), name);
-			if (it == ctx.server->operatorUsernames.end()) {
+			auto it = std::find(server->operatorUsernames.begin(), server->operatorUsernames.end(), name);
+			if (it == server->operatorUsernames.end()) {
 				SendFeedback(ctx, name + " is not an operator!");
 				continue;
 			}
 
-			ctx.server->operatorUsernames.erase(it);
-			if (!ctx.server->SaveOperators()) {
+			server->operatorUsernames.erase(it);
+			if (!server->SaveOperators()) {
 				SendErrorFeedback(ctx, "Failed to save ops!");
 				return;
 			}
@@ -94,13 +100,13 @@ void DeopPlayer(const strategos::CmdNode& _cmd, void* _userData) {
 		return;
 	}
 	std::string name = *targetName;
-	auto it = std::find(ctx.server->operatorUsernames.begin(), ctx.server->operatorUsernames.end(), name);
-	if (it == ctx.server->operatorUsernames.end()) {
+	auto it = std::find(server->operatorUsernames.begin(), server->operatorUsernames.end(), name);
+	if (it == server->operatorUsernames.end()) {
 		SendErrorFeedback(ctx, "User is not an operator!");
 		return;
 	}
-	ctx.server->operatorUsernames.erase(it);
-	if (!ctx.server->SaveOperators()) {
+	server->operatorUsernames.erase(it);
+	if (!server->SaveOperators()) {
 		SendErrorFeedback(ctx, "Failed to save ops!");
 		return;
 	}

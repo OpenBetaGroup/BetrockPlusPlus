@@ -24,11 +24,13 @@
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 class Server;
 struct PlayerSessionMP : PlayerSession {
-	NetworkStream stream;
+	// Owned by the session
+	std::unique_ptr<NetworkStream> stream;
 	Server* server = nullptr;
 
 	// What block we are currently breaking, if any
@@ -68,12 +70,11 @@ struct PlayerSessionMP : PlayerSession {
 	std::future<bool> pendingAuthFuture;
 	std::chrono::steady_clock::time_point authStartTime;
 
-	explicit PlayerSessionMP(int _socket, Runtime& _gameRuntime)
-	    : stream(_socket), PlayerSession(_gameRuntime) {}
+	explicit PlayerSessionMP(std::unique_ptr<NetworkStream> _stream, RecipeManager& _recipes)
+	    : PlayerSession(_recipes), stream(std::move(_stream)) {}
 	~PlayerSessionMP() {
 		// So our player entity despawns from the world
-		if (entity) {
-			auto mpEntity = GetEntityAsMPEntity();
+		if (auto mpEntity = GetEntityAsMPEntity()) {
 			mpEntity->isDead = true;
 			mpEntity->session = nullptr;
 		}

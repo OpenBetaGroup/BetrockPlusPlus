@@ -62,7 +62,7 @@ if(NOT BUILD_SERVER)
     endif()
 endif()
 
-project(Betrock++ VERSION 0.3.11)
+project(Betrock++ VERSION 0.3.13)
 
 # Drop fortify for Alpine
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND EXISTS "/usr/include/fortify/stdio.h")
@@ -348,6 +348,7 @@ set(SHARED_SOURCES
 # Server-specific source code
 set(SERVER_SOURCES
     src/bpp_server/server.cpp
+    src/bpp_server/public_server.cpp
     src/bpp_server/console/server_console.cpp
     src/bpp_server/internet/uuid.cpp
     src/bpp_server/internet/online_auth.cpp
@@ -360,7 +361,6 @@ set(SERVER_SOURCES
     src/bpp_server/trackers/inventory_tracker.cpp
     src/bpp_server/entities/entity_mp_player.cpp
     src/bpp_server/blocks/server_block_behaviors.cpp
-    src/bpp_server/entities/entity_dummy_player.cpp
     src/bpp_server/world/world_event_broadcaster.cpp
 
     src/bpp_server/commands/command.cpp

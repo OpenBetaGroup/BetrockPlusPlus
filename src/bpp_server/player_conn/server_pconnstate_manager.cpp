@@ -1,6 +1,7 @@
 /*
  * Copyright (c) 2026, Aidan <JcbbcEnjoyer>
  * Copyright (c) 2026, Anya Rihtarshich <vesui@proton.me>
+ * Copyright (c) 2026, Tad Walter <spacethaddeus@gmail.com>
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  *
@@ -74,7 +75,7 @@ void PlayerConnStateManager::HandleConnectionState(PlayerSessionMP& _session, Se
 			// Update the server time so client's don't desync
 			Packet::SetTime time;
 			time.time = sessionWorld.elapsedTicks;
-			time.Serialize(_session.stream);
+			time.Serialize(*_session.stream);
 		}
 		break;
 	}
@@ -82,18 +83,18 @@ void PlayerConnStateManager::HandleConnectionState(PlayerSessionMP& _session, Se
 }
 
 void PlayerConnStateManager::HandleHandshake(PlayerSessionMP& _session, Server& _server) {
-	if (!_session.stream.HasData())
+	if (!_session.stream->HasData())
 		return;
-	PacketId packetId = _session.stream.Read<PacketId>();
+	PacketId packetId = _session.stream->Read<PacketId>();
 
-	if (_session.stream.CheckAndClearShortRead())
+	if (_session.stream->CheckAndClearShortRead())
 		return;
 	if (packetId != PacketId::PreLogin)
 		return;
 
 	Packet::PreLogin incoming;
-	incoming.Deserialize(_session.stream);
-	if (_session.stream.CheckAndClearShortRead()) {
+	incoming.Deserialize(*_session.stream);
+	if (_session.stream->CheckAndClearShortRead()) {
 		return;
 	}
 
@@ -106,55 +107,42 @@ void PlayerConnStateManager::HandleHandshake(PlayerSessionMP& _session, Server& 
 	// Authentication
 	_session.serverId = "-";
 #ifdef ONLINE_MODE_AUTHENTICATION
-	if (_server.auth.onlineMode)
-		_session.serverId = _server.auth.GenerateAuthHash();
+	if (auto* auth = _server.GetAuthentication(); auth && auth->onlineMode)
+		_session.serverId = auth->GenerateAuthHash();
 #endif
 
 	Packet::PreLogin response;
 	response.usernameServerId = _session.serverId;
-	response.Serialize(_session.stream);
+	response.Serialize(*_session.stream);
 
 	_session.connState = ConnectionState::LoggingIn;
 }
 
 void PlayerConnStateManager::HandleLogin(PlayerSessionMP& _session, Server& _server) {
-	if (!_session.stream.HasData())
+	if (!_session.stream->HasData())
 		return;
 
-	PacketId packetId = _session.stream.Read<PacketId>();
-	if (_session.stream.CheckAndClearShortRead())
+	PacketId packetId = _session.stream->Read<PacketId>();
+	if (_session.stream->CheckAndClearShortRead())
 		return;
 	if (packetId != PacketId::Login)
 		return;
 
 	Packet::Login incoming;
-	incoming.Deserialize(_session.stream);
-	if (_session.stream.CheckAndClearShortRead()) {
+	incoming.Deserialize(*_session.stream);
+	if (_session.stream->CheckAndClearShortRead()) {
 		return;
 	}
 	// Check if the username contains any invalid characters
-	if (!IsValidUsername(incoming.username, _server.config.GetAsBoolean("allow-floodgate-prefix"))) {
+	if (!IsValidUsername(incoming.username, _server.AllowFloodgatePrefix())) {
 		DisconnectPlayer(_session, "Invalid username!", _server, false);
 		return;
 	}
 	_session.username = incoming.username;
 
-	// User is banned, reject
-	if (ContainsUsername(_server.bannedUsernames, incoming.username)) {
-		DisconnectPlayer(_session, "You are banned from this server!", _server, false);
-		return;
-	}
-
-	// User's IP is banned, reject
-	if (!_session.ipAddress.empty() &&
-	    std::find(_server.bannedIps.begin(), _server.bannedIps.end(), _session.ipAddress) != _server.bannedIps.end()) {
-		DisconnectPlayer(_session, "Your IP address is banned from this server!", _server, false);
-		return;
-	}
-
-	// User isn't whitelisted, reject
-	if (_server.useWhitelist && !ContainsUsername(_server.whitelistedUsernames, incoming.username)) {
-		DisconnectPlayer(_session, "You're not whitelisted!", _server, false);
+	// Server-specific rules (bans, whitelist, ...)
+	if (auto reason = _server.CheckLoginAllowed(_session, incoming.username)) {
+		DisconnectPlayer(_session, *reason, _server, false);
 		return;
 	}
 
@@ -177,8 +165,8 @@ void PlayerConnStateManager::HandleLogin(PlayerSessionMP& _session, Server& _ser
 	Logger::Info << "Player " << _session.username << " is logging in.\n";
 
 #ifdef ONLINE_MODE_AUTHENTICATION
-	if (_server.auth.onlineMode) {
-		_session.pendingAuthFuture = _server.auth.IsRegisteredUsernameAsync(_session.serverId, _session.username);
+	if (auto* auth = _server.GetAuthentication(); auth && auth->onlineMode) {
+		_session.pendingAuthFuture = auth->IsRegisteredUsernameAsync(_session.serverId, _session.username);
 		_session.authStartTime = std::chrono::steady_clock::now();
 		_session.connState = ConnectionState::VerifyingUsername;
 		return;
@@ -246,19 +234,19 @@ void PlayerConnStateManager::FinishLogin(PlayerSessionMP& _session, Server& _ser
 	response.username = _session.username;
 	response.worldSeed = sessionWorld->seed;
 	response.dimension = Dimension(_session.dimension);
-	response.Serialize(_session.stream);
+	response.Serialize(*_session.stream);
 
 	Packet::SetSpawnPosition spawn;
 	spawn.position = sessionWorld->spawnPoint;
-	spawn.Serialize(_session.stream);
+	spawn.Serialize(*_session.stream);
 
 	Packet::SetHealth health;
 	health.health = static_cast<int16_t>(_session.entity->health);
-	health.Serialize(_session.stream);
+	health.Serialize(*_session.stream);
 
 	Packet::SetTime time;
 	time.time = sessionWorld->elapsedTicks;
-	time.Serialize(_session.stream);
+	time.Serialize(*_session.stream);
 
 	// Get a fresh respawn point
 	Int3 respawnPoint = sessionWorld->GetSpawnPoint(/*Random Adjust=*/true);
@@ -280,6 +268,8 @@ void PlayerConnStateManager::FinishLogin(PlayerSessionMP& _session, Server& _ser
 	// Update our last trusted position and rotation
 	_session.entity->rotationYaw = _session.rotation.x;
 	_session.entity->rotationPitch = _session.rotation.y;
+
+	_session.entity->oldCenterPos = { int(std::floor(_session.entity->position.x)) >> 4, int(std::floor(_session.entity->position.z)) >> 4 };
 
 	// Let everyone else know we logged in
 	_server.SendGlobalChatMessage("§e" + _session.username + " joined the game.");
@@ -313,9 +303,9 @@ void PlayerConnStateManager::DisconnectPlayer(PlayerSessionMP& _session, const s
 	// Send disconnect reason to the leaving player
 	Packet::Disconnect kick;
 	kick.reason = _reason;
-	kick.Serialize(_session.stream);
-	_session.stream.FlushWriteBuffer();
-	_session.stream.SetConnected(false);
+	kick.Serialize(*_session.stream);
+	_session.stream->FlushWriteBuffer();
+	_session.stream->SetConnected(false);
 	_session.server = nullptr;
 	Logger::Info << "Player " << _session.username << " disconnected: " << _reason << "\n";
 }
@@ -343,6 +333,12 @@ static bool PortalAreaReady(WorldManager& _world, const Vec3& _pos) {
 
 void PlayerConnStateManager::WaitForSpawnChunks(PlayerSessionMP& _session, Server& _server) {
 	WorldManager& sessionWorld = *_server.GetWorldForDimension(_session.dimension);
+
+	if (!_session.entity->world)
+		_session.entity->world = &sessionWorld;
+
+	_session.RebuildChunkList();
+
 	_session.viewDistanceOverride = _session.pendingPortalPlacement ? PORTAL_SEARCH_CHUNK_RADIUS + 1
 	                                                                         : (_session.portalAreaLoaded ? 0 : 3);
 	_server.chunkSender.Enqueue(_session, sessionWorld, _server.flushChunkCount);
@@ -410,7 +406,7 @@ void PlayerConnStateManager::WaitForSpawnChunks(PlayerSessionMP& _session, Serve
 	pkt.onGround = false;
 	pkt.position = { respawnPos.x, respawnPos.y + PLAYER_EYE_HEIGHT, respawnPos.z };
 	pkt.cameraY = respawnPos.y; // This is backwards, thanks notch
-	pkt.Serialize(_session.stream);
+	pkt.Serialize(*_session.stream);
 
 	// Set view distance to server default
 	_session.viewDistanceOverride = 0;
@@ -423,7 +419,7 @@ void PlayerConnStateManager::WaitForSpawnChunks(PlayerSessionMP& _session, Serve
 	// Send time
 	Packet::SetTime tPkt;
 	tPkt.time = sessionWorld.elapsedTicks;
-	tPkt.Serialize(_session.stream);
+	tPkt.Serialize(*_session.stream);
 
 	_session.connState = ConnectionState::Playing;
 
@@ -442,7 +438,7 @@ void PlayerConnStateManager::WaitForSpawnChunks(PlayerSessionMP& _session, Serve
 
 		Packet::ChatMessage welcomeMsg;
 		welcomeMsg.message = std::string("§eThis Server runs on ") + std::string(PROJECT_FULL_VERSION_LABEL);
-		welcomeMsg.Serialize(_session.stream);
+		welcomeMsg.Serialize(*_session.stream);
 	}
 
 	_session.entityRegistered = true;

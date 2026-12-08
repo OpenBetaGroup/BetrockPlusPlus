@@ -425,7 +425,7 @@ void RegisterAll() {
 		pkt.itemId = MAP;
 		pkt.mapId = 0;
 		pkt.data = mapIcons;
-		pkt.Serialize(_session.stream);
+		pkt.Serialize(*_session.stream);
 
 		static int8_t x = 0;
 		if (x >= INT8_MAX - 1)
@@ -454,7 +454,7 @@ void RegisterAll() {
 		gfxPkt.itemId = MAP;
 		gfxPkt.mapId = 0;
 		gfxPkt.data = mapData;
-		gfxPkt.Serialize(_session.stream);
+		gfxPkt.Serialize(*_session.stream);
 		x++;
 		*/
 	};

@@ -88,6 +88,15 @@ bool RegionManager::Release() {
 		std::lock_guard lk(saveQueueMutex);
 		saveQueue.clear();
 	}
+	{
+		std::lock_guard lk(inFlightMutex);
+		inFlightSaves.clear();
+	}
+	{
+		std::lock_guard lk(presenceMutex);
+		presence.clear();
+		presenceLru.clear();
+	}
 
 	// Clear the folder path so the manager can't be accidentally reused
 	mFolderPath.clear();
@@ -139,16 +148,74 @@ bool RegionManager::RegionExists(const Int32_2 _rpos) {
 	return RegionExistsOnDisk(_rpos);
 }
 
-bool RegionManager::ChunkExists(const Int32_2 _cpos) {
-	if (!RegionExists({ _cpos.x >> 5, _cpos.z >> 5 }))
-		return false;
-	LoadState state = LoadState::FAILED;
-	auto region = LoadRegion({ _cpos.x >> 5, _cpos.z >> 5 }, state);
-	if (state == LoadState::FAILED)
-		return false;
-	if (state == LoadState::CACHE_BUSY)
-		return true;
-	return region->ChunkExists({ _cpos.x & 31, _cpos.z & 31 });
+std::optional<SnapshotContainer> RegionManager::FindQueuedSave(const Int32_2 _cpos) {
+	std::lock_guard lk(saveQueueMutex);
+	for (auto& queued : saveQueue)
+		if (queued.chunkSnapshot && queued.chunkSnapshot->cpos == _cpos)
+			return queued;
+	return std::nullopt;
+}
+
+bool RegionManager::SaveInFlight(const Int32_2 _cpos) {
+	std::lock_guard lk(inFlightMutex);
+	return inFlightSaves.contains(_cpos);
+}
+
+void RegionManager::SetPresence(const Int32_2 _cpos, bool _present) {
+	std::lock_guard lk(presenceMutex);
+	auto it = presence.find({ _cpos.x >> 5, _cpos.z >> 5 });
+	if (it == presence.end()) // not indexed
+		return;
+	it->second.bits[size_t((_cpos.x & 31) + (_cpos.z & 31) * 32)] = _present;
+	presenceLru.splice(presenceLru.begin(), presenceLru, it->second.lru); // touched
+}
+
+ChunkPresence RegionManager::QueryChunk(const Int32_2 _cpos) {
+	// Saved but not on disk yet
+	if (FindQueuedSave(_cpos) || SaveInFlight(_cpos))
+		return ChunkPresence::Present;
+
+	const Int32_2 rpos{ _cpos.x >> 5, _cpos.z >> 5 };
+	const size_t bit = size_t((_cpos.x & 31) + (_cpos.z & 31) * 32);
+	std::lock_guard lk(presenceMutex);
+	auto it = presence.find(rpos);
+	if (it == presence.end()) {
+		std::bitset<1024> bits;
+		std::shared_ptr<Region> open;
+		for (int i = 0; i < 8 && !open; i++)
+			if (regionCache[i] && regionCache[i]->rpos == rpos)
+				open = regionCache[i];
+		for (auto& pending : pendingRegions)
+			if (!open && pending->rpos == rpos)
+				open = pending;
+		if (open) {
+			// IO threads may be writing to it
+			bits = open->PresenceSnapshot();
+		} else if (!mFolderPath.empty() && RegionExistsOnDisk(rpos)) {
+			// No Region object means nothing is writing to this file
+			std::ifstream file(mFolderPath + "/" + RegionPositionToFileName(rpos), std::ios::binary);
+			uint32_t entries[1024] = {};
+			if (file)
+				file.read(reinterpret_cast<char*>(entries), sizeof(entries));
+			if (!file || file.gcount() != std::streamsize(sizeof(entries))) {
+				FatalIo("region header unreadable while checking for chunk", _cpos);
+				return ChunkPresence::Error;
+			}
+			for (size_t i = 0; i < 1024; i++) {
+				const uint32_t entry = FromBigEndian(entries[i]);
+				bits[i] = (entry & 0xFF) != 0 && (entry >> 8) != 0; // Region::ChunkExists
+			}
+		}
+		presenceLru.push_front(rpos);
+		it = presence.emplace(rpos, PresenceEntry{ bits, presenceLru.begin() }).first;
+		while (presence.size() > MAX_PRESENCE_REGIONS) {
+			presence.erase(presenceLru.back());
+			presenceLru.pop_back();
+		}
+	} else {
+		presenceLru.splice(presenceLru.begin(), presenceLru, it->second.lru); // touched
+	}
+	return it->second.bits[bit] ? ChunkPresence::Present : ChunkPresence::Missing;
 }
 
 bool RegionManager::CreateRegion(const Int32_2 _rpos) {
@@ -189,7 +256,7 @@ void RegionManager::SaveChunk(const std::shared_ptr<Chunk> _chunk, bool _unloadE
 	if (world)
 		entities = std::make_shared<const std::vector<Tag>>(
 		    world->entityManager.CollectEntitiesForSave(snapshot->cpos, _unloadEntities));
-	SnapshotContainer container{ std::move(snapshot), std::move(entities) };
+	SnapshotContainer container{ std::move(snapshot), std::move(entities), ++nextSaveSeq };
 
 	std::lock_guard lk(saveQueueMutex);
 
@@ -203,6 +270,32 @@ void RegionManager::SaveChunk(const std::shared_ptr<Chunk> _chunk, bool _unloadE
 }
 
 void RegionManager::LoadChunk(const Int32_2 _cpos) {
+	// The newest copy of this chunk is a save still in the queue
+	if (auto queued = FindQueuedSave(_cpos)) {
+		iopool.detach_task([_cpos, saved = std::move(*queued), this]() {
+			try {
+				auto raw = Region::SerializeNbtData(saved.chunkSnapshot, 0, saved.entitySnapshot);
+				auto chunk = Region::DecodeDecompressedNbtData(raw);
+				if (!chunk) {
+					FatalIo("rebuilding a chunk from its queued save failed", _cpos);
+					return;
+				}
+				std::lock_guard lk(outChunksMutex);
+				outChunks[_cpos] = std::move(chunk);
+			} catch (const std::exception& e) {
+				FatalIo(std::string("load from queued save threw: ") + e.what(), _cpos);
+			} catch (...) {
+				FatalIo("load from queued save threw unknown exception", _cpos);
+			}
+		});
+		return;
+	}
+	// A save of it is being written right now
+	if (SaveInFlight(_cpos)) {
+		MarkLoadFailed(_cpos);
+		return;
+	}
+
 	Int32_2 rpos{ _cpos.x >> 5, _cpos.z >> 5 };
 	if (!RegionExists(rpos)) {
 		MarkLoadFailed(_cpos);
@@ -228,6 +321,7 @@ void RegionManager::LoadChunk(const Int32_2 _cpos) {
 						FatalIo("InvalidateChunk failed", _cpos);
 						return;
 					}
+					SetPresence(_cpos, false);
 					Logger::Warning << "Chunk " << _cpos << " had corrupt data; it will be regenerated\n";
 					MarkLoadFailed(_cpos);
 					return;
@@ -288,12 +382,30 @@ void RegionManager::PumpPipeline() {
 		auto currentTime = 0;
 		if (world)
 			currentTime = world->tickScheduler.currentTick;
-		iopool.detach_task([chunk, region, currentTime, entitySnapshot, this]() {
+		const uint64_t seq = snapshot.seq;
+		{
+			std::lock_guard lk(inFlightMutex);
+			inFlightSaves[chunk->cpos]++;
+		}
+		iopool.detach_task([chunk, region, currentTime, entitySnapshot, seq, this]() {
+			// No longer in flight once this returns
+			struct Done {
+				RegionManager* rm;
+				Int32_2 cpos;
+				~Done() {
+					std::lock_guard lk(rm->inFlightMutex);
+					auto it = rm->inFlightSaves.find(cpos);
+					if (it != rm->inFlightSaves.end() && --it->second == 0)
+						rm->inFlightSaves.erase(it);
+				}
+			} done{ this, chunk->cpos };
 			try {
 				if (ioFatal.load())
-					return; // Don't write anything after a failure
-				if (!region->AddChunk(chunk, currentTime, entitySnapshot))
+					return;
+				if (!region->AddChunk(chunk, currentTime, entitySnapshot, seq))
 					FatalIo("AddChunk failed", chunk->cpos);
+				else
+					SetPresence(chunk->cpos, true);
 			} catch (const std::exception& e) {
 				FatalIo(std::string("save threw: ") + e.what(), chunk->cpos);
 			} catch (...) {
@@ -365,7 +477,8 @@ std::shared_ptr<Region> RegionManager::LoadRegion(const Int32_2 _rpos, LoadState
 			}
 		}
 	}
-	_state = LoadState::CACHE_BUSY;
+	// Opening it failed
+	_state = ioFatal.load() ? LoadState::FAILED : LoadState::CACHE_BUSY;
 	return nullptr;
 }
 
@@ -389,7 +502,13 @@ bool RegionManager::TryMergePendingRegion(std::shared_ptr<Region>& _region) {
 }
 
 bool RegionManager::CreateRegionOnCache(const Int2 _rpos) {
-	auto region = std::make_shared<Region>(_rpos, mFolderPath);
+	std::shared_ptr<Region> region;
+	try {
+		region = std::make_shared<Region>(_rpos, mFolderPath);
+	} catch (const std::exception& e) {
+		FatalIo(std::string("opening region failed: ") + e.what(), { _rpos.x * 32, _rpos.z * 32 });
+		return false;
+	}
 	if (!TryMergePendingRegion(region)) {
 		if (pendingRegions.size() >= MAX_PENDING_REGIONS)
 			return false; // all cache slots busy and pending is full

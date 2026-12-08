@@ -113,7 +113,7 @@ void PlayerSendMessage(bp_player* _player, const char* _message) {
 
 	Packet::ChatMessage pak;
 	pak.message = std::string(_message);
-	pak.Serialize(player->stream);
+	pak.Serialize(*player->stream);
 }
 
 void PlayerKick(const bp_api* _api, bp_player* _player, const char* _reason) {

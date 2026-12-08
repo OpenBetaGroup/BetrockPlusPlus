@@ -12,10 +12,12 @@
 #include "nbt/nbt_tag.h"
 #include "numeric_structs.h"
 #include <array>
+#include <bitset>
 #include <cstdint>
 #include <fstream>
 #include <memory>
 #include <mutex>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -58,11 +60,24 @@ public:
 
 	std::shared_ptr<Chunk> GetChunk(Int32_2 _cpos, ReadStatus& _status);
 	bool InvalidateChunk(Int32_2 _cpos);
-	bool AddChunk(std::shared_ptr<Chunk> _chunk, int64_t _timestamp, std::shared_ptr<const std::vector<Tag>> _entities);
+	bool AddChunk(std::shared_ptr<Chunk> _chunk, int64_t _timestamp, std::shared_ptr<const std::vector<Tag>> _entities,
+	              uint64_t _seq);
 	std::vector<uint8_t> EncodeNbtData(const std::shared_ptr<Chunk>& _chunk, int64_t _timestamp,
 	                                   std::shared_ptr<const std::vector<Tag>> _entities);
+	// The uncompressed NBT a chunk is saved as
+	static std::vector<uint8_t> SerializeNbtData(const std::shared_ptr<Chunk>& _chunk, int64_t _timestamp,
+	                                             std::shared_ptr<const std::vector<Tag>> _entities);
 	std::shared_ptr<Chunk> DecodeNbtData(const std::vector<uint8_t>& _rawData);
-	std::shared_ptr<Chunk> DecodeDecompressedNbtData(std::vector<uint8_t>& _decompressedData);
+	static std::shared_ptr<Chunk> DecodeDecompressedNbtData(std::vector<uint8_t>& _decompressedData);
+
+	// Which of the region's 1024 chunks are on disk, from the in-memory header
+	std::bitset<1024> PresenceSnapshot() {
+		std::lock_guard<std::mutex> lock(mutex);
+		std::bitset<1024> bits;
+		for (int i = 0; i < 1024; i++)
+			bits[size_t(i)] = regionHeader[i].numberOfSectors != 0 && regionHeader[i].offset != 0;
+		return bits;
+	}
 
 	bool ChunkExists(Int2 _localcpos) {
 		int index = _localcpos.x + _localcpos.z * 32;
@@ -74,10 +89,12 @@ public:
 	void ReadHeaderFromFile() {
 		auto& file = regionFile.Get();
 		file.seekg(0); // Beginning of sector 0
+		uint32_t entries[1024] = {};
+		file.read(reinterpret_cast<char*>(entries), sizeof(entries));
+		if (file.fail() || file.gcount() != std::streamsize(sizeof(entries)))
+			throw std::runtime_error("region header unreadable (file shorter than 4096 bytes?)");
 		for (int i = 0; i < 1024; i++) {
-			uint32_t entry;
-			file.read(reinterpret_cast<char*>(&entry), 4);
-			entry = FromBigEndian(entry);
+			uint32_t entry = FromBigEndian(entries[i]);
 			regionHeader[i].numberOfSectors = entry & 0xFF; // bottom 1 byte
 			regionHeader[i].offset = entry >> 8;            // top 3 bytes
 		}
@@ -87,5 +104,6 @@ private:
 	//std::array<std::shared_ptr<Chunk>, REGION_AREA> chunks;
 	std::string GetPath();
 	std::array<FileHeaderEntry, 1024> regionHeader;
+	std::array<uint64_t, 1024> lastWrittenSeq{}; // AddChunk's _seq of the last write per chunk (under mutex)
 	FileHandle regionFile;
 };
