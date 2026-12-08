@@ -27,6 +27,7 @@ enum class Id {
 	BlockDrops,
 	EntityDrops,
 	MobDrops,
+	BlockExplosionDropDecay,
 	// Misc
 	OverwriteDataCorruption,
 	MaxMinecartSpeed,

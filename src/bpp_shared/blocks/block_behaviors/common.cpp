@@ -35,7 +35,10 @@ bool IsSupported(WorldManager& _world, Int3 _pos, Cardinal::Value _dir) {
 };
 
 void GenericExplode(WorldManager& _world, Int3 _pos) {
-	BreakAndDropBlockWithChance(_world, _pos, 0.3f);
+	if (Gamerule::Get<bool>(Gamerule::Id::BlockExplosionDropDecay))
+		BreakAndDropBlockWithChance(_world, _pos, 0.3f);
+	else
+		BreakAndDropBlock(_world, _pos);
 }
 
 void GenericBreak(WorldManager& _world, Int3 _pos, Entity& /*_destroyer*/) {

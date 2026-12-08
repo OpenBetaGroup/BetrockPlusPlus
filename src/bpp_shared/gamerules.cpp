@@ -40,6 +40,7 @@ struct Registry {
 		//Register(Id::BlockDrops, "block_drops", true);
 		//Register(Id::EntityDrops, "entity_drops", true);
 		//Register(Id::MobDrops, "mob_drops", true);
+		Register(Id::BlockExplosionDropDecay, "block_explosion_drop_decay", "If exploded blocks should only have a chance to drop", true); // Vanilla: true
 		// Misc
 		//Register(Id::MaxMinecartSpeed, "max_minecart_speed", "The limit of how fast a minecart can move per tick", 8);
 		Register(Id::BoatDropFix, "boat_drop_fix",
