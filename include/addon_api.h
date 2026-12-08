@@ -320,6 +320,7 @@ typedef struct {
 	bp_world_chunk_ready_fn worldChunkReady;
 	bp_world_chunk_finished_fn worldChunkFinished;
 	bp_world_chunk_unloaded_fn worldChunkUnloaded;
+	bp_entity_damage_fn entityDamage;
 	bp_server_tick_fn serverTick;
 	bp_crash_event_fn crash;
 	bp_addon_load_fn addonLoad;
