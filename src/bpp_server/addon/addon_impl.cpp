@@ -186,7 +186,7 @@ void SendBlockUpdate(bp_world* _world, bp_block_pos _pos, bp_block _block) {
 
 static Chunk* GetReadyChunk(bp_world* _world, bp_vec2i _pos) {
 	auto world = reinterpret_cast<WorldManager*>(_world);
-	auto* chunk = world->GetChunkRaw({ _pos.x, _pos.z });
+	auto* chunk = world->GetChunkRaw({ _pos.x, _pos.y });
 	return world->IsChunkValid(chunk) ? chunk : nullptr;
 }
 

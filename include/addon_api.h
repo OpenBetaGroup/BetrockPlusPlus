@@ -251,6 +251,26 @@ typedef struct {
 } bp_block_place_event;
 
 typedef struct {
+	bp_world* world;
+	bp_vec2i chunkPos;
+} bp_world_chunk_dirtied_event;
+
+typedef struct {
+	bp_world* world;
+	bp_vec2i chunkPos;
+} bp_world_chunk_ready_event;
+
+typedef struct {
+	bp_world* world;
+	bp_vec2i chunkPos;
+} bp_world_chunk_finished_event;
+
+typedef struct {
+	bp_world* world;
+	bp_vec2i chunkPos;
+} bp_world_chunk_unloaded_event;
+
+typedef struct {
 	bp_entity* entity;
 	bp_entity* attacker; // Can be NULL
 
@@ -277,6 +297,10 @@ typedef void (*bp_item_use_fn)(const bp_api* api, bp_item_use_event* event);
 typedef void (*bp_block_use_fn)(const bp_api* api, bp_block_use_event* event);
 typedef void (*bp_block_break_fn)(const bp_api* api, bp_block_break_event* event);
 typedef void (*bp_block_place_fn)(const bp_api* api, bp_block_place_event* event);
+typedef void (*bp_world_chunk_dirtied_fn)(const bp_api* api, bp_world_chunk_dirtied_event* event);
+typedef void (*bp_world_chunk_ready_fn)(const bp_api* api, bp_world_chunk_ready_event* event);
+typedef void (*bp_world_chunk_finished_fn)(const bp_api* api, bp_world_chunk_finished_event* event);
+typedef void (*bp_world_chunk_unloaded_fn)(const bp_api* api, bp_world_chunk_unloaded_event* event);
 typedef void (*bp_entity_damage_fn)(const bp_api* api, bp_entity_damage_event* event);
 typedef void (*bp_server_tick_fn)(const bp_api* api, const bp_server_tick_event* event);
 typedef void (*bp_crash_event_fn)(const bp_api* api, const bp_crash_event* event);
@@ -292,7 +316,11 @@ typedef struct {
 	bp_block_break_fn blockBreak;
 	bp_block_place_fn blockPlace;
 	bp_block_use_fn blockUse;
-	bp_entity_damage_fn entityDamage;
+	bp_block_use_fn blockUse;
+	bp_world_chunk_dirtied_fn worldChunkDirtied;
+	bp_world_chunk_ready_fn worldChunkReady;
+	bp_world_chunk_finished_fn worldChunkFinished;
+	bp_world_chunk_unloaded_fn worldChunkUnloaded;
 	bp_server_tick_fn serverTick;
 	bp_crash_event_fn crash;
 	bp_addon_load_fn addonLoad;
