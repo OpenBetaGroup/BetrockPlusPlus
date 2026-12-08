@@ -9,6 +9,7 @@
 */
 
 #include "world.h"
+#include "addon_api.h"
 #include "blocks.h"
 #include "blocks/block_behaviors.h"
 #include "chunk.h"
@@ -859,6 +860,14 @@ void WorldManager::UpdateLoadRadius(const std::vector<std::shared_ptr<PlayerSess
 		entityManager.EraseContainer(it->first);
 		InvalidateChunkCache();
 		it = chunks.erase(it);
+		// TODO: Figure out how to do this. Maybe we move the Addon Manager into the shared runtime?
+		/*
+		if (server) {
+			bp_world_chunk_unloaded_event event{ .world = reinterpret_cast<bp_world*>(this), .chunkPos = reinterpret_cast<bp_vec2i>(it->first) };
+
+			server->GetAddonManager().Broadcast(&bp_addon_events::worldChunkUnloaded, event);
+		}
+		*/
 	}
 }
 

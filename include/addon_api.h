@@ -316,7 +316,6 @@ typedef struct {
 	bp_block_break_fn blockBreak;
 	bp_block_place_fn blockPlace;
 	bp_block_use_fn blockUse;
-	bp_block_use_fn blockUse;
 	bp_world_chunk_dirtied_fn worldChunkDirtied;
 	bp_world_chunk_ready_fn worldChunkReady;
 	bp_world_chunk_finished_fn worldChunkFinished;
