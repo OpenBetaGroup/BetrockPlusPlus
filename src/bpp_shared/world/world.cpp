@@ -863,11 +863,11 @@ void WorldManager::UpdateLoadRadius(const std::vector<std::shared_ptr<PlayerSess
 
 		entityManager.EraseContainer(it->first);
 		InvalidateChunkCache();
-		it = chunks.erase(it);
 		if (server) {
 			bp_world_chunk_unloaded_event event{ .world = reinterpret_cast<bp_world*>(this), .chunkPos = bp_vec2i{it->first.x, it->first.z}};
 			server->GetAddonManager().Broadcast(&bp_addon_events::worldChunkUnloaded, event);
 		}
+		it = chunks.erase(it);
 	}
 }
 
