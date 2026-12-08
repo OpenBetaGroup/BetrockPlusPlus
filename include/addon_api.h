@@ -32,6 +32,11 @@ typedef struct {
 } bp_vec3;
 
 typedef struct {
+	int32_t x;
+	int32_t y; // Also used for z
+} bp_vec2i;
+
+typedef struct {
 	int16_t id;
 	int8_t count;
 	int16_t data;
@@ -47,6 +52,11 @@ typedef struct {
 	int8_t id;
 	uint8_t meta;
 } bp_block;
+
+#define BP_CHUNK_WIDTH 16
+#define BP_CHUNK_HEIGHT 128
+#define BP_CHUNK_AREA (BP_CHUNK_WIDTH * BP_CHUNK_WIDTH)
+#define BP_CHUNK_VOLUME (BP_CHUNK_WIDTH * BP_CHUNK_WIDTH * BP_CHUNK_HEIGHT)
 
 typedef uint8_t bp_damage_type;
 enum {
@@ -131,6 +141,19 @@ struct bp_api {
 		void (*setBlock)(bp_world* world, bp_block_pos pos, bp_block block);
 		bp_block (*getBlock)(bp_world* world, bp_block_pos pos);
 		void (*sendBlockUpdate)(bp_world* world, bp_block_pos pos, bp_block block);
+		// Chunk functions
+		bool (*isChunkLoaded)(bp_world* world, bp_vec2i pos); // If the Chunk is currently loaded
+		bool (*isChunkFinished)(bp_world* world, bp_vec2i pos); // If Chunk is currently loaded and fully populated
+		// Get chunk data
+		bool (*getChunkBlockArray)(bp_world* world, bp_vec2i pos, int8_t* out); // out = BP_CHUNK_VOLUME (32768 Bytes)
+		bool (*getChunkMetaArray)(bp_world* world, bp_vec2i pos, uint8_t* out); // out = BP_CHUNK_VOLUME (32768 Bytes)
+		bool (*getChunkBlockMetaArray)(bp_world* world, bp_vec2i pos, bp_block* out); // out = BP_CHUNK_VOLUME x sizeof(bp_block)
+		bool (*getChunkBlockLightArray)(bp_world* world, bp_vec2i pos, uint8_t* out); // out = BP_CHUNK_VOLUME (32768 Bytes)
+		bool (*getChunkSkyLightArray)(bp_world* world, bp_vec2i pos, uint8_t* out); // out = BP_CHUNK_VOLUME (32768 Bytes)
+		// Highest of the sky light and block light, without the day/night sky light reduction
+		bool (*getChunkLightArray)(bp_world* world, bp_vec2i pos, uint8_t* out); // out = BP_CHUNK_VOLUME (32768 Bytes)
+		// Height of the highest light-blocking block + 1 per column, index is bp_chunk_column_index()
+		bool (*getChunkHeightmap)(bp_world* world, bp_vec2i pos, uint8_t* out); // out = BP_CHUNK_AREA (256 Bytes)
 	} world;
 
 	struct {
@@ -228,6 +251,16 @@ typedef struct {
 } bp_block_place_event;
 
 typedef struct {
+	bp_world* world;
+	bp_vec2i chunkPos;
+} bp_world_chunk_finished_event;
+
+typedef struct {
+	bp_world* world;
+	bp_vec2i chunkPos;
+} bp_world_chunk_unloaded_event;
+
+typedef struct {
 	bp_entity* entity;
 	bp_entity* attacker; // Can be NULL
 
@@ -254,6 +287,8 @@ typedef void (*bp_item_use_fn)(const bp_api* api, bp_item_use_event* event);
 typedef void (*bp_block_use_fn)(const bp_api* api, bp_block_use_event* event);
 typedef void (*bp_block_break_fn)(const bp_api* api, bp_block_break_event* event);
 typedef void (*bp_block_place_fn)(const bp_api* api, bp_block_place_event* event);
+typedef void (*bp_world_chunk_finished_fn)(const bp_api* api, bp_world_chunk_finished_event* event);
+typedef void (*bp_world_chunk_unloaded_fn)(const bp_api* api, bp_world_chunk_unloaded_event* event);
 typedef void (*bp_entity_damage_fn)(const bp_api* api, bp_entity_damage_event* event);
 typedef void (*bp_server_tick_fn)(const bp_api* api, const bp_server_tick_event* event);
 typedef void (*bp_crash_event_fn)(const bp_api* api, const bp_crash_event* event);
@@ -269,6 +304,8 @@ typedef struct {
 	bp_block_break_fn blockBreak;
 	bp_block_place_fn blockPlace;
 	bp_block_use_fn blockUse;
+	bp_world_chunk_finished_fn worldChunkFinished;
+	bp_world_chunk_unloaded_fn worldChunkUnloaded;
 	bp_entity_damage_fn entityDamage;
 	bp_server_tick_fn serverTick;
 	bp_crash_event_fn crash;
@@ -296,12 +333,23 @@ typedef bp_addon_info (*bp_addon_fn)(const bp_api* api);
 // Standalone functions
 bool bp_block_pos_equals(bp_block_pos a, bp_block_pos b);
 
+int bp_chunk_index(int x, int y, int z);
+int bp_chunk_column_index(int x, int z);
+
 bool bp_cmd_vec3_is_relative(bp_cmd_vec3 vec, bp_axis axis);
 void bp_cmd_vec3_set_relative(bp_cmd_vec3* vec, bp_axis axis, bool relative);
 
 #ifdef ADDON_API_IMPLEMENTATION
 bool bp_block_pos_equals(bp_block_pos a, bp_block_pos b) {
 	return a.x == b.x && a.y == b.y && a.z == b.z;
+}
+
+int bp_chunk_index(int x, int y, int z) {
+	return y + (z * BP_CHUNK_HEIGHT) + (x * BP_CHUNK_HEIGHT * BP_CHUNK_WIDTH);
+}
+
+int bp_chunk_column_index(int x, int z) {
+	return (z * BP_CHUNK_WIDTH) + x;
 }
 
 bool bp_cmd_vec3_is_relative(bp_cmd_vec3 vec, bp_axis axis) {

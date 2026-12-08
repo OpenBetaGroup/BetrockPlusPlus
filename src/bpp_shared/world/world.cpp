@@ -9,6 +9,8 @@
 */
 
 #include "world.h"
+#include "addon/addon_manager.h"
+#include "addon_api.h"
 #include "blocks.h"
 #include "blocks/block_behaviors.h"
 #include "chunk.h"
@@ -37,6 +39,9 @@
 #include <optional>
 #include <span>
 #include <unordered_set>
+
+#include "server.h"
+#include "addon/addon_impl.h"
 
 #include "player/player_session.h"
 
@@ -859,6 +864,10 @@ void WorldManager::UpdateLoadRadius(const std::vector<std::shared_ptr<PlayerSess
 		entityManager.EraseContainer(it->first);
 		InvalidateChunkCache();
 		it = chunks.erase(it);
+		if (server) {
+			bp_world_chunk_unloaded_event event{ .world = reinterpret_cast<bp_world*>(this), .chunkPos = bp_vec2i{it->first.x, it->first.z}};
+			server->GetAddonManager().Broadcast(&bp_addon_events::worldChunkUnloaded, event);
+		}
 	}
 }
 
@@ -1009,6 +1018,10 @@ void WorldManager::PopulateSingle(Int32_2 _pos) {
 	cit->second->isTerrainPopulated = true;
 	cit->second->isModified = true;
 	cit->second->state.store(ChunkState::Populated, std::memory_order_release);
+	if (server) {
+		bp_world_chunk_finished_event event{ .world = reinterpret_cast<bp_world*>(this), .chunkPos = bp_vec2i{_pos.x, _pos.z}};
+		server->GetAddonManager().Broadcast(&bp_addon_events::worldChunkFinished, event);
+	}
 	++populatedCounter;
 	wrapper.FreeChunkRegion();
 	FlushBleedWrites();
