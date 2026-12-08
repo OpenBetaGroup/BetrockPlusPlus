@@ -184,7 +184,7 @@ void SendBlockUpdate(bp_world* _world, bp_block_pos _pos, bp_block _block) {
 	                     chunk->cpos);
 }
 
-static Chunk* GetReadyChunk(bp_world* _world, bp_int2_xz _pos) {
+static Chunk* GetReadyChunk(bp_world* _world, bp_vec2i _pos) {
 	auto world = reinterpret_cast<WorldManager*>(_world);
 	auto* chunk = world->GetChunkRaw({ _pos.x, _pos.z });
 	return world->IsChunkValid(chunk) ? chunk : nullptr;
@@ -211,16 +211,16 @@ static void ForEachChunkVoxel(const Chunk& _chunk, WriteFn&& _write) {
 	}
 }
 
-bool IsChunkLoaded(bp_world* _world, bp_int2_xz _pos) {
+bool IsChunkLoaded(bp_world* _world, bp_vec2i _pos) {
 	return GetReadyChunk(_world, _pos) != nullptr;
 }
 
-bool IsChunkFinished(bp_world* _world, bp_int2_xz _pos) {
+bool IsChunkFinished(bp_world* _world, bp_vec2i _pos) {
 	auto* chunk = GetReadyChunk(_world, _pos);
 	return chunk && chunk->state.load() == ChunkState::Populated;
 }
 
-bool GetChunkBlockArray(bp_world* _world, bp_int2_xz _pos, int8_t* _out) {
+bool GetChunkBlockArray(bp_world* _world, bp_vec2i _pos, int8_t* _out) {
 	auto* chunk = _out ? GetReadyChunk(_world, _pos) : nullptr;
 	if (!chunk)
 		return false;
@@ -230,7 +230,7 @@ bool GetChunkBlockArray(bp_world* _world, bp_int2_xz _pos, int8_t* _out) {
 	return true;
 }
 
-bool GetChunkMetaArray(bp_world* _world, bp_int2_xz _pos, uint8_t* _out) {
+bool GetChunkMetaArray(bp_world* _world, bp_vec2i _pos, uint8_t* _out) {
 	auto* chunk = _out ? GetReadyChunk(_world, _pos) : nullptr;
 	if (!chunk)
 		return false;
@@ -240,7 +240,7 @@ bool GetChunkMetaArray(bp_world* _world, bp_int2_xz _pos, uint8_t* _out) {
 	return true;
 }
 
-bool GetChunkBlockMetaArray(bp_world* _world, bp_int2_xz _pos, bp_block* _out) {
+bool GetChunkBlockMetaArray(bp_world* _world, bp_vec2i _pos, bp_block* _out) {
 	auto* chunk = _out ? GetReadyChunk(_world, _pos) : nullptr;
 	if (!chunk)
 		return false;
@@ -250,7 +250,7 @@ bool GetChunkBlockMetaArray(bp_world* _world, bp_int2_xz _pos, bp_block* _out) {
 	return true;
 }
 
-bool GetChunkBlockLightArray(bp_world* _world, bp_int2_xz _pos, uint8_t* _out) {
+bool GetChunkBlockLightArray(bp_world* _world, bp_vec2i _pos, uint8_t* _out) {
 	auto* chunk = _out ? GetReadyChunk(_world, _pos) : nullptr;
 	if (!chunk)
 		return false;
@@ -260,7 +260,7 @@ bool GetChunkBlockLightArray(bp_world* _world, bp_int2_xz _pos, uint8_t* _out) {
 	return true;
 }
 
-bool GetChunkSkyLightArray(bp_world* _world, bp_int2_xz _pos, uint8_t* _out) {
+bool GetChunkSkyLightArray(bp_world* _world, bp_vec2i _pos, uint8_t* _out) {
 	auto* chunk = _out ? GetReadyChunk(_world, _pos) : nullptr;
 	if (!chunk)
 		return false;
@@ -270,7 +270,7 @@ bool GetChunkSkyLightArray(bp_world* _world, bp_int2_xz _pos, uint8_t* _out) {
 	return true;
 }
 
-bool GetChunkLightArray(bp_world* _world, bp_int2_xz _pos, uint8_t* _out) {
+bool GetChunkLightArray(bp_world* _world, bp_vec2i _pos, uint8_t* _out) {
 	auto* chunk = _out ? GetReadyChunk(_world, _pos) : nullptr;
 	if (!chunk)
 		return false;
@@ -280,7 +280,7 @@ bool GetChunkLightArray(bp_world* _world, bp_int2_xz _pos, uint8_t* _out) {
 	return true;
 }
 
-bool GetChunkHeightmap(bp_world* _world, bp_int2_xz _pos, uint8_t* _out) {
+bool GetChunkHeightmap(bp_world* _world, bp_vec2i _pos, uint8_t* _out) {
 	auto* chunk = _out ? GetReadyChunk(_world, _pos) : nullptr;
 	if (!chunk)
 		return false;

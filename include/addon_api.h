@@ -33,19 +33,8 @@ typedef struct {
 
 typedef struct {
 	int32_t x;
-	int32_t y;
-	int32_t z;
-} bp_int3;
-
-typedef struct {
-	int32_t x;
-	int32_t z;
-} bp_int2_xz;
-
-typedef struct {
-	int32_t x;
-	int32_t y;
-} bp_int2_xy;
+	int32_t y; // Also used for z
+} bp_vec2i;
 
 typedef struct {
 	int16_t id;
@@ -153,18 +142,18 @@ struct bp_api {
 		bp_block (*getBlock)(bp_world* world, bp_block_pos pos);
 		void (*sendBlockUpdate)(bp_world* world, bp_block_pos pos, bp_block block);
 		// Chunk functions
-		bool (*isChunkLoaded)(bp_world* world, bp_int2_xz pos); // If the Chunk is currently loaded
-		bool (*isChunkFinished)(bp_world* world, bp_int2_xz pos); // If Chunk is currently loaded and fully populated
+		bool (*isChunkLoaded)(bp_world* world, bp_vec2i pos); // If the Chunk is currently loaded
+		bool (*isChunkFinished)(bp_world* world, bp_vec2i pos); // If Chunk is currently loaded and fully populated
 		// Get chunk data
-		bool (*getChunkBlockArray)(bp_world* world, bp_int2_xz pos, int8_t* out); // out = BP_CHUNK_VOLUME (32768 Bytes)
-		bool (*getChunkMetaArray)(bp_world* world, bp_int2_xz pos, uint8_t* out); // out = BP_CHUNK_VOLUME (32768 Bytes)
-		bool (*getChunkBlockMetaArray)(bp_world* world, bp_int2_xz pos, bp_block* out); // out = BP_CHUNK_VOLUME x sizeof(bp_block)
-		bool (*getChunkBlockLightArray)(bp_world* world, bp_int2_xz pos, uint8_t* out); // out = BP_CHUNK_VOLUME (32768 Bytes)
-		bool (*getChunkSkyLightArray)(bp_world* world, bp_int2_xz pos, uint8_t* out); // out = BP_CHUNK_VOLUME (32768 Bytes)
+		bool (*getChunkBlockArray)(bp_world* world, bp_vec2i pos, int8_t* out); // out = BP_CHUNK_VOLUME (32768 Bytes)
+		bool (*getChunkMetaArray)(bp_world* world, bp_vec2i pos, uint8_t* out); // out = BP_CHUNK_VOLUME (32768 Bytes)
+		bool (*getChunkBlockMetaArray)(bp_world* world, bp_vec2i pos, bp_block* out); // out = BP_CHUNK_VOLUME x sizeof(bp_block)
+		bool (*getChunkBlockLightArray)(bp_world* world, bp_vec2i pos, uint8_t* out); // out = BP_CHUNK_VOLUME (32768 Bytes)
+		bool (*getChunkSkyLightArray)(bp_world* world, bp_vec2i pos, uint8_t* out); // out = BP_CHUNK_VOLUME (32768 Bytes)
 		// Highest of the sky light and block light, without the day/night sky light reduction
-		bool (*getChunkLightArray)(bp_world* world, bp_int2_xz pos, uint8_t* out); // out = BP_CHUNK_VOLUME (32768 Bytes)
+		bool (*getChunkLightArray)(bp_world* world, bp_vec2i pos, uint8_t* out); // out = BP_CHUNK_VOLUME (32768 Bytes)
 		// Height of the highest light-blocking block + 1 per column, index is bp_chunk_column_index()
-		bool (*getChunkHeightmap)(bp_world* world, bp_int2_xz pos, uint8_t* out); // out = BP_CHUNK_AREA (256 Bytes)
+		bool (*getChunkHeightmap)(bp_world* world, bp_vec2i pos, uint8_t* out); // out = BP_CHUNK_AREA (256 Bytes)
 	} world;
 
 	struct {
