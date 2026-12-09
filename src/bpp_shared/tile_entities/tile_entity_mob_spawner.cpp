@@ -43,9 +43,10 @@ void TileEntityMobSpawner::Tick(WorldManager& _world) {
 		return;
 
 	auto updateDelay = [&](Java::Random& _rand) -> int {
-		return 200 + _rand.NextInt(600);
+		int newDelay = 200 + _rand.NextInt(600);
 		if (chunk)
 			chunk->isModified = true;
+		return newDelay;
 	};
 
 	// Why not <= 0? Because notch wrote this as "delay == -1"..
