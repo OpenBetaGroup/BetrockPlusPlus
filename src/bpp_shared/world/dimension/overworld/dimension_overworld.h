@@ -25,7 +25,7 @@ struct BiomeGetterOverworld : BiomeGetter {
 
 	BiomeGetterOverworld(int64_t _seed) : seed(_seed), overworldBiomeGen(_seed) {};
 
-	Biome GetBiomeAtPoint(Int2 _worldPos) {
+	Biome GetBiomeAtPoint(Int2 _worldPos) override {
 		return overworldBiomeGen.GetBiomeAtPoint(_worldPos);
 	}
 	void GenerateBiomeMap(PackedArray<CHUNK_AREA, 4>& _biomeMap, std::span<double> _temperature,

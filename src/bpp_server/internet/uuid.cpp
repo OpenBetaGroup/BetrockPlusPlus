@@ -36,11 +36,9 @@ std::optional<std::string> Uuid::UsernameToUuid(const std::string& _username) {
 	    curl_easy_setopt(rawCurl, CURLOPT_WRITEFUNCTION, Curl::DefaultWriteCallback);
     }
     // TODO: Don't like this double-grab :p
-    if (!rawCurl)
-        rawCurl = curl.get();
+    if (!rawCurl) rawCurl = curl.get();
     // If we don't already have rawCurl here, shit's fucked
-    if (!rawCurl)
-        return std::nullopt;
+    if (!rawCurl) return std::nullopt;
 
     // Set the URL
     std::string url = std::format("https://api.mojang.com/users/profiles/minecraft/{}", _username);

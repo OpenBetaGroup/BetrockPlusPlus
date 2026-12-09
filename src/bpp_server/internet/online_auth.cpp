@@ -52,11 +52,9 @@ bool Authentication::IsRegisteredUsername(std::string _serverId, std::string _us
 	    curl_easy_setopt(rawCurl, CURLOPT_WRITEFUNCTION, Curl::DefaultWriteCallback);
 	}
     // TODO: Don't like this double-grab :p
-    if (!rawCurl)
-        rawCurl = curl.get();
+    if (!rawCurl) rawCurl = curl.get();
     // If we don't already have rawCurl here, shit's fucked
-    if (!rawCurl)
-        return false;
+    if (!rawCurl) return false;
 
     // Set the URL
 	std::string url = std::format("{}/checkserver.jsp?user={}&serverId={}", baseUrl, _username, _serverId);

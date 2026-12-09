@@ -63,17 +63,17 @@ private:
 	// These are leftovers we serialize / deserialize from entity arrow
 	// For vanilla save compat!!
 	Int3 tilePosition = { -1, -1, -1 };
-	BlockType inTile = BLOCK_AIR;
+	//BlockType inTile = BLOCK_AIR;
 	int ticksInAir = 0;
-	int ticksInGround = 0;
-	int shake = 0;
+	//int ticksInGround = 0;
+	//int shake = 0;
 
 	// These are used
 	std::weak_ptr<MobileEntity> owner;
 	float prevRotationYaw = 0.0f;
 	float prevRotationPitch = 0.0f;
 
-	bool throwableInGround : 1 = false;
+	//bool throwableInGround : 1 = false;
 
 	void InitFireball() {
 		this->type = EntityType::FIREBALL;

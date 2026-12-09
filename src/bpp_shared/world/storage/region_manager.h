@@ -140,6 +140,5 @@ private:
 
 	std::vector<std::shared_ptr<Region>> pendingRegions;
 	std::shared_ptr<Region> regionCache[8];
-	int cacheIndex = 0;
 	std::string mFolderPath; // Path to where all the regions get dumped
 };

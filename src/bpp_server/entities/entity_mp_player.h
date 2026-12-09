@@ -53,7 +53,7 @@ struct EntityMPPlayer : public PlayerEntity {
 	void UsePortal() override;
 	void OnEnterPortal() override;
 	ItemStack* GetHeldItem() override;
-	virtual SleepFailureReason TrySleep(Int3 _pos);
+	virtual SleepFailureReason TrySleep(Int3 _pos) override;
 	virtual void WakeUp(bool _confirmSpawn = true) override;
 	void NotifyBedMissing() override;
 };
