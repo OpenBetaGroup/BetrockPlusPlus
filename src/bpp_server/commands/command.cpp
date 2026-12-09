@@ -429,11 +429,11 @@ std::expected<std::vector<CommandTarget>, std::string> ResolveCmdTargets(std::st
 	};
 
 	const double squareLimit = std::sqrt(std::numeric_limits<double>::max());
-	std::erase_if(eligible, [&](const CommandTarget& _target) {
-		if (filters->type && ((_target.entity->type == *filters->type) == filters->negateType))
+	std::erase_if(eligible, [&](const CommandTarget& _candidate) {
+		if (filters->type && ((_candidate.entity->type == *filters->type) == filters->negateType))
 			return true;
 		if (filters->minDistance || filters->maxDistance) {
-			const double squared = distance(_target.entity);
+			const double squared = distance(_candidate.entity);
 
 			if (filters->minDistance &&
 			    (*filters->minDistance > squareLimit || squared < *filters->minDistance * *filters->minDistance))
@@ -446,11 +446,11 @@ std::expected<std::vector<CommandTarget>, std::string> ResolveCmdTargets(std::st
 		if (!filters->nbt.empty()) {
 			std::optional<Tag> actual;
 
-			if (_target.entity->entityManager) {
-				if (_target.session)
-					actual = _target.session->SerializeToNbt();
+			if (_candidate.entity->entityManager) {
+				if (_candidate.session)
+					actual = _candidate.session->SerializeToNbt();
 				else
-					actual = _target.entity->SerializeToNbt();
+					actual = _candidate.entity->SerializeToNbt();
 			}
 
 			const bool represented = actual && actual->type == TAG_COMPOUND;

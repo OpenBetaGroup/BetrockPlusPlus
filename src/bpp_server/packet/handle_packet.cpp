@@ -249,8 +249,6 @@ void MineBlock(Packet::MineBlock& _pkt, PlayerSessionMP& _session, WorldManager&
 	if (!_session.entity)
 		return;
 
-	auto entityPos = _session.entity->position;
-
 	auto resyncBlock = [&](Int3 _pos) {
 		if (!_world.onBlockUpdate)
 			return;

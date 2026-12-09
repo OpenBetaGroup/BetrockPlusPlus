@@ -16,7 +16,7 @@
 namespace {
 
 // Kills the session that ran the command
-void KillSelf(const strategos::CmdNode& _cmd, void* _userData) {
+void KillSelf(const strategos::CmdNode& /*_cmd*/, void* _userData) {
 	auto& ctx = CmdCtx(_userData);
 	auto playerEntity = static_cast<PlayerEntity*>(ctx.sender->entity.get());
 	playerEntity->AttackEntityFrom(nullptr, playerEntity->health, DamageType::Command);

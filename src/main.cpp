@@ -174,7 +174,9 @@ static void InitCrashHandler(const std::string& _platformString) {
 		                       .showCrashDialog = true,
 #endif
 		                       .appVersion = std::string(PROJECT_VERSION_FULL_STRING),
-		                       .buildConfig = _platformString };
+		                       .buildConfig = _platformString,
+							   .additionalNotes = {}
+							};
 
 	config.onCrash = [](const CrashCatch::CrashContext& _ctx) {
 		Logger::Error << "========== CRASH ==========\n";

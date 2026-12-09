@@ -118,18 +118,26 @@ using NodeSettings = std::variant<std::monostate, IntSettings, FloatSettings, En
 
 struct AbstractNode {
 	NodeType type{};
-	std::string name;
-	NodeSettings settings;
-	ActionFunc action;
-	std::string description;
+	std::string name{};
+	NodeSettings settings{};
+	ActionFunc action{};
+	std::string description{};
 	bool requiresOperator = false;
 	SuggestionSource suggestionSource = SuggestionSource::None;
-	std::function<std::vector<std::string>()> suggestionProvider;
+	std::function<std::vector<std::string>()> suggestionProvider{};
 };
 
 struct Node : AbstractNode {
 	// catchall string nodes follow typed or literal children so matches win.
-	std::vector<Node> children;
+	std::vector<Node> children{};
+
+	Node() = default;
+
+	Node(NodeType node_type, std::string node_name, NodeSettings node_settings = {}) {
+		type = node_type;
+		name = std::move(node_name);
+		settings = std::move(node_settings);
+	}
 
 	Node& executes(ActionFunc fn) {
 		action = std::move(fn);
@@ -172,43 +180,43 @@ struct Node : AbstractNode {
 	}
 
 	static inline Node literal(std::string name) {
-		return { NodeType::Literal, std::move(name) };
+		return Node(NodeType::Literal, std::move(name));
 	}
 
 	static inline Node string(std::string name) {
-		return { NodeType::String, std::move(name) };
+		return Node(NodeType::String, std::move(name));
 	}
 
 	static inline Node greedy_string(std::string name) {
-		return { NodeType::GreedyString, std::move(name) };
+		return Node(NodeType::GreedyString, std::move(name));
 	}
 
 	static inline Node integer(std::string name, int min, int max) {
-		return { NodeType::Integer, std::move(name), IntSettings{ min, max } };
+		return Node(NodeType::Integer, std::move(name), IntSettings{ min, max });
 	}
 
 	static inline Node integer(std::string name) {
-		return { NodeType::Integer, std::move(name), IntSettings{} };
+		return Node(NodeType::Integer, std::move(name), IntSettings{});
 	}
 
 	static inline Node float_(std::string name, float min, float max) {
-		return { NodeType::Float, std::move(name), FloatSettings{ min, max } };
+		return Node(NodeType::Float, std::move(name), FloatSettings{ min, max });
 	}
 
 	static inline Node float_(std::string name) {
-		return { NodeType::Float, std::move(name), FloatSettings{} };
+		return Node(NodeType::Float, std::move(name), FloatSettings{});
 	}
 
 	static inline Node boolean(std::string name) {
-		return { NodeType::Boolean, std::move(name) };
+		return Node(NodeType::Boolean, std::move(name));
 	}
 
 	static inline Node vec3(std::string name) {
-		return { NodeType::Vec3, std::move(name) };
+		return Node(NodeType::Vec3, std::move(name));
 	}
 
 	static inline Node enum_(std::string name, std::vector<std::string> values) {
-		return { NodeType::Enum, std::move(name), EnumSettings{ std::move(values) } };
+		return Node(NodeType::Enum, std::move(name), EnumSettings{ std::move(values) });
 	}
 };
 
@@ -216,7 +224,7 @@ using CmdNodeData = std::variant<std::monostate, int, float, std::string, Vec3, 
 
 struct CmdNode {
 	const Node* node{ nullptr };
-	CmdNodeData data;
+	CmdNodeData data{};
 	const CmdNode* next{ nullptr };
 
 	template <typename T>

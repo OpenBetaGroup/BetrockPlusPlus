@@ -373,8 +373,6 @@ void PlayerConnStateManager::WaitForSpawnChunks(PlayerSessionMP& _session, Serve
 		}
 	}
 
-	int percent = static_cast<int>(std::ceil((float(loadedChunks) / float(totalSpawnChunks)) * 100.0f));
-
 	if (loadedChunks < totalSpawnChunks)
 		return;
 
