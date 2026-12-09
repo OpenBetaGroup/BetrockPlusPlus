@@ -54,6 +54,7 @@ None the less, a few addons exist to demonstrate what's possible.
 
 - [bpa_lua](https://github.com/OfficialPixelBrush/bpa_lua): A lua plugin API for easier plugin development
 - [bpa_discord](https://github.com/OfficialPixelBrush/bpa_discord): Discord chat integration
+- [bpa_offauth](https://github.com/OfficialPixelBrush/bpa_offauth): Offline-mode authentication (in-server login)
 
 For anyone curious in how to use the addon C ABI, check our [addon_api.h](./include/addon_api.h) file to see what interfaces are available.
 
