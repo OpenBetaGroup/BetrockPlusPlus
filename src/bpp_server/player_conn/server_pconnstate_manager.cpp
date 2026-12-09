@@ -220,7 +220,8 @@ void PlayerConnStateManager::FinishLogin(PlayerSessionMP& _session, Server& _ser
 	}
 	_session.dimension = sessionWorld->dimension->id;
 
-	_session.GetEntityAsMPEntity()->session = &_session;
+	if (auto entity = _session.GetEntityAsMPEntity())
+    	entity->session = &_session;
 	_session.entity->id = sessionWorld->entityManager.GetNextEntityId();
 	_session.entity->dim = _session.dimension == Dimension::Nether ? Dimension::Nether : Dimension::Overworld;
 

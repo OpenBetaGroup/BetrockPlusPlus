@@ -815,7 +815,8 @@ void Respawn(Packet::Respawn& /*_pkt*/, PlayerSessionMP& _session, Server& _serv
 	// Unregister the dead entity from the world it died in
 	auto oldWorld = _server.GetWorldForDimension(_session.dimension);
 	oldWorld->entityManager.RemoveEntity(_session.entity->id);
-	_session.GetEntityAsMPEntity()->session = nullptr;
+	if (auto entity = _session.GetEntityAsMPEntity())
+    	entity->session = &_session;
 
 	auto newEntity = std::make_shared<EntityMPPlayer>(std::string(_session.username.begin(), _session.username.end()));
 	newEntity->session = &_session;

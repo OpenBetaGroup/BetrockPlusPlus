@@ -167,10 +167,11 @@ void Runtime::Init(std::string _levelPath, std::string _seedOverride, int _rende
 
 	// If we created a new save then make a new spawn point
 	auto overworld = GetWorldForDimension(Dimension::Overworld);
-	if (overworld && newSave) {
-		overworld->InitSpawn();
-	} else {
-		overworld->spawnPoint = thisLevelData.spawnPoint;
+	if (overworld) {
+		if (newSave)
+			overworld->InitSpawn();
+		else
+			overworld->spawnPoint = thisLevelData.spawnPoint;
 	}
 
 	// Register the same spawn point for each dimension

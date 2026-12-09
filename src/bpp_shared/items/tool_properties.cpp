@@ -427,7 +427,6 @@ void UseFishingRod(PlayerSession& _session, ItemStack* _stack, Entity& /*_target
 	player->fishingBobber.reset();
 
 	if (duraCost > 0) {
-		ItemStack before = *_stack;
 		DamageItem(*_stack, duraCost);
 	}
 }

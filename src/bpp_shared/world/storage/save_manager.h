@@ -199,9 +199,11 @@ struct SaveManager {
 		auto CheckAndAssignDefault = [&](std::string tagName, TagType type, auto defaultValue) {
 			if (!data.compound.count(tagName)) {
 				Logger::Warning << "Tag " << tagName << " not found in level.dat!\n";
-				Tag tag{ .type = type, .name = tagName };
+				Tag tag;
+				tag.type = type;
+				tag.name = std::move(tagName);
 				tag.Set(defaultValue);
-				data.compound[tagName] = tag;
+				data.compound[tag.name] = std::move(tag);
 			}
 		};
 
