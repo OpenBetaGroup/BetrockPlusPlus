@@ -55,11 +55,13 @@ struct Tag {
 	std::unordered_map<std::string, Tag> compound = {};
 	
 	// Constructors
+	Tag() {} // Use never, ideally.
 	Tag(TagType _type, std::string _name = {}) {
 		name = std::move(_name);
 		type = _type;
 		// No value yet
 	}
+	// List init
 	Tag(TagType _type, TagType _listType, std::string _name = {}) {
 		if (_type != TAG_LIST)
 			return; // throw error
@@ -67,43 +69,36 @@ struct Tag {
 		type = _type;
 		listType = _listType;
 	}
+	// Regular tag init
 	Tag(int8_t _value, std::string _name = {})
 		: type(TAG_BYTE), name(std::move(_name)), value(_value) {}
-
 	Tag(int16_t _value, std::string _name = {})
 		: type(TAG_SHORT), name(std::move(_name)), value(_value) {}
-
 	Tag(int32_t _value, std::string _name = {})
 		: type(TAG_INT), name(std::move(_name)), value(_value) {}
-
 	Tag(int64_t _value, std::string _name = {})
 		: type(TAG_LONG), name(std::move(_name)), value(_value) {}
-
 	Tag(float _value, std::string _name = {})
 		: type(TAG_FLOAT), name(std::move(_name)), value(_value) {}
-
 	Tag(double _value, std::string _name = {})
 		: type(TAG_DOUBLE), name(std::move(_name)), value(_value) {}
 	Tag(std::string _value, std::string _name = {})
 		: type(TAG_STRING), name(std::move(_name)), value(std::move(_value)) {}
-
 	Tag(std::vector<int8_t> _value, std::string _name = {})
 		: type(TAG_BYTEARRAY), name(std::move(_name)), value(std::move(_value)) {}
-
 	Tag(std::vector<int32_t> _value, std::string _name = {})
 		: type(TAG_INTARRAY), name(std::move(_name)), value(std::move(_value)) {}
 
-	// Typed setter
-	template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
-	void SetValue(T _value) {
-		value = _value;
-	}
+	// Typed value setter
+	void SetValue(int8_t v)  { type = TAG_BYTE; value = v; }
+	void SetValue(int16_t v) { type = TAG_SHORT; value = v; }
+	void SetValue(int32_t v) { type = TAG_INT; value = v; }
+	void SetValue(int64_t v) { type = TAG_LONG; value = v; }
+	void SetValue(float v)   { type = TAG_FLOAT; value = v; }
+	void SetValue(double v)  { type = TAG_DOUBLE; value = v; }
+	void SetValue(const std::string& _value) { type = TAG_STRING; value = std::move(_value); }
 
-	void SetValue(const std::string& _value) {
-		value = _value;
-	}
-
-	// Typed getters; throw if wrong type
+	// Typed getters
 	int8_t GetByte() const {
 		Expect(TAG_BYTE);
 		return std::get<int8_t>(value);

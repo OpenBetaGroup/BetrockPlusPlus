@@ -152,77 +152,30 @@ struct PlayerSession {
 		if (!entityNBT.has_value())
 			return {};
 
-		Tag sleepTimerTag;
-		sleepTimerTag.type = TAG_SHORT;
-		sleepTimerTag.name = "SleepTimer";
-		sleepTimerTag.Set<int16_t>(static_cast<int16_t>(entity->isSleeping ? entity->ticksInBed : 0));
-		Tag dimensionTag;
-		dimensionTag.type = TAG_INT;
-		dimensionTag.name = "Dimension";
-		dimensionTag.Set<int32_t>(int32_t(dimension));
-		Tag sleepingTag;
-		sleepingTag.type = TAG_BYTE;
-		sleepingTag.name = "Sleeping";
-		sleepingTag.Set<int8_t>(entity->isSleeping);
-		Tag spawnXTag;
-		spawnXTag.type = TAG_INT;
-		spawnXTag.name = "SpawnX";
-		spawnXTag.Set<int32_t>(entity->spawnPosition.x);
-		Tag spawnYTag;
-		spawnYTag.type = TAG_INT;
-		spawnYTag.name = "SpawnY";
-		spawnYTag.Set<int32_t>(entity->spawnPosition.y);
-		Tag spawnZTag;
-		spawnZTag.type = TAG_INT;
-		spawnZTag.name = "SpawnZ";
-		spawnZTag.Set<int32_t>(entity->spawnPosition.z);
-		Tag inventoryTag;
-		inventoryTag.type = TAG_LIST;
-		inventoryTag.name = "Inventory";
-		inventoryTag.listType = TAG_COMPOUND;
-
+		Tag inventoryTag(TAG_LIST, TAG_COMPOUND, "Inventory");
 		// Save our current inventory
 		NetworkSlotId slotId = 0;
 		for (auto& item : inventory.slots) {
 			if (item.id != Items::Id::INVALID) {
-				Tag itemTag;
-				itemTag.type = TAG_COMPOUND;
-				itemTag.name = "";
-				Tag slotTag;
-				slotTag.type = TAG_BYTE;
-				slotTag.name = "Slot";
-				slotTag.Set<int8_t>(int8_t(inventory.GetNbtSlotId(slotId)));
-				Tag idTag;
-				idTag.type = TAG_SHORT;
-				idTag.name = "id";
-				idTag.Set<int16_t>(int16_t(item.id));
-				Tag countTag;
-				countTag.type = TAG_BYTE;
-				countTag.name = "Count";
-				countTag.Set<int8_t>(item.count);
-				Tag damageTag;
-				damageTag.type = TAG_SHORT;
-				damageTag.name = "Damage";
-				damageTag.Set<int16_t>(item.data);
-
-				itemTag.compound["Slot"] = slotTag;
-				itemTag.compound["id"] = idTag;
-				itemTag.compound["Count"] = countTag;
-				itemTag.compound["Damage"] = damageTag;
+				Tag itemTag(TAG_COMPOUND);
+				itemTag.compound["Slot"] = Tag(int8_t(inventory.GetNbtSlotId(slotId)), "Slot");
+				itemTag.compound["id"] = Tag(int16_t(item.id), "id");
+				itemTag.compound["Count"] = Tag(int8_t(item.count), "Count");
+				itemTag.compound["Damage"] = Tag(item.data, "Damage");
 				inventoryTag.list.push_back(itemTag);
 			}
 			slotId++;
 		}
 
 		auto& rootTag = entityNBT.value();
-		rootTag.compound["SleepTimer"] = sleepTimerTag;
-		rootTag.compound["Dimension"] = dimensionTag;
-		rootTag.compound["Sleeping"] = sleepingTag;
+		rootTag.compound["SleepTimer"] = Tag(static_cast<int16_t>(entity->isSleeping ? entity->ticksInBed : 0), "SleepTimer");
+		rootTag.compound["Dimension"] = Tag(int32_t(dimension), "Dimension");
+		rootTag.compound["Sleeping"] = Tag(entity->isSleeping, "Sleeping");
 		rootTag.compound["Inventory"] = inventoryTag;
 		if (entity->hasBedSpawn) {
-			rootTag.compound["SpawnX"] = spawnXTag;
-			rootTag.compound["SpawnY"] = spawnYTag;
-			rootTag.compound["SpawnZ"] = spawnZTag;
+			rootTag.compound["SpawnX"] = Tag(entity->spawnPosition.x, "SpawnX");
+			rootTag.compound["SpawnY"] = Tag(entity->spawnPosition.y, "SpawnY");
+			rootTag.compound["SpawnZ"] = Tag(entity->spawnPosition.z, "SpawnZ");
 		}
 		return rootTag;
 	}
