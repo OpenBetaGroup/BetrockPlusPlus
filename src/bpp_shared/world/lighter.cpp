@@ -258,8 +258,12 @@ bool Lighter::ProcessLightQueue(WorldManager& _world, int _maxIterations) {
 	}
 
 	--processingDepth;
-	if (lightQueue.empty())
-		lightQueue.shrink_to_fit();
+	// Resize to minimum bound
+	if (lightQueue.empty() && lightQueue.capacity() > MIN_LIGHT_QUEUE * 4) {
+		std::vector<LightRegion> fresh;
+		fresh.reserve(MIN_LIGHT_QUEUE);
+		lightQueue.swap(fresh);
+	}
 
 	return !lightQueue.empty();
 }

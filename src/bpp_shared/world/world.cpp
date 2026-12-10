@@ -111,7 +111,7 @@ int WorldManager::GetBlockLightValue(Int3 _wpos, bool _offsetNonFullBlocks) {
 	if (_offsetNonFullBlocks) {
 		auto blockId = this->GetBlockId(_wpos);
 		if (blockId == BLOCK_SLAB || blockId == BLOCK_FARMLAND || blockId == BLOCK_STAIRS_WOOD ||
-		    blockId == BLOCK_STAIRS_WOOD) {
+		    blockId == BLOCK_STAIRS_COBBLESTONE) {
 			int yP = GetBlockLightValue(_wpos.WithOffset(Cardinal::Value::Up), false);
 			int xP = GetBlockLightValue(_wpos.WithOffset(Cardinal::Value::East), false);
 			int xM = GetBlockLightValue(_wpos.WithOffset(Cardinal::Value::West), false);
