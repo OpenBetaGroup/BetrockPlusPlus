@@ -237,14 +237,16 @@ static bool IsProvidingPowerTo(WorldManager& _world, Int3 _src, Cardinal::Value 
 	uint8_t meta = _world.GetMetadata(_src);
 
 	//shhh....
-	static constexpr std::array<Cardinal::Value, 5> CHECK_ORDER = { Cardinal::Value::East, Cardinal::Value::West,
-																	Cardinal::Value::South, Cardinal::Value::North,
-																	Cardinal::Value::Up };
+	if (id == BLOCK_REDSTONE_TORCH_ON) {
+		static constexpr std::array<Cardinal::Value, 5> CHECK_ORDER = { Cardinal::Value::East, Cardinal::Value::West,
+																		Cardinal::Value::South, Cardinal::Value::North,
+																		Cardinal::Value::Up };
 
-	for (Cardinal::Value face : CHECK_ORDER) {
-		if (CanTorchAttachTo(_world, _src, face)) {
-			meta = GetMetaFromDirection(id, face);
-			break;
+		for (Cardinal::Value face : CHECK_ORDER) {
+			if (CanTorchAttachTo(_world, _src, face)) {
+				meta = GetMetaFromDirection(id, face);
+				break;
+			}
 		}
 	}
 
