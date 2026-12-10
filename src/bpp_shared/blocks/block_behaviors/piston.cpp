@@ -238,6 +238,16 @@ static bool IsProvidingPowerTo(WorldManager& _world, Int3 _src, Cardinal::Value 
 	uint8_t meta = _world.GetMetadata(_src);
 
 	//shhh....
+	/*
+	 * In vanilla, when we place a torch down, it checks every single face, similarly what this
+	 * function does in order to set the meta. This can be bugged. For example, if you place a
+	 * piston, with a block on top of it and a block on the right side of the piston, then place
+	 * a torch down on top of the right block, the meta of the torch is actually not up but 
+	 * in a different direction. We don't know this because when Minecraft actually places the block,
+	 * it fixes itself by having an up direction despite the meta is different. When you actually remove
+	 * the top block of the piston, the torch will have the correct meta (up) and the piston will actually
+	 * be powered.
+	*/
 	if (id == BLOCK_REDSTONE_TORCH_ON) {
 		static constexpr std::array<Cardinal::Value, 5> CHECK_ORDER = { Cardinal::Value::East, Cardinal::Value::West,
 																		Cardinal::Value::South, Cardinal::Value::North,
