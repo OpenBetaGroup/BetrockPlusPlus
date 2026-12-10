@@ -234,7 +234,20 @@ static bool IsProvidingPowerTo(WorldManager& _world, Int3 _src, Cardinal::Value 
 	if (_world.IsBlockNormalCube(_src))
 		return RedstoneManager::GetBlockPowerProfile(_world, _src).powered;
 
-	const uint8_t meta = _world.GetMetadata(_src);
+	uint8_t meta = _world.GetMetadata(_src);
+
+	//shhh....
+	static constexpr std::array<Cardinal::Value, 5> CHECK_ORDER = { Cardinal::Value::East, Cardinal::Value::West,
+																	Cardinal::Value::South, Cardinal::Value::North,
+																	Cardinal::Value::Up };
+
+	for (Cardinal::Value face : CHECK_ORDER) {
+		if (CanTorchAttachTo(_world, _src, face)) {
+			meta = GetMetaFromDirection(id, face);
+			break;
+		}
+	}
+
 	switch (id) {
 	case BLOCK_REDSTONE_TORCH_ON: {
 		// Powers every side except the block it's attached to
