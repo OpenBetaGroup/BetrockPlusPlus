@@ -43,41 +43,43 @@ struct NBTwriter {
 		case TAG_END:
 			break;
 		case TAG_BYTE:
-			size += WriteI8(_out, _tag.byteValue, _dryRun);
+			size += WriteI8(_out, _tag.GetByte(), _dryRun);
 			break;
 		case TAG_SHORT:
-			size += WriteI16(_out, _tag.shortValue, _dryRun);
+			size += WriteI16(_out, _tag.GetShort(), _dryRun);
 			break;
 		case TAG_INT:
-			size += WriteI32(_out, _tag.intValue, _dryRun);
+			size += WriteI32(_out, _tag.GetInt(), _dryRun);
 			break;
 		case TAG_LONG:
-			size += WriteI64(_out, _tag.longValue, _dryRun);
+			size += WriteI64(_out, _tag.GetLong(), _dryRun);
 			break;
 		case TAG_FLOAT:
-			size += WriteF32(_out, _tag.floatValue, _dryRun);
+			size += WriteF32(_out, _tag.GetFloat(), _dryRun);
 			break;
 		case TAG_DOUBLE:
-			size += WriteF64(_out, _tag.doubleValue, _dryRun);
+			size += WriteF64(_out, _tag.GetDouble(), _dryRun);
 			break;
 		case TAG_STRING:
-			size += WriteString(_out, _tag.stringValue, _dryRun);
+			size += WriteString(_out, _tag.GetString(), _dryRun);
 			break;
 
 		case TAG_BYTEARRAY: {
-			size += WriteI32(_out, int32_t(_tag.byteArray.size()), _dryRun);
-			size += _tag.byteArray.size();
+			const auto byteArray = _tag.GetByteArray();
+			size += WriteI32(_out, int32_t(byteArray.size()), _dryRun);
+			size += byteArray.size();
 			if (_dryRun)
 				break;
 			// Bytes have no endianness, so a straight copy is correct
-			memcpy(_out.data() + pos, _tag.byteArray.data(), _tag.byteArray.size());
-			pos += _tag.byteArray.size();
+			memcpy(_out.data() + pos, byteArray.data(), byteArray.size());
+			pos += byteArray.size();
 			break;
 		}
 
 		case TAG_INTARRAY: {
-			size += WriteI32(_out, int32_t(_tag.intArray.size()), _dryRun);
-			for (const int32_t v : _tag.intArray)
+			const auto intArray = _tag.GetIntArray();
+			size += WriteI32(_out, int32_t(intArray.size()), _dryRun);
+			for (const int32_t v : intArray)
 				size += WriteI32(_out, v, _dryRun);
 			break;
 		}
@@ -170,33 +172,34 @@ struct NBTParser {
 
 		switch (_ptype) {
 		case TAG_BYTE:
-			tag.byteValue = ReadI8();
+			tag.Set<int8_t>(ReadI8());
 			break;
 		case TAG_SHORT:
-			tag.shortValue = ReadI16();
+			tag.Set<int16_t>(ReadI16());
 			break;
 		case TAG_INT:
-			tag.intValue = ReadI32();
+			tag.Set<int32_t>(ReadI32());
 			break;
 		case TAG_LONG:
-			tag.longValue = ReadI64();
+			tag.Set<int64_t>(ReadI64());
 			break;
 		case TAG_FLOAT:
-			tag.floatValue = ReadF32();
+			tag.Set<float>(ReadF32());
 			break;
 		case TAG_DOUBLE:
-			tag.doubleValue = ReadF64();
+			tag.Set<double>(ReadF64());
 			break;
 		case TAG_STRING:
-			tag.stringValue = ReadString();
+			tag.Set(ReadString());
 			break;
 
 		case TAG_BYTEARRAY: {
 			int32_t count = ReadI32();
 			if (count < 0 || pos + size_t(count) > length) [[unlikely]]
 				throw std::runtime_error("NBT: byte array out of bounds");
-			tag.byteArray.resize(count);
-			std::memcpy(tag.byteArray.data(), data + pos, count);
+			auto& arr = tag.value.emplace<std::vector<int8_t>>();
+			arr.resize(count);
+			std::memcpy(arr.data(), data + pos, count);
 			pos += count;
 			break;
 		}
@@ -205,9 +208,12 @@ struct NBTParser {
 			int32_t count = ReadI32();
 			if (count < 0 || pos + size_t(count) * sizeof(int32_t) > length) [[unlikely]]
 				throw std::runtime_error("NBT: int array out of bounds");
-			tag.intArray.resize(count);
-			for (auto& v : tag.intArray)
+			auto& arr = tag.value.emplace<std::vector<int32_t>>();
+			arr.resize(count);
+			// TODO: Big-endian machines could probably use memcpy for this too!
+			for (auto& v : arr)
 				v = ReadI32();
+
 			break;
 		}
 

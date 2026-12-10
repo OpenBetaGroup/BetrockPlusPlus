@@ -42,7 +42,7 @@ struct FallingBlockEntity : public Entity {
 		Tag tile;
 		tile.type = TAG_BYTE;
 		tile.name = "Tile";
-		tile.byteValue = this->block;
+		tile.Set<int8_t>(this->block);
 		root->compound["Tile"] = tile;
 		return root;
 	}

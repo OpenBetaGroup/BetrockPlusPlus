@@ -518,12 +518,13 @@ bool convertBetrockServerLevel(std::string& _dir, Server* _server) {
 		auto& root = nbt.root;
 		auto& level = root.Get("Level");
 		auto& blocksTag = level.Get("Blocks");
+		auto& blockData = blocksTag.GetByteArray();
 		auto& metaTag = level.Get("Data");
-		auto& metaData = metaTag.byteArray;
+		auto& metaData = metaTag.GetByteArray();
 
 		// Block ids
 		for (size_t i = 0; i < blockDataSize; i++) {
-			c->SetBlock(blockIndexToPosition(i), BlockType(blocksTag.byteArray[i]));
+			c->SetBlock(blockIndexToPosition(i), BlockType(blockData[i]));
 		}
 
 		// Metadata

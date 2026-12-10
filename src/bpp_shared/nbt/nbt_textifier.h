@@ -92,9 +92,10 @@ private:
 		}
 		case TagType::TAG_BYTEARRAY: {
 			_string.append("[b; ");
-			auto length = _tag.byteArray.size();
+			const auto byteArray = _tag.GetByteArray();
+			auto length = byteArray.size();
 			size_t index = 0;
-			for (auto& byte : _tag.byteArray) {
+			for (auto& byte : byteArray) {
 				_string.append(std::to_string(byte) + "b");
 				if (index < length - 1)
 					_string.append(", ");
@@ -109,9 +110,10 @@ private:
 		}
 		case TagType::TAG_INTARRAY: {
 			_string.append("[i; ");
-			auto length = _tag.intArray.size();
+			const auto intArray = _tag.GetIntArray();
+			auto length = intArray.size();
 			size_t index = 0;
-			for (auto& integer : _tag.intArray) {
+			for (auto& integer : intArray) {
 				_string.append(std::to_string(integer));
 				if (index < length - 1)
 					_string.append(", ");

@@ -297,41 +297,41 @@ std::vector<uint8_t> Region::SerializeNbtData(const std::shared_ptr<Chunk>& _chu
 	Tag xPos;
 	xPos.type = TAG_INT;
 	xPos.name = "xPos";
-	xPos.intValue = _chunk->cpos.x;
+	xPos.Set<int32_t>(_chunk->cpos.x);
 	Tag zPos;
 	zPos.type = TAG_INT;
 	zPos.name = "zPos";
-	zPos.intValue = _chunk->cpos.z;
+	zPos.Set<int32_t>(_chunk->cpos.z);
 	Tag populated;
 	populated.type = TAG_BYTE;
 	populated.name = "TerrainPopulated";
-	populated.byteValue = _chunk->isTerrainPopulated;
+	populated.Set<int8_t>(_chunk->isTerrainPopulated);
 	Tag lastUpdate;
 	lastUpdate.type = TAG_LONG;
 	lastUpdate.name = "LastUpdate";
-	lastUpdate.longValue = _timestamp;
+	lastUpdate.Set<int64_t>(_timestamp);
 
 	// Byte array, blocks
 	Tag blocksTag;
 	blocksTag.type = TAG_BYTEARRAY;
 	blocksTag.name = "Blocks";
-	blocksTag.byteArray.resize((CHUNK_WIDTH * CHUNK_WIDTH * CHUNK_HEIGHT), 0);
+	blocksTag.GetByteArray().resize((CHUNK_WIDTH * CHUNK_WIDTH * CHUNK_HEIGHT), 0);
 
 	// Nibble arrays (4 bits per block, so half the size of blocks array)
 	Tag dataTag;
 	dataTag.type = TAG_BYTEARRAY;
 	dataTag.name = "Data";
-	dataTag.byteArray.resize((CHUNK_WIDTH * CHUNK_WIDTH * CHUNK_HEIGHT) / 2, 0);
+	dataTag.GetByteArray().resize((CHUNK_WIDTH * CHUNK_WIDTH * CHUNK_HEIGHT) / 2, 0);
 
 	Tag blockLightTag;
 	blockLightTag.type = TAG_BYTEARRAY;
 	blockLightTag.name = "BlockLight";
-	blockLightTag.byteArray.resize((CHUNK_WIDTH * CHUNK_WIDTH * CHUNK_HEIGHT) / 2, 0);
+	blockLightTag.GetByteArray().resize((CHUNK_WIDTH * CHUNK_WIDTH * CHUNK_HEIGHT) / 2, 0);
 
 	Tag skyLightTag;
 	skyLightTag.type = TAG_BYTEARRAY;
 	skyLightTag.name = "SkyLight";
-	skyLightTag.byteArray.resize((CHUNK_WIDTH * CHUNK_WIDTH * CHUNK_HEIGHT) / 2, 0);
+	skyLightTag.GetByteArray().resize((CHUNK_WIDTH * CHUNK_WIDTH * CHUNK_HEIGHT) / 2, 0);
 
 	// HeightMap, one byte per (x,z) column
 	Tag heightMap;
