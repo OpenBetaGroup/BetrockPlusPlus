@@ -40,9 +40,7 @@ struct FallingBlockEntity : public Entity {
 		if (!root || this->block == BLOCK_AIR)
 			return std::nullopt;
 		Tag tile;
-		tile.type = TAG_BYTE;
-		tile.name = "Tile";
-		tile.Set<int8_t>(this->block);
+		tile.MakeByte("Tile", this->block)
 		root->compound["Tile"] = tile;
 		return root;
 	}

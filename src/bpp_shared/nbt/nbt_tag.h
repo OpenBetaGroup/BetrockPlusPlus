@@ -53,14 +53,51 @@ struct Tag {
 	TagType listType = TAG_END; // element type for TAG_LIST
 	std::vector<Tag> list = {};
 	std::unordered_map<std::string, Tag> compound = {};
+	
+	// Easy creation
+	void MakeByte(const std::string& _name, int8_t _value) {
+		name = _name;
+		type = TAG_BYTE;
+		value = _value;
+	}
+	void MakeShort(const std::string& _name, int16_t _value) {
+		name = _name;
+		type = TAG_SHORT;
+		value = _value;
+	}
+	void MakeInt(const std::string& _name, int32_t _value) {
+		name = _name;
+		type = TAG_INT;
+		value = _value;
+	}
+	void MakeLong(const std::string& _name, int64_t _value) {
+		name = _name;
+		type = TAG_LONG;
+		value = _value;
+	}
+	void MakeString(const std::string& _name, std::string _value) {
+		name = _name;
+		type = TAG_STRING;
+		value = std::move(_value);
+	}
+	void MakeByteArray(const std::string& _name, std::vector<int8_t> _value) {
+		name = _name;
+		type = TAG_BYTEARRAY;
+		value = std::move(_value);
+	}
+	void MakeIntArray(const std::string& _name, std::vector<int32_t> _value) {
+		name = _name;
+		type = TAG_INTARRAY;
+		value = std::move(_value);
+	}
 
 	// Typed setter
 	template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
-	void Set(T _value) {
+	void SetValue(T _value) {
 		value = _value;
 	}
 
-	void Set(const std::string& _value) {
+	void SetValue(const std::string& _value) {
 		value = _value;
 	}
 
