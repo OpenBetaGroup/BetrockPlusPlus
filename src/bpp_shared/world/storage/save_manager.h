@@ -199,10 +199,7 @@ struct SaveManager {
 		auto CheckAndAssignDefault = [&](std::string tagName, TagType type, auto defaultValue) {
 			if (!data.compound.count(tagName)) {
 				Logger::Warning << "Tag " << tagName << " not found in level.dat!\n";
-				Tag tag;
-				tag.type = type;
-				tag.name = std::move(tagName);
-				tag.SetValue(defaultValue);
+				Tag tag(tagName, defaultValue);
 				data.compound[tag.name] = std::move(tag);
 			}
 		};
@@ -260,55 +257,21 @@ struct SaveManager {
 			levelBackupDone = true;
 		}
 
-		Tag root;
-		root.type = TAG_COMPOUND;
-		root.name = "";
-
-		Tag data;
-		data.type = TAG_COMPOUND;
-		data.name = "Data";
-
-		Tag randomSeed;
-		randomSeed.MakeLong("RandomSeed", _levelData.randomSeed);
-		Tag spawnX;
-		spawnX.MakeInt("SpawnX", _levelData.spawnPoint.x);
-		Tag spawnY;
-		spawnX.MakeInt("SpawnY", _levelData.spawnPoint.y);
-		Tag spawnZ;
-		spawnX.MakeInt("SpawnZ", _levelData.spawnPoint.z);
-		Tag rainTime;
-		spawnX.MakeInt("rainTime", _levelData.rainTime);
-		Tag thunderTime;
-		spawnX.MakeInt("thunderTime", _levelData.thunderTime);
-		Tag raining;
-		spawnX.MakeByte("raining", _levelData.raining);
-		Tag time;
-		spawnX.MakeLong("Time", _levelData.time);
-		Tag thundering;
-		spawnX.MakeByte("thundering", _levelData.thundering);
-		Tag version;
-		spawnX.MakeInt("version", _levelData.version);
-		Tag lastPlayed;
-		spawnX.MakeLong("LastPlayed", _levelData.lastPlayed);
-		Tag levelName;
-		spawnX.MakeString("LevelName", _levelData.levelName);
-		Tag sizeOnDisk;
-		spawnX.MakeLong("SizeOnDisk", _levelData.sizeOnDisk);
-
-		data.compound["RandomSeed"] = randomSeed;
-		data.compound["SpawnX"] = spawnX;
-		data.compound["SpawnY"] = spawnY;
-		data.compound["SpawnZ"] = spawnZ;
-		data.compound["rainTime"] = rainTime;
-		data.compound["thunderTime"] = thunderTime;
-		data.compound["raining"] = raining;
-		data.compound["Time"] = time;
-		data.compound["thundering"] = thundering;
-		data.compound["version"] = version;
-		data.compound["LastPlayed"] = lastPlayed;
-		data.compound["LevelName"] = levelName;
-		data.compound["SizeOnDisk"] = sizeOnDisk;
-		root.compound["Data"] = data;
+		Tag root("", TAG_COMPOUND);
+		Tag data("Data", TAG_COMPOUND);
+		data.compound["RandomSeed"]	= Tag("RandomSeed", _levelData.randomSeed);
+		data.compound["SpawnX"]	= Tag("SpawnX", _levelData.spawnPoint.x);
+		data.compound["SpawnY"] = Tag("SpawnY", _levelData.spawnPoint.y);
+		data.compound["SpawnZ"] = Tag("SpawnZ", _levelData.spawnPoint.z);
+		data.compound["rainTime"] = Tag("rainTime", _levelData.rainTime);
+		data.compound["thunderTime"] = Tag("thunderTime", _levelData.thunderTime);
+		data.compound["raining"] = Tag("raining", _levelData.raining);
+		data.compound["Time"] = Tag("Time", _levelData.time);
+		data.compound["thundering"] = Tag("thundering", _levelData.thundering);
+		data.compound["version"] = Tag("version", _levelData.version);
+		data.compound["LastPlayed"] = Tag("LastPlayed", _levelData.lastPlayed);
+		data.compound["LevelName"] = Tag("LevelName", _levelData.levelName);
+		root.compound["Data"] = Tag("SizeOnDisk", _levelData.sizeOnDisk);
 
 		std::vector<uint8_t> raw;
 		NBTwriter writer(raw, root);
@@ -381,107 +344,36 @@ struct SaveManager {
 	}
 
 	Tag GetNewPlayerNbt() {
-		Tag root;
-		root.type = TAG_COMPOUND;
-		root.name = "";
+		Tag root("", TAG_COMPOUND);
 
-		Tag motion;
-		motion.type = TAG_LIST;
-		motion.name = "Motion";
-		motion.listType = TAG_DOUBLE;
-		Tag sleepTimer;
-		sleepTimer.type = TAG_SHORT;
-		sleepTimer.name = "SleepTimer";
-		sleepTimer.Set<int16_t>(0);
-		Tag health;
-		health.type = TAG_SHORT;
-		health.name = "Health";
-		health.Set<int16_t>(20);
-		Tag air;
-		air.type = TAG_SHORT;
-		air.name = "Air";
-		air.Set<int16_t>(300);
-		Tag onGround;
-		onGround.type = TAG_BYTE;
-		onGround.name = "OnGround";
-		onGround.Set<int8_t>(0);
-		Tag dimension;
-		dimension.type = TAG_INT;
-		dimension.name = "Dimension";
-		dimension.Set<int32_t>(0);
-		Tag rotation;
-		rotation.type = TAG_LIST;
-		rotation.name = "Rotation";
-		rotation.listType = TAG_FLOAT;
-		Tag fallDistance;
-		fallDistance.type = TAG_FLOAT;
-		fallDistance.name = "FallDistance";
-		fallDistance.Set<float>(0.0f);
-		Tag sleeping;
-		sleeping.type = TAG_BYTE;
-		sleeping.name = "Sleeping";
-		sleeping.Set<int8_t>(0);
-		Tag pos;
-		pos.type = TAG_LIST;
-		pos.name = "Pos";
-		pos.listType = TAG_DOUBLE;
-		Tag deathTime;
-		deathTime.type = TAG_SHORT;
-		deathTime.name = "DeathTime";
-		deathTime.Set<int16_t>(0);
-		Tag fire;
-		fire.type = TAG_SHORT;
-		fire.name = "Fire";
-		fire.Set<int16_t>(-20);
-		Tag hurtTime;
-		hurtTime.type = TAG_SHORT;
-		hurtTime.name = "HurtTime";
-		hurtTime.Set<int16_t>(0);
-		Tag attackTime;
-		attackTime.type = TAG_SHORT;
-		attackTime.name = "AttackTime";
-		attackTime.Set<int16_t>(0);
-		Tag inventory;
-		inventory.type = TAG_LIST;
-		inventory.name = "Inventory";
-		inventory.listType = TAG_COMPOUND;
+		Tag motion("Motion", TAG_LIST, TAG_DOUBLE);
+		Tag sleepTimer("SleepTimer", int16_t{0});
+		Tag health("Health", int16_t{20});
+		Tag air("Air", int16_t{300});
+		Tag onGround("OnGround", int8_t{0});
+		Tag dimension("Dimension", int32_t{0});
+		Tag rotation("Rotation", TAG_LIST, TAG_FLOAT);
+		Tag fallDistance("FallDistance", 0.0f);
+		Tag sleeping("Sleeping", int8_t{0});
+		Tag pos("Pos", TAG_LIST, TAG_DOUBLE);
+		Tag deathTime("DeathTime", int16_t{0});
+		Tag fire("Fire", int16_t{-20});
+		Tag hurtTime("HurtTime", int16_t{0});
+		Tag attackTime("AttackTime", int16_t{0});
+		Tag inventory("Inventory", TAG_LIST, TAG_COMPOUND);
 
 		// Initialize our position with a default
-		Tag posX;
-		posX.type = TAG_DOUBLE;
-		posX.Set<double>(-1);
-		Tag posY;
-		posY.type = TAG_DOUBLE;
-		posY.Set<double>(-1000000);
-		Tag posZ;
-		posZ.type = TAG_DOUBLE;
-		posZ.Set<double>(-1);
-		pos.list.push_back(posX);
-		pos.list.push_back(posY);
-		pos.list.push_back(posZ);
+		pos.list.push_back(Tag(-1.0));
+		pos.list.push_back(Tag(-1000000.0));
+		pos.list.push_back(Tag(-1.0));
 
-		Tag rotX;
-		rotX.type = TAG_FLOAT;
-		rotX.Set<float>(0.0f);
-		Tag rotY;
-		rotY.type = TAG_FLOAT;
-		rotY.Set<float>(0.0f);
-		rotation.list.push_back(rotX);
-		rotation.list.push_back(rotY);
+		rotation.list.push_back(Tag(0.0f));
+		rotation.list.push_back(Tag(0.0f));
 
 		// Initialize our velocity with a default
-		Tag movX;
-		movX.type = TAG_DOUBLE;
-		movX.Set<double>(0.0);
-		Tag movY;
-		movY.type = TAG_DOUBLE;
-		movY.Set<double>(0.0);
-		Tag movZ;
-		movZ.type = TAG_DOUBLE;
-		movZ.Set<double>(0.0);
-		motion.list.push_back(movX);
-		motion.list.push_back(movY);
-		motion.list.push_back(movZ);
+		motion.list.push_back(Tag(0.0));
+		motion.list.push_back(Tag(0.0));
+		motion.list.push_back(Tag(0.0));
 
 		root.compound["Motion"] = motion;
 		root.compound["SleepTimer"] = sleepTimer;

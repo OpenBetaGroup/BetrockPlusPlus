@@ -54,41 +54,59 @@ struct Tag {
 	std::vector<Tag> list = {};
 	std::unordered_map<std::string, Tag> compound = {};
 	
-	// Easy creation
-	void MakeByte(const std::string& _name, int8_t _value) {
+	// Constructors
+	Tag(const std::string& _name, TagType _type) {
+		name = _name;
+		type = _type;
+		// No value yet
+	}
+	Tag(const std::string& _name, TagType _type, TagType _listType) {
+		if (_type != TAG_LIST)
+			return; // throw error
+		name = _name;
+		type = _type;
+		listType = _listType;
+	}
+	Tag(const std::string& _name, int8_t _value) {
 		name = _name;
 		type = TAG_BYTE;
 		value = _value;
 	}
-	void MakeShort(const std::string& _name, int16_t _value) {
+	Tag(const std::string& _name, int16_t _value) {
 		name = _name;
 		type = TAG_SHORT;
 		value = _value;
 	}
-	void MakeInt(const std::string& _name, int32_t _value) {
+	Tag(const std::string& _name, int32_t _value) {
 		name = _name;
 		type = TAG_INT;
 		value = _value;
 	}
-	void MakeLong(const std::string& _name, int64_t _value) {
+	Tag(const std::string& _name, int64_t _value) {
 		name = _name;
 		type = TAG_LONG;
 		value = _value;
 	}
-	void MakeString(const std::string& _name, std::string _value) {
+	Tag(const std::string& _name, std::string _value) {
 		name = _name;
 		type = TAG_STRING;
 		value = std::move(_value);
 	}
-	void MakeByteArray(const std::string& _name, std::vector<int8_t> _value) {
+	Tag(const std::string& _name, std::vector<int8_t> _value) {
 		name = _name;
 		type = TAG_BYTEARRAY;
 		value = std::move(_value);
 	}
-	void MakeIntArray(const std::string& _name, std::vector<int32_t> _value) {
+	Tag(const std::string& _name, std::vector<int32_t> _value) {
 		name = _name;
 		type = TAG_INTARRAY;
 		value = std::move(_value);
+	}
+	// Inferred type for lists, no names
+	template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
+	Tag(T _value) {
+		// TODO: Determine nbt type based on passed values type
+		value = _value;
 	}
 
 	// Typed setter

@@ -62,20 +62,15 @@ struct TileEntity {
 };
 
 inline void SerializeInventory(Tag& _root, Inventory& _inventory) {
-	auto items = Tag{ .type = TAG_LIST, .name = "Items", .value = int64_t{0}, .listType = TAG_COMPOUND };
+	auto items = Tag("Items", TAG_LIST, TAG_COMPOUND);
 	int8_t currentSlot = 0;
 	for (auto& stack : _inventory.slots) {
 		if (stack.id != Items::Id::INVALID) {
-			auto item = Tag{ .type = TAG_COMPOUND, .name = "", .value = int64_t{0} };
-			auto count = Tag{ .type = TAG_BYTE, .name = "Count", .value = int8_t(stack.count) };
-			auto damage = Tag{ .type = TAG_SHORT, .name = "Damage", .value = int16_t(stack.data) };
-			auto id = Tag{ .type = TAG_SHORT, .name = "id", .value = int16_t(stack.id) };
-			auto slot = Tag{ .type = TAG_BYTE, .name = "Slot", .value = int8_t(currentSlot) };
-
-			item.compound["Count"] = count;
-			item.compound["Damage"] = damage;
-			item.compound["id"] = id;
-			item.compound["Slot"] = slot;
+			auto item = Tag("", TAG_COMPOUND);
+			item.compound["Count"] = Tag("Count", stack.count);
+			item.compound["Damage"] = Tag("Damage", int16_t(stack.data));
+			item.compound["id"] = Tag("id", int16_t(stack.id));
+			item.compound["Slot"] = Tag("Slot", int8_t(currentSlot));
 
 			items.list.push_back(item);
 		}
