@@ -43,8 +43,8 @@ std::optional<Tag> ItemEntity::SerializeToNbt() {
 	itemTag.compound["Damage"] = Tag(this->itemStack.data, "Damage");
 
 	// Add our additions to the base tag
-	tag->compound["Health"] = Tag(this->health, "Health");
-	tag->compound["Age"] = Tag(this->ticksExisted, "Age");
+	tag->compound["Health"] = Tag(int16_t(this->health), "Health");
+	tag->compound["Age"] = Tag(int16_t(this->ticksExisted), "Age");
 	tag->compound["Item"] = itemTag;
 
 	return tag;

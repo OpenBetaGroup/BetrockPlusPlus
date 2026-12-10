@@ -299,41 +299,21 @@ std::vector<uint8_t> Region::SerializeNbtData(const std::shared_ptr<Chunk>& _chu
 	Tag populated(_chunk->isTerrainPopulated, "TerrainPopulated");
 	Tag lastUpdate(_timestamp, "LastUpdate");
 
-	// Byte array, blocks
-	Tag blocksTag;
-	blocksTag.type = TAG_BYTEARRAY;
-	blocksTag.name = "Blocks";
-	blocksTag.GetByteArray().resize((CHUNK_WIDTH * CHUNK_WIDTH * CHUNK_HEIGHT), 0);
-
+	// Fill plain vectors first, they get moved into tags when assembling the compound
+	std::vector<int8_t> blocks(CHUNK_VOLUME);
 	// Nibble arrays (4 bits per block, so half the size of blocks array)
-	Tag dataTag;
-	dataTag.type = TAG_BYTEARRAY;
-	dataTag.name = "Data";
-	dataTag.GetByteArray().resize((CHUNK_WIDTH * CHUNK_WIDTH * CHUNK_HEIGHT) / 2, 0);
-
-	Tag blockLightTag;
-	blockLightTag.type = TAG_BYTEARRAY;
-	blockLightTag.name = "BlockLight";
-	blockLightTag.GetByteArray().resize((CHUNK_WIDTH * CHUNK_WIDTH * CHUNK_HEIGHT) / 2, 0);
-
-	Tag skyLightTag;
-	skyLightTag.type = TAG_BYTEARRAY;
-	skyLightTag.name = "SkyLight";
-	skyLightTag.GetByteArray().resize((CHUNK_WIDTH * CHUNK_WIDTH * CHUNK_HEIGHT) / 2, 0);
-
+	std::vector<int8_t> data(CHUNK_VOLUME / 2);
+	std::vector<int8_t> blockLight(CHUNK_VOLUME / 2);
+	std::vector<int8_t> skyLight(CHUNK_VOLUME / 2);
 	// HeightMap, one byte per (x,z) column
-	Tag heightMap;
-	heightMap.type = TAG_BYTEARRAY;
-	heightMap.name = "HeightMap";
-	heightMap.byteArray.resize(CHUNK_WIDTH * CHUNK_WIDTH, 0);
-	std::copy(std::begin(_chunk->heightMap), std::end(_chunk->heightMap), heightMap.byteArray.data());
+	std::vector<int8_t> heightMap(std::begin(_chunk->heightMap), std::end(_chunk->heightMap));
 
 	// Put blocks in there
 	{
-		int8_t* const blocksOut = blocksTag.byteArray.data();
-		int8_t* const dataOut = dataTag.byteArray.data();
-		int8_t* const skyLightOut = skyLightTag.byteArray.data();
-		int8_t* const blockLightOut = blockLightTag.byteArray.data();
+		int8_t* const blocksOut = blocks.data();
+		int8_t* const dataOut = data.data();
+		int8_t* const skyLightOut = skyLight.data();
+		int8_t* const blockLightOut = blockLight.data();
 		for (int x = 0; x < CHUNK_WIDTH; x++) {
 			for (int z = 0; z < CHUNK_WIDTH; z++) {
 				for (int s = 0; s < SUB_CHUNK_COUNT; s++) {
@@ -386,11 +366,11 @@ std::vector<uint8_t> Region::SerializeNbtData(const std::shared_ptr<Chunk>& _chu
 	level.compound["zPos"] = zPos;
 	level.compound["TerrainPopulated"] = populated;
 	level.compound["LastUpdate"] = lastUpdate;
-	level.compound["Blocks"] = std::move(blocksTag);
-	level.compound["Data"] = std::move(dataTag);
-	level.compound["BlockLight"] = std::move(blockLightTag);
-	level.compound["SkyLight"] = std::move(skyLightTag);
-	level.compound["HeightMap"] = std::move(heightMap);
+	level.compound["Blocks"] = Tag(std::move(blocks), "Blocks");
+	level.compound["Data"] = Tag(std::move(data), "Data");
+	level.compound["BlockLight"] = Tag(std::move(blockLight), "BlockLight");
+	level.compound["SkyLight"] = Tag(std::move(skyLight), "SkyLight");
+	level.compound["HeightMap"] = Tag(std::move(heightMap), "HeightMap");
 	level.compound["Entities"] = std::move(entitiesTag);
 	level.compound["TileEntities"] = std::move(tileEntities);
 

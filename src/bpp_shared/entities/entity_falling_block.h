@@ -39,7 +39,7 @@ struct FallingBlockEntity : public Entity {
 		auto root = Entity::SerializeToNbt();
 		if (!root || this->block == BLOCK_AIR)
 			return std::nullopt;
-		root->compound["Tile"] = Tag(this->block, "Tile");
+		root->compound["Tile"] = Tag(int8_t(this->block), "Tile");
 		return root;
 	}
 

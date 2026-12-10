@@ -24,11 +24,16 @@ void TextNBTifier::SetNumberFromText(Tag& _tag, std::string _text) {
 			                                               : std::pair<long long, long long>{ INT32_MIN, INT32_MAX };
 			if (v < lo || v > hi)
 				Throw("Numeric literal out of range: " + _text);
-			_tag.SetValue(v); // numeric template narrows into the right union member
+			if (_tag.type == TAG_BYTE)
+				_tag.SetValue(int8_t(v));
+			else if (_tag.type == TAG_SHORT)
+				_tag.SetValue(int16_t(v));
+			else
+				_tag.SetValue(int32_t(v));
 			break;
 		}
 		case TAG_LONG:
-			_tag.SetValue(std::stoll(_text));
+			_tag.SetValue(int64_t(std::stoll(_text)));
 			break;
 		case TAG_FLOAT:
 			_tag.SetValue(std::stof(_text));
@@ -137,9 +142,7 @@ Tag TextNBTifier::LinkList(std::vector<Token>* _tokens, size_t& _stepper, std::s
 		listType = TAG_LIST;
 	}
 
-	Tag list;
-	list.name = _name;
-	list.type = listType;
+	Tag list(listType, _name);
 	if (listType == TAG_LIST)
 		list.listType = nextToken.type;
 	_name = "";
@@ -161,9 +164,9 @@ Tag TextNBTifier::LinkList(std::vector<Token>* _tokens, size_t& _stepper, std::s
 		}
 
 		if (listType == TAG_BYTEARRAY) {
-			list.byteArray.push_back(tag.GetByte());
+			list.GetByteArray().push_back(tag.GetByte());
 		} else {
-			list.intArray.push_back(tag.GetInt());
+			list.GetIntArray().push_back(tag.GetInt());
 		}
 	}
 

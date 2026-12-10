@@ -7,6 +7,7 @@
 #pragma once
 #include "logger.h"
 #include "logstream.h"
+#include <concepts>
 #include <cstdint>
 #include <stdexcept>
 #include <string>
@@ -59,7 +60,13 @@ struct Tag {
 	Tag(TagType _type, std::string _name = {}) {
 		name = std::move(_name);
 		type = _type;
-		// No value yet
+		// Keep the variant in step with the type for the non-trivial payloads
+		if (type == TAG_BYTEARRAY)
+			value.emplace<std::vector<int8_t>>();
+		else if (type == TAG_INTARRAY)
+			value.emplace<std::vector<int32_t>>();
+		else if (type == TAG_STRING)
+			value.emplace<std::string>();
 	}
 	// List init
 	Tag(TagType _type, TagType _listType, std::string _name = {}) {
@@ -88,6 +95,16 @@ struct Tag {
 		: type(TAG_BYTEARRAY), name(std::move(_name)), value(std::move(_value)) {}
 	Tag(std::vector<int32_t> _value, std::string _name = {})
 		: type(TAG_INTARRAY), name(std::move(_name)), value(std::move(_value)) {}
+
+	// NBT has no bool, it's a byte. A template so that string literals can't decay into it
+	template <std::same_as<bool> T>
+	Tag(T _value, std::string _name = {})
+		: type(TAG_BYTE), name(std::move(_name)), value(int8_t(_value)) {}
+	// Anything else would silently promote to TAG_INT, so make the caller pick a width
+	template <typename T>
+	    requires((std::is_arithmetic_v<T> && !std::same_as<T, bool>) ||
+	             (std::is_enum_v<T> && !std::same_as<T, TagType>))
+	Tag(T, std::string = {}) = delete;
 
 	// Typed value setter
 	void SetValue(int8_t v)  { type = TAG_BYTE; value = v; }
@@ -126,6 +143,14 @@ struct Tag {
 	const std::vector<int8_t>& GetByteArray() const {
 		Expect(TAG_BYTEARRAY);
 		return std::get<std::vector<int8_t>>(value);
+	}
+	std::vector<int8_t>& GetByteArray() {
+		Expect(TAG_BYTEARRAY);
+		return std::get<std::vector<int8_t>>(value);
+	}
+	std::vector<int32_t>& GetIntArray() {
+		Expect(TAG_INTARRAY);
+		return std::get<std::vector<int32_t>>(value);
 	}
 	const std::vector<int32_t>& GetIntArray() const {
 		Expect(TAG_INTARRAY);

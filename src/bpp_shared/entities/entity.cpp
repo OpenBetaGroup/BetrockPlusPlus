@@ -574,12 +574,12 @@ std::optional<Tag> Entity::SerializeToNbt() {
 	rootTag.name = "";
 
 	Tag motionTag(TAG_LIST, TAG_DOUBLE, "Motion");
-	Tag airTag(this->air, "Air");
+	Tag airTag(int16_t(this->air), "Air");
 	Tag onGroundTag(this->onGround, "OnGround");
 	Tag fallDistanceTag(this->fallDistance, "FallDistance");
 	Tag posTag(TAG_LIST, TAG_DOUBLE, "Pos");
 	Tag rotationTag(TAG_LIST, TAG_FLOAT, "Rotation");
-	Tag fireTag(this->fireTicks, "Fire");
+	Tag fireTag(int16_t(this->fireTicks), "Fire");
 
 	// Save position and rotation / velocity
 	posTag.list.push_back(Tag(this->position.x));
@@ -608,7 +608,7 @@ std::optional<Tag> Entity::SerializeToNbt() {
 	rootTag.compound["Fire"] = fireTag;
 	rootTag.compound["Air"] = airTag;
 	rootTag.compound["OnGround"] = onGroundTag;
-	rootTag.compound["id"] = Tag((*stringId, "id"));
+	rootTag.compound["id"] = Tag(*stringId, "id");
 
 	return rootTag;
 }

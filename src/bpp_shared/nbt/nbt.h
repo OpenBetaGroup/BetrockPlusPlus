@@ -8,6 +8,7 @@
 #pragma once
 #include "helpers/endian_convert.h"
 #include "nbt_tag.h"
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <format>
@@ -65,19 +66,19 @@ struct NBTwriter {
 			break;
 
 		case TAG_BYTEARRAY: {
-			const auto byteArray = _tag.GetByteArray();
+			const auto& byteArray = _tag.GetByteArray();
 			size += WriteI32(_out, int32_t(byteArray.size()), _dryRun);
 			size += byteArray.size();
 			if (_dryRun)
 				break;
 			// Bytes have no endianness, so a straight copy is correct
-			memcpy(_out.data() + pos, byteArray.data(), byteArray.size());
+			std::copy_n(byteArray.data(), byteArray.size(), _out.data() + pos);
 			pos += byteArray.size();
 			break;
 		}
 
 		case TAG_INTARRAY: {
-			const auto intArray = _tag.GetIntArray();
+			const auto& intArray = _tag.GetIntArray();
 			size += WriteI32(_out, int32_t(intArray.size()), _dryRun);
 			for (const int32_t v : intArray)
 				size += WriteI32(_out, v, _dryRun);
@@ -199,7 +200,7 @@ struct NBTParser {
 				throw std::runtime_error("NBT: byte array out of bounds");
 			auto& arr = tag.value.emplace<std::vector<int8_t>>();
 			arr.resize(count);
-			std::memcpy(arr.data(), data + pos, count);
+			std::copy_n(data + pos, count, arr.data());
 			pos += count;
 			break;
 		}

@@ -92,7 +92,7 @@ private:
 		}
 		case TagType::TAG_BYTEARRAY: {
 			_string.append("[b; ");
-			const auto byteArray = _tag.GetByteArray();
+			const auto& byteArray = _tag.GetByteArray();
 			auto length = byteArray.size();
 			size_t index = 0;
 			for (auto& byte : byteArray) {
@@ -110,7 +110,7 @@ private:
 		}
 		case TagType::TAG_INTARRAY: {
 			_string.append("[i; ");
-			const auto intArray = _tag.GetIntArray();
+			const auto& intArray = _tag.GetIntArray();
 			auto length = intArray.size();
 			size_t index = 0;
 			for (auto& integer : intArray) {
