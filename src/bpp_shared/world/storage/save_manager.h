@@ -196,28 +196,28 @@ struct SaveManager {
 		NBTParser parser(raw->data(), raw->size());
 		Tag data = parser.root.Get("Data");
 
-		auto CheckAndAssignDefault = [&](std::string tagName, TagType type, auto defaultValue) {
+		auto CheckAndAssignDefault = [&](std::string tagName, auto defaultValue) {
 			if (!data.compound.count(tagName)) {
 				Logger::Warning << "Tag " << tagName << " not found in level.dat!\n";
-				Tag tag(tagName, defaultValue);
-				data.compound[tag.name] = std::move(tag);
+				Tag tag(defaultValue, tagName);
+				data.compound[tagName] = std::move(tag);
 			}
 		};
 
 		// Check to make sure we have valid tags
-		CheckAndAssignDefault("RandomSeed", TAG_LONG, 0);
-		CheckAndAssignDefault("SpawnX", TAG_INT, 0);
-		CheckAndAssignDefault("SpawnY", TAG_INT, 64);
-		CheckAndAssignDefault("SpawnZ", TAG_INT, 0);
-		CheckAndAssignDefault("rainTime", TAG_INT, 0);
-		CheckAndAssignDefault("thunderTime", TAG_INT, 0);
-		CheckAndAssignDefault("raining", TAG_BYTE, 0);
-		CheckAndAssignDefault("Time", TAG_LONG, 0);
-		CheckAndAssignDefault("thundering", TAG_BYTE, 0);
-		CheckAndAssignDefault("version", TAG_INT, 19132);
-		CheckAndAssignDefault("LastPlayed", TAG_LONG, 0);
-		CheckAndAssignDefault("LevelName", TAG_STRING, "world");
-		CheckAndAssignDefault("SizeOnDisk", TAG_LONG, 0);
+		CheckAndAssignDefault("RandomSeed", int64_t{0});
+		CheckAndAssignDefault("SpawnX", int32_t{0});
+		CheckAndAssignDefault("SpawnY", int32_t{64});
+		CheckAndAssignDefault("SpawnZ", int32_t{0});
+		CheckAndAssignDefault("rainTime", int32_t{0});
+		CheckAndAssignDefault("thunderTime", int32_t{0});
+		CheckAndAssignDefault("raining", int8_t{0});
+		CheckAndAssignDefault("Time", int64_t{0});
+		CheckAndAssignDefault("thundering", int8_t{0});
+		CheckAndAssignDefault("version", int32_t{19132});
+		CheckAndAssignDefault("LastPlayed", int64_t{0});
+		CheckAndAssignDefault("LevelName", "world");
+		CheckAndAssignDefault("SizeOnDisk", int64_t{0});
 
 		currentLevelData.randomSeed = data.Get("RandomSeed").GetLong();
 		currentLevelData.spawnPoint.x = data.Get("SpawnX").GetInt();
@@ -257,21 +257,22 @@ struct SaveManager {
 			levelBackupDone = true;
 		}
 
-		Tag root("", TAG_COMPOUND);
-		Tag data("Data", TAG_COMPOUND);
-		data.compound["RandomSeed"]	= Tag("RandomSeed", _levelData.randomSeed);
-		data.compound["SpawnX"]	= Tag("SpawnX", _levelData.spawnPoint.x);
-		data.compound["SpawnY"] = Tag("SpawnY", _levelData.spawnPoint.y);
-		data.compound["SpawnZ"] = Tag("SpawnZ", _levelData.spawnPoint.z);
-		data.compound["rainTime"] = Tag("rainTime", _levelData.rainTime);
-		data.compound["thunderTime"] = Tag("thunderTime", _levelData.thunderTime);
-		data.compound["raining"] = Tag("raining", _levelData.raining);
-		data.compound["Time"] = Tag("Time", _levelData.time);
-		data.compound["thundering"] = Tag("thundering", _levelData.thundering);
-		data.compound["version"] = Tag("version", _levelData.version);
-		data.compound["LastPlayed"] = Tag("LastPlayed", _levelData.lastPlayed);
-		data.compound["LevelName"] = Tag("LevelName", _levelData.levelName);
-		root.compound["Data"] = Tag("SizeOnDisk", _levelData.sizeOnDisk);
+		Tag root(TAG_COMPOUND);
+		Tag data(TAG_COMPOUND, "Data");
+		data.compound["RandomSeed"]	= Tag(_levelData.randomSeed, "RandomSeed");
+		data.compound["SpawnX"]	= Tag(_levelData.spawnPoint.x, "SpawnX");
+		data.compound["SpawnY"] = Tag(_levelData.spawnPoint.y, "SpawnY");
+		data.compound["SpawnZ"] = Tag(_levelData.spawnPoint.z, "SpawnZ");
+		data.compound["rainTime"] = Tag(_levelData.rainTime, "rainTime");
+		data.compound["thunderTime"] = Tag(_levelData.thunderTime, "thunderTime");
+		data.compound["raining"] = Tag(_levelData.raining, "raining");
+		data.compound["Time"] = Tag(_levelData.time, "Time");
+		data.compound["thundering"] = Tag(_levelData.thundering, "thundering");
+		data.compound["version"] = Tag(_levelData.version, "version");
+		data.compound["LastPlayed"] = Tag(_levelData.lastPlayed, "LastPlayed");
+		data.compound["LevelName"] = Tag(_levelData.levelName, "LevelName");
+		data.compound["SizeOnDisk"] = Tag(_levelData.sizeOnDisk, "SizeOnDisk");
+		root.compound["Data"] = data; 
 
 		std::vector<uint8_t> raw;
 		NBTwriter writer(raw, root);
@@ -344,23 +345,23 @@ struct SaveManager {
 	}
 
 	Tag GetNewPlayerNbt() {
-		Tag root("", TAG_COMPOUND);
+		Tag root(TAG_COMPOUND);
 
-		Tag motion("Motion", TAG_LIST, TAG_DOUBLE);
-		Tag sleepTimer("SleepTimer", int16_t{0});
-		Tag health("Health", int16_t{20});
-		Tag air("Air", int16_t{300});
-		Tag onGround("OnGround", int8_t{0});
-		Tag dimension("Dimension", int32_t{0});
-		Tag rotation("Rotation", TAG_LIST, TAG_FLOAT);
-		Tag fallDistance("FallDistance", 0.0f);
-		Tag sleeping("Sleeping", int8_t{0});
-		Tag pos("Pos", TAG_LIST, TAG_DOUBLE);
-		Tag deathTime("DeathTime", int16_t{0});
-		Tag fire("Fire", int16_t{-20});
-		Tag hurtTime("HurtTime", int16_t{0});
-		Tag attackTime("AttackTime", int16_t{0});
-		Tag inventory("Inventory", TAG_LIST, TAG_COMPOUND);
+		Tag motion(TAG_LIST, TAG_DOUBLE, "Motion");
+		Tag sleepTimer(int16_t{0}, "SleepTimer");
+		Tag health(int16_t{20}, "Health");
+		Tag air(int16_t{300}, "Air");
+		Tag onGround(int8_t{0}, "OnGround");
+		Tag dimension(int32_t{0}, "Dimension");
+		Tag rotation(TAG_LIST, TAG_FLOAT, "Rotation");
+		Tag fallDistance(0.0f, "FallDistance");
+		Tag sleeping(int8_t{0}, "Sleeping");
+		Tag pos(TAG_LIST, TAG_DOUBLE, "Pos");
+		Tag deathTime(int16_t{0}, "DeathTime");
+		Tag fire(int16_t{-20}, "Fire");
+		Tag hurtTime(int16_t{0}, "HurtTime");
+		Tag attackTime(int16_t{0}, "AttackTime");
+		Tag inventory(TAG_LIST, TAG_COMPOUND, "Inventory");
 
 		// Initialize our position with a default
 		pos.list.push_back(Tag(-1.0));

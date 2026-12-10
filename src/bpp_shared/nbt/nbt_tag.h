@@ -55,59 +55,43 @@ struct Tag {
 	std::unordered_map<std::string, Tag> compound = {};
 	
 	// Constructors
-	Tag(const std::string& _name, TagType _type) {
-		name = _name;
+	Tag(TagType _type, std::string _name = {}) {
+		name = std::move(_name);
 		type = _type;
 		// No value yet
 	}
-	Tag(const std::string& _name, TagType _type, TagType _listType) {
+	Tag(TagType _type, TagType _listType, std::string _name = {}) {
 		if (_type != TAG_LIST)
 			return; // throw error
-		name = _name;
+		name = std::move(_name);
 		type = _type;
 		listType = _listType;
 	}
-	Tag(const std::string& _name, int8_t _value) {
-		name = _name;
-		type = TAG_BYTE;
-		value = _value;
-	}
-	Tag(const std::string& _name, int16_t _value) {
-		name = _name;
-		type = TAG_SHORT;
-		value = _value;
-	}
-	Tag(const std::string& _name, int32_t _value) {
-		name = _name;
-		type = TAG_INT;
-		value = _value;
-	}
-	Tag(const std::string& _name, int64_t _value) {
-		name = _name;
-		type = TAG_LONG;
-		value = _value;
-	}
-	Tag(const std::string& _name, std::string _value) {
-		name = _name;
-		type = TAG_STRING;
-		value = std::move(_value);
-	}
-	Tag(const std::string& _name, std::vector<int8_t> _value) {
-		name = _name;
-		type = TAG_BYTEARRAY;
-		value = std::move(_value);
-	}
-	Tag(const std::string& _name, std::vector<int32_t> _value) {
-		name = _name;
-		type = TAG_INTARRAY;
-		value = std::move(_value);
-	}
-	// Inferred type for lists, no names
-	template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
-	Tag(T _value) {
-		// TODO: Determine nbt type based on passed values type
-		value = _value;
-	}
+	Tag(int8_t _value, std::string _name = {})
+		: type(TAG_BYTE), name(std::move(_name)), value(_value) {}
+
+	Tag(int16_t _value, std::string _name = {})
+		: type(TAG_SHORT), name(std::move(_name)), value(_value) {}
+
+	Tag(int32_t _value, std::string _name = {})
+		: type(TAG_INT), name(std::move(_name)), value(_value) {}
+
+	Tag(int64_t _value, std::string _name = {})
+		: type(TAG_LONG), name(std::move(_name)), value(_value) {}
+
+	Tag(float _value, std::string _name = {})
+		: type(TAG_FLOAT), name(std::move(_name)), value(_value) {}
+
+	Tag(double _value, std::string _name = {})
+		: type(TAG_DOUBLE), name(std::move(_name)), value(_value) {}
+	Tag(std::string _value, std::string _name = {})
+		: type(TAG_STRING), name(std::move(_name)), value(std::move(_value)) {}
+
+	Tag(std::vector<int8_t> _value, std::string _name = {})
+		: type(TAG_BYTEARRAY), name(std::move(_name)), value(std::move(_value)) {}
+
+	Tag(std::vector<int32_t> _value, std::string _name = {})
+		: type(TAG_INTARRAY), name(std::move(_name)), value(std::move(_value)) {}
 
 	// Typed setter
 	template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>>

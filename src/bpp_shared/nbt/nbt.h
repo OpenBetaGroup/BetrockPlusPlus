@@ -168,7 +168,7 @@ struct NBTParser {
 
 	// Parse a tag, either with type and name bytes (parseTag) or just a payload (parsePayload)
 	Tag ParsePayload(TagType _ptype, const std::string& _pname = "") {
-		Tag tag(_pname, _ptype);
+		Tag tag(_ptype, _pname);
 
 		switch (_ptype) {
 		case TAG_BYTE:
@@ -256,7 +256,7 @@ struct NBTParser {
 
 		TagType type = TagType(data[pos++]);
 		if (type == TAG_END)
-			return Tag{ TAG_END, "", {} }; // no name for TAG_End
+			return Tag(TAG_END); // no name for TAG_End
 
 		std::string name = ReadString();
 		return ParsePayload(type, name);

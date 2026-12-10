@@ -62,16 +62,15 @@ struct TileEntity {
 };
 
 inline void SerializeInventory(Tag& _root, Inventory& _inventory) {
-	auto items = Tag("Items", TAG_LIST, TAG_COMPOUND);
+	auto items = Tag(TAG_LIST, TAG_COMPOUND, "Items");
 	int8_t currentSlot = 0;
 	for (auto& stack : _inventory.slots) {
 		if (stack.id != Items::Id::INVALID) {
-			auto item = Tag("", TAG_COMPOUND);
-			item.compound["Count"] = Tag("Count", stack.count);
-			item.compound["Damage"] = Tag("Damage", int16_t(stack.data));
-			item.compound["id"] = Tag("id", int16_t(stack.id));
-			item.compound["Slot"] = Tag("Slot", int8_t(currentSlot));
-
+			auto item = Tag(TAG_COMPOUND);
+			item.compound["Count"] = Tag(stack.count, "Count");
+			item.compound["Damage"] = Tag(int16_t(stack.data), "Damage");
+			item.compound["id"] = Tag(int16_t(stack.id), "id");
+			item.compound["Slot"] = Tag(int8_t(currentSlot), "Slot");
 			items.list.push_back(item);
 		}
 		currentSlot++;
