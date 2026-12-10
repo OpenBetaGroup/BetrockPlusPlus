@@ -109,11 +109,7 @@ std::optional<Tag> CreeperEntity::SerializeToNbt() {
 	}
 
 	if (powered) {
-		Tag poweredTag;
-		poweredTag.name = "powered";
-		poweredTag.type = TAG_BYTE;
-		poweredTag.byteValue = 1;
-		tag->compound["powered"] = poweredTag;
+		tag->compound["powered"] = Tag(int8_t{1}, "powered");
 	}
 
 	return tag;

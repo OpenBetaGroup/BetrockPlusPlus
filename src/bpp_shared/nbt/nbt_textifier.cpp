@@ -24,17 +24,17 @@ void TextNBTifier::SetNumberFromText(Tag& _tag, std::string _text) {
 			                                               : std::pair<long long, long long>{ INT32_MIN, INT32_MAX };
 			if (v < lo || v > hi)
 				Throw("Numeric literal out of range: " + _text);
-			_tag.Set(v); // numeric template narrows into the right union member
+			_tag.SetValue(v); // numeric template narrows into the right union member
 			break;
 		}
 		case TAG_LONG:
-			_tag.Set(std::stoll(_text));
+			_tag.SetValue(std::stoll(_text));
 			break;
 		case TAG_FLOAT:
-			_tag.Set(std::stof(_text));
+			_tag.SetValue(std::stof(_text));
 			break;
 		case TAG_DOUBLE:
-			_tag.Set(std::stod(_text));
+			_tag.SetValue(std::stod(_text));
 			break;
 		default:
 			Throw("Tried to parse a number into a non-numeric tag!");
@@ -95,7 +95,7 @@ Tag TextNBTifier::LinkTag(std::vector<Token>* _tokens, size_t& _stepper, std::st
 		Tag stringTag;
 		stringTag.type = TAG_STRING;
 		stringTag.name = isCompoundValue ? _tagName : "";
-		stringTag.stringValue = token.tokenText;
+		stringTag.SetValue(token.tokenText);
 		_tagName = "";
 		return stringTag;
 	}

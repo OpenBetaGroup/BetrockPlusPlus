@@ -21,18 +21,9 @@ std::optional<Tag> SheepEntity::SerializeToNbt() {
 	auto tag = AnimalEntity::SerializeToNbt();
 	if (!tag)
 		return std::nullopt;
-	Tag tagColor;
-	tagColor.type = TAG_BYTE;
-	tagColor.name = "Color";
-	tagColor.byteValue = this->color;
 
-	Tag sheared;
-	sheared.type = TAG_BYTE;
-	sheared.name = "Sheared";
-	sheared.byteValue = this->isSheared;
-
-	tag->compound["Color"] = tagColor;
-	tag->compound["Sheared"] = sheared;
+	tag->compound["Color"] = Tag(this->color, "Color");
+	tag->compound["Sheared"] = Tag(this->isSheared, "Sheared");
 
 	return tag;
 }

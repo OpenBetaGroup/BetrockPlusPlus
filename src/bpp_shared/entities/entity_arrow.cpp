@@ -20,37 +20,19 @@
 #include <unordered_map>
 #include <vector>
 
-static Tag SetShort(std::string _name, int16_t _value) {
-	Tag shortTag;
-	shortTag.type = TAG_SHORT;
-	shortTag.name = _name;
-	shortTag.shortValue = _value;
-
-	return shortTag;
-}
-
-static Tag SetByte(std::string _name, int8_t _value) {
-	Tag byteTag;
-	byteTag.type = TAG_BYTE;
-	byteTag.name = _name;
-	byteTag.byteValue = _value;
-
-	return byteTag;
-}
-
 std::optional<Tag> ArrowEntity::SerializeToNbt() {
 	auto tag = Entity::SerializeToNbt();
 	if (!tag)
 		return std::nullopt;
 
-	tag->compound["xTile"] = SetShort("xTile", this->tilePosition.x);
-	tag->compound["yTile"] = SetShort("yTile", this->tilePosition.y);
-	tag->compound["zTile"] = SetShort("zTile", this->tilePosition.z);
-	tag->compound["inTile"] = SetByte("inTile", this->inTile);
-	tag->compound["inData"] = SetByte("inData", this->tileMeta);
-	tag->compound["shake"] = SetByte("shake", this->arrowShake);
-	tag->compound["inGround"] = SetByte("inGround", this->arrowInGround);
-	tag->compound["player"] = SetByte("player", this->arrowBelongsToPlayer ? 1 : 0);
+	tag->compound["xTile"] = Tag(this->tilePosition.x, "xTile");
+	tag->compound["yTile"] = Tag(this->tilePosition.y, "yTile");
+	tag->compound["zTile"] = Tag(this->tilePosition.z, "zTile");
+	tag->compound["inTile"] = Tag(this->inTile, "inTile");
+	tag->compound["inData"] = Tag(this->tileMeta, "inData");
+	tag->compound["shake"] = Tag(this->arrowShake, "shake");
+	tag->compound["inGround"] = Tag(this->arrowInGround, "inGround");
+	tag->compound["player"] = Tag(int8_t(this->arrowBelongsToPlayer ? 1 : 0), "player");
 
 	return tag;
 }
@@ -58,14 +40,14 @@ std::optional<Tag> ArrowEntity::SerializeToNbt() {
 void ArrowEntity::LoadFromNbt(Tag& _nbt) {
 	Entity::LoadFromNbt(_nbt);
 
-	this->tilePosition.x = _nbt.Has("xTile") ? _nbt.Get("xTile").shortValue : -1;
-	this->tilePosition.y = _nbt.Has("yTile") ? _nbt.Get("yTile").shortValue : -1;
-	this->tilePosition.z = _nbt.Has("zTile") ? _nbt.Get("zTile").shortValue : -1;
-	this->inTile = _nbt.Has("inTile") ? BlockType(_nbt.Get("inTile").byteValue) : BLOCK_AIR;
-	this->tileMeta = _nbt.Has("inData") ? _nbt.Get("inData").byteValue : 0;
-	this->arrowShake = _nbt.Has("shake") ? _nbt.Get("shake").byteValue : 0;
-	this->arrowInGround = _nbt.Has("inGround") ? _nbt.Get("inGround").byteValue : 0;
-	this->arrowBelongsToPlayer = _nbt.Has("player") ? _nbt.Get("player").byteValue : false;
+	this->tilePosition.x = _nbt.Has("xTile") ? _nbt.Get("xTile").GetShort() : -1;
+	this->tilePosition.y = _nbt.Has("yTile") ? _nbt.Get("yTile").GetShort() : -1;
+	this->tilePosition.z = _nbt.Has("zTile") ? _nbt.Get("zTile").GetShort() : -1;
+	this->inTile = _nbt.Has("inTile") ? BlockType(_nbt.Get("inTile").GetByte()) : BLOCK_AIR;
+	this->tileMeta = _nbt.Has("inData") ? _nbt.Get("inData").GetByte() : 0;
+	this->arrowShake = _nbt.Has("shake") ? _nbt.Get("shake").GetByte() : 0;
+	this->arrowInGround = _nbt.Has("inGround") ? _nbt.Get("inGround").GetByte() : 0;
+	this->arrowBelongsToPlayer = _nbt.Has("player") ? _nbt.Get("player").GetByte() : false;
 }
 
 void ArrowEntity::OnCollideWithPlayer(PlayerEntity& _entity) {

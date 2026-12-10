@@ -116,12 +116,8 @@ std::optional<Tag> SlimeEntity::SerializeToNbt() {
 	if (!tag)
 		return std::nullopt;
 
-	Tag sizeTag;
-	sizeTag.type = TAG_INT;
-	sizeTag.name = "Size";
 	// NOTE: Notch why do we subtract 1 here and add it back on load??
-	sizeTag.intValue = this->size - 1;
-	tag->compound["Size"] = sizeTag;
+	tag->compound["Size"] = Tag(int32_t(this->size - 1), "Size");
 
 	return tag;
 }

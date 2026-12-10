@@ -573,70 +573,25 @@ std::optional<Tag> Entity::SerializeToNbt() {
 	rootTag.type = TAG_COMPOUND;
 	rootTag.name = "";
 
-	Tag motionTag;
-	motionTag.type = TAG_LIST;
-	motionTag.name = "Motion";
-	motionTag.listType = TAG_DOUBLE;
-	Tag airTag;
-	airTag.type = TAG_SHORT;
-	airTag.name = "Air";
-	airTag.shortValue = this->air;
-	Tag onGroundTag;
-	onGroundTag.type = TAG_BYTE;
-	onGroundTag.name = "OnGround";
-	onGroundTag.byteValue = this->onGround;
-	Tag fallDistanceTag;
-	fallDistanceTag.type = TAG_FLOAT;
-	fallDistanceTag.name = "FallDistance";
-	fallDistanceTag.floatValue = this->fallDistance;
-	Tag posTag;
-	posTag.type = TAG_LIST;
-	posTag.name = "Pos";
-	posTag.listType = TAG_DOUBLE;
-	Tag rotationTag;
-	rotationTag.type = TAG_LIST;
-	rotationTag.name = "Rotation";
-	rotationTag.listType = TAG_FLOAT;
-	Tag fireTag;
-	fireTag.type = TAG_SHORT;
-	fireTag.name = "Fire";
-	fireTag.shortValue = this->fireTicks;
+	Tag motionTag(TAG_LIST, TAG_DOUBLE, "Motion");
+	Tag airTag(this->air, "Air");
+	Tag onGroundTag(this->onGround, "OnGround");
+	Tag fallDistanceTag(this->fallDistance, "FallDistance");
+	Tag posTag(TAG_LIST, TAG_DOUBLE, "Pos");
+	Tag rotationTag(TAG_LIST, TAG_FLOAT, "Rotation");
+	Tag fireTag(this->fireTicks, "Fire");
 
 	// Save position and rotation / velocity
-	Tag posXTag;
-	posXTag.type = TAG_DOUBLE;
-	posXTag.doubleValue = this->position.x;
-	Tag posYTag;
-	posYTag.type = TAG_DOUBLE;
-	posYTag.doubleValue = this->position.y;
-	Tag posZTag;
-	posZTag.type = TAG_DOUBLE;
-	posZTag.doubleValue = this->position.z;
-	posTag.list.push_back(posXTag);
-	posTag.list.push_back(posYTag);
-	posTag.list.push_back(posZTag);
+	posTag.list.push_back(Tag(this->position.x));
+	posTag.list.push_back(Tag(this->position.y));
+	posTag.list.push_back(Tag(this->position.z));
 
-	Tag movXTag;
-	movXTag.type = TAG_DOUBLE;
-	movXTag.doubleValue = this->velocity.x;
-	Tag movYTag;
-	movYTag.type = TAG_DOUBLE;
-	movYTag.doubleValue = this->velocity.y;
-	Tag movZTag;
-	movZTag.type = TAG_DOUBLE;
-	movZTag.doubleValue = this->velocity.z;
-	motionTag.list.push_back(movXTag);
-	motionTag.list.push_back(movYTag);
-	motionTag.list.push_back(movZTag);
+	motionTag.list.push_back(Tag(this->velocity.x));
+	motionTag.list.push_back(Tag(this->velocity.y));
+	motionTag.list.push_back(Tag(this->velocity.z));
 
-	Tag rotYawTag;
-	rotYawTag.type = TAG_FLOAT;
-	rotYawTag.floatValue = this->rotationYaw;
-	Tag rotPitchTag;
-	rotPitchTag.type = TAG_FLOAT;
-	rotPitchTag.floatValue = this->rotationPitch;
-	rotationTag.list.push_back(rotYawTag);
-	rotationTag.list.push_back(rotPitchTag);
+	rotationTag.list.push_back(Tag(this->rotationYaw));
+	rotationTag.list.push_back(Tag(this->rotationPitch));
 
 	// Get our string ID
 	auto stringId = this->entityManager->GetEntityNbtId(type);
@@ -644,11 +599,6 @@ std::optional<Tag> Entity::SerializeToNbt() {
 	// If we don't have a string id fail to save
 	if (!stringId)
 		return std::nullopt;
-
-	Tag idTag;
-	idTag.type = TAG_STRING;
-	idTag.name = "id";
-	idTag.stringValue = *stringId;
 
 	// Link together our compound
 	rootTag.compound["Pos"] = posTag;
@@ -658,7 +608,7 @@ std::optional<Tag> Entity::SerializeToNbt() {
 	rootTag.compound["Fire"] = fireTag;
 	rootTag.compound["Air"] = airTag;
 	rootTag.compound["OnGround"] = onGroundTag;
-	rootTag.compound["id"] = idTag;
+	rootTag.compound["id"] = Tag((*stringId, "id"));
 
 	return rootTag;
 }

@@ -20,6 +20,6 @@ void TileEntityJukebox::Deserialize(const Tag& _tag) {
 
 Tag TileEntityJukebox::Serialize() {
 	auto root = TileEntity::Serialize();
-	root.compound["Record"] = Tag{ .type = TAG_INT, .name = "Record", .intValue = static_cast<int32_t>(recordItemId) };
+	root.compound["Record"] = Tag(static_cast<int32_t>(recordItemId), "Record");
 	return root;
 }

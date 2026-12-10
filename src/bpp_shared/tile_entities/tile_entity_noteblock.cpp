@@ -19,6 +19,6 @@ void TileEntityNoteblock::Deserialize(const Tag& _tag) {
 
 Tag TileEntityNoteblock::Serialize() {
 	auto root = TileEntity::Serialize();
-	root.compound["note"] = Tag{ .type = TAG_BYTE, .name = "note", .byteValue = static_cast<int8_t>(note) };
+	root.compound["note"] = Tag(static_cast<int8_t>(note), "note");
 	return root;
 }

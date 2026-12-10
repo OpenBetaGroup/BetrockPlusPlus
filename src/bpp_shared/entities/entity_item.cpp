@@ -36,39 +36,15 @@ std::optional<Tag> ItemEntity::SerializeToNbt() {
 	if (!tag)
 		return std::nullopt;
 
-	// Our additions
-	Tag healthTag;
-	healthTag.name = "Health";
-	healthTag.type = TAG_SHORT;
-	healthTag.shortValue = this->health;
-	Tag ageTag;
-	ageTag.name = "Age";
-	ageTag.type = TAG_SHORT;
-	ageTag.shortValue = this->ticksExisted;
-
 	// Construct the item nbt
-	Tag itemTag;
-	itemTag.name = "Item";
-	itemTag.type = TAG_COMPOUND;
-	Tag idTag;
-	idTag.name = "id";
-	idTag.type = TAG_SHORT;
-	idTag.shortValue = this->itemStack.id;
-	Tag countTag;
-	countTag.name = "Count";
-	countTag.type = TAG_BYTE;
-	countTag.byteValue = this->itemStack.count;
-	Tag damageTag;
-	damageTag.name = "Damage";
-	damageTag.type = TAG_SHORT;
-	damageTag.shortValue = this->itemStack.data;
-	itemTag.compound["id"] = idTag;
-	itemTag.compound["Count"] = countTag;
-	itemTag.compound["Damage"] = damageTag;
+	Tag itemTag(TAG_COMPOUND, "Item");
+	itemTag.compound["id"] = Tag(this->itemStack.id, "id");
+	itemTag.compound["Count"] = Tag(this->itemStack.count, "Count");
+	itemTag.compound["Damage"] = Tag(this->itemStack.data, "Damage");
 
 	// Add our additions to the base tag
-	tag->compound["Health"] = healthTag;
-	tag->compound["Age"] = ageTag;
+	tag->compound["Health"] = Tag(this->health, "Health");
+	tag->compound["Age"] = Tag(this->ticksExisted, "Age");
 	tag->compound["Item"] = itemTag;
 
 	return tag;

@@ -17,36 +17,18 @@
 #include <unordered_map>
 #include <vector>
 
-static Tag SetShort(std::string _name, int16_t _value) {
-	Tag shortTag;
-	shortTag.type = TAG_SHORT;
-	shortTag.name = _name;
-	shortTag.shortValue = _value;
-
-	return shortTag;
-}
-
-static Tag SetByte(std::string _name, int8_t _value) {
-	Tag byteTag;
-	byteTag.type = TAG_BYTE;
-	byteTag.name = _name;
-	byteTag.byteValue = _value;
-
-	return byteTag;
-}
-
 std::optional<Tag> ThrowableEntity::SerializeToNbt() {
 	auto tag = Entity::SerializeToNbt();
 	if (!tag)
 		return std::nullopt;
 
-	tag->compound["xTile"] = SetShort("xTile", this->tilePosition.x);
-	tag->compound["yTile"] = SetShort("yTile", this->tilePosition.y);
-	tag->compound["zTile"] = SetShort("zTile", this->tilePosition.z);
-	tag->compound["inTile"] = SetByte("inTile", this->inTile);
-	tag->compound["inData"] = SetByte("inData", this->tileMeta);
-	tag->compound["shake"] = SetByte("shake", this->shake);
-	tag->compound["inGround"] = SetByte("inGround", this->throwableInGround);
+	tag->compound["xTile"] = Tag(this->tilePosition.x, "xTile");
+	tag->compound["yTile"] = Tag(this->tilePosition.y, "yTile");
+	tag->compound["zTile"] = Tag(this->tilePosition.z, "zTile");
+	tag->compound["inTile"] = Tag(this->inTile, "inTile");
+	tag->compound["inData"] = Tag(this->tileMeta, "inData");
+	tag->compound["shake"] = Tag(this->shake, "shake");
+	tag->compound["inGround"] = Tag(this->throwableInGround, "inGround");
 
 	return tag;
 }
@@ -54,13 +36,13 @@ std::optional<Tag> ThrowableEntity::SerializeToNbt() {
 void ThrowableEntity::LoadFromNbt(Tag& _nbt) {
 	Entity::LoadFromNbt(_nbt);
 
-	this->tilePosition.x = _nbt.Has("xTile") ? _nbt.Get("xTile").shortValue : -1;
-	this->tilePosition.y = _nbt.Has("yTile") ? _nbt.Get("yTile").shortValue : -1;
-	this->tilePosition.z = _nbt.Has("zTile") ? _nbt.Get("zTile").shortValue : -1;
-	this->inTile = _nbt.Has("inTile") ? BlockType(_nbt.Get("inTile").byteValue) : BLOCK_AIR;
-	this->tileMeta = _nbt.Has("inData") ? _nbt.Get("inData").byteValue : 0;
-	this->shake = _nbt.Has("shake") ? _nbt.Get("shake").byteValue : 0;
-	this->throwableInGround = _nbt.Has("inGround") ? _nbt.Get("inGround").byteValue : 0;
+	this->tilePosition.x = _nbt.Has("xTile") ? _nbt.Get("xTile").GetShort() : -1;
+	this->tilePosition.y = _nbt.Has("yTile") ? _nbt.Get("yTile").GetShort() : -1;
+	this->tilePosition.z = _nbt.Has("zTile") ? _nbt.Get("zTile").GetShort() : -1;
+	this->inTile = _nbt.Has("inTile") ? BlockType(_nbt.Get("inTile").GetByte()) : BLOCK_AIR;
+	this->tileMeta = _nbt.Has("inData") ? _nbt.Get("inData").GetByte() : 0;
+	this->shake = _nbt.Has("shake") ? _nbt.Get("shake").GetByte() : 0;
+	this->throwableInGround = _nbt.Has("inGround") ? _nbt.Get("inGround").GetByte() : 0;
 }
 
 void ThrowableEntity::Tick() {

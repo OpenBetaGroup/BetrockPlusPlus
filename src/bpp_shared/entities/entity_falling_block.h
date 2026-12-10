@@ -39,9 +39,7 @@ struct FallingBlockEntity : public Entity {
 		auto root = Entity::SerializeToNbt();
 		if (!root || this->block == BLOCK_AIR)
 			return std::nullopt;
-		Tag tile;
-		tile.MakeByte("Tile", this->block)
-		root->compound["Tile"] = tile;
+		root->compound["Tile"] = Tag(this->block, "Tile");
 		return root;
 	}
 

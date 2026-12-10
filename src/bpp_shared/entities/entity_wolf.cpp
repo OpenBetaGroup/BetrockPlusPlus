@@ -376,24 +376,9 @@ std::optional<Tag> WolfEntity::SerializeToNbt() {
 	if (!tag)
 		return std::nullopt;
 
-	Tag sittingTag;
-	sittingTag.type = TAG_BYTE;
-	sittingTag.name = "Sitting";
-	sittingTag.byteValue = this->isSitting;
-
-	Tag angryTag;
-	angryTag.type = TAG_BYTE;
-	angryTag.name = "Angry";
-	angryTag.byteValue = this->isAngry;
-
-	Tag ownerUsernameTag;
-	ownerUsernameTag.type = TAG_STRING;
-	ownerUsernameTag.name = "Owner";
-	ownerUsernameTag.stringValue = this->ownerUsername;
-
-	tag->compound["Sitting"] = sittingTag;
-	tag->compound["Angry"] = angryTag;
-	tag->compound["Owner"] = ownerUsernameTag;
+	tag->compound["Sitting"] = Tag(this->isSitting, "Sitting");
+	tag->compound["Angry"] = Tag(this->isAngry, "Angry");
+	tag->compound["Owner"] = Tag(this->ownerUsername, "Owner");
 
 	return tag;
 }

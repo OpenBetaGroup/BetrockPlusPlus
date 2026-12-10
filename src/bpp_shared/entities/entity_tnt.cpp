@@ -10,15 +10,6 @@
 #include <string>
 #include <unordered_map>
 
-static Tag SetByte(std::string _name, int8_t _value) {
-	Tag byteTag;
-	byteTag.type = TAG_BYTE;
-	byteTag.name = _name;
-	byteTag.byteValue = _value;
-
-	return byteTag;
-}
-
 void TntEntity::Tick() {
 	if (!world)
 		return;
@@ -43,7 +34,7 @@ std::optional<Tag> TntEntity::SerializeToNbt() {
 	if (!tag)
 		return std::nullopt;
 
-	tag->compound["Fuse"] = SetByte("Fuse", this->fuse);
+	tag->compound["Fuse"] = Tag(this->fuse, "Fuse");
 
 	return tag;
 }
@@ -51,5 +42,5 @@ std::optional<Tag> TntEntity::SerializeToNbt() {
 void TntEntity::LoadFromNbt(Tag& _nbt) {
 	Entity::LoadFromNbt(_nbt);
 
-	this->fuse = _nbt.Get("Fuse").byteValue;
+	this->fuse = _nbt.Get("Fuse").GetByte();
 }

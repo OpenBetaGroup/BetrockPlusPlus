@@ -172,22 +172,22 @@ struct NBTParser {
 
 		switch (_ptype) {
 		case TAG_BYTE:
-			tag.SetValue<int8_t>(ReadI8());
+			tag.SetValue(ReadI8());
 			break;
 		case TAG_SHORT:
-			tag.SetValue<int16_t>(ReadI16());
+			tag.SetValue(ReadI16());
 			break;
 		case TAG_INT:
-			tag.SetValue<int32_t>(ReadI32());
+			tag.SetValue(ReadI32());
 			break;
 		case TAG_LONG:
-			tag.SetValue<int64_t>(ReadI64());
+			tag.SetValue(ReadI64());
 			break;
 		case TAG_FLOAT:
-			tag.SetValue<float>(ReadF32());
+			tag.SetValue(ReadF32());
 			break;
 		case TAG_DOUBLE:
-			tag.SetValue<double>(ReadF64());
+			tag.SetValue(ReadF64());
 			break;
 		case TAG_STRING:
 			tag.SetValue(ReadString());

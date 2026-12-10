@@ -87,12 +87,7 @@ std::optional<Tag> PigEntity::SerializeToNbt() {
 	if (!tag)
 		return std::nullopt;
 
-	Tag saddled;
-	saddled.type = TAG_BYTE;
-	saddled.name = "Saddle";
-	saddled.byteValue = this->isSaddled;
-
-	tag->compound["Saddle"] = saddled;
+	tag->compound["Saddle"] = Tag(this->isSaddled, "Saddle");
 
 	return tag;
 }

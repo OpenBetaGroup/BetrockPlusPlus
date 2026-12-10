@@ -294,22 +294,10 @@ std::vector<uint8_t> Region::SerializeNbtData(const std::shared_ptr<Chunk>& _chu
 	level.name = "Level";
 
 	// Scalar values
-	Tag xPos;
-	xPos.type = TAG_INT;
-	xPos.name = "xPos";
-	xPos.Set<int32_t>(_chunk->cpos.x);
-	Tag zPos;
-	zPos.type = TAG_INT;
-	zPos.name = "zPos";
-	zPos.Set<int32_t>(_chunk->cpos.z);
-	Tag populated;
-	populated.type = TAG_BYTE;
-	populated.name = "TerrainPopulated";
-	populated.Set<int8_t>(_chunk->isTerrainPopulated);
-	Tag lastUpdate;
-	lastUpdate.type = TAG_LONG;
-	lastUpdate.name = "LastUpdate";
-	lastUpdate.Set<int64_t>(_timestamp);
+	Tag xPos(_chunk->cpos.x, "xPos");
+	Tag zPos(_chunk->cpos.z, "zPos");
+	Tag populated(_chunk->isTerrainPopulated, "TerrainPopulated");
+	Tag lastUpdate(_timestamp, "LastUpdate");
 
 	// Byte array, blocks
 	Tag blocksTag;
@@ -408,12 +396,7 @@ std::vector<uint8_t> Region::SerializeNbtData(const std::shared_ptr<Chunk>& _chu
 
 	// Only include this tag if we need to reseed lighting
 	if (_chunk->refreshLighting) {
-		Tag refreshLighting;
-		refreshLighting.type = TAG_BYTE;
-		refreshLighting.name = "RefreshLighting";
-		refreshLighting.byteValue = _chunk->refreshLighting ? 1 : 0;
-
-		level.compound["RefreshLighting"] = refreshLighting;
+		level.compound["RefreshLighting"] = Tag(int8_t(_chunk->refreshLighting ? 1 : 0), "RefreshLighting");
 	}
 
 	root.compound["Level"] = std::move(level);
@@ -458,7 +441,7 @@ std::shared_ptr<Chunk> Region::DecodeDecompressedNbtData(std::vector<uint8_t>& _
 	chunk->cpos = Int32_2{ cx, cz };
 	chunk->state = tp ? ChunkState::Populated : ChunkState::Generated;
 	chunk->isTerrainPopulated = tp;
-	chunk->refreshLighting = lvl.Has("RefreshLighting") ? lvl.Get("RefreshLighting").byteValue : false;
+	chunk->refreshLighting = lvl.Has("RefreshLighting") ? lvl.Get("RefreshLighting").GetByte() : false;
 	std::copy(heightMap.begin(), heightMap.end(), chunk->heightMap);
 
 	// Load all of our block data
