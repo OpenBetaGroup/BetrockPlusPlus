@@ -81,13 +81,14 @@ struct ChunkCache {
 struct Lighter {
 public:
 	static constexpr size_t MAX_LIGHT_QUEUE = 1000000;
+	static constexpr size_t MIN_LIGHT_QUEUE = 4096;
 
 	Lighter() {
 		// Avoid repeated vector growth/reallocation during propagation bursts
 		// (explosions, mass sky-column removal, etc). Small enough to not
 		// matter at steady-state, big enough to absorb most normal bursts
 		// before the vector has to double.
-		lightQueue.reserve(4096);
+		lightQueue.reserve(MIN_LIGHT_QUEUE);
 		unlightQueue.reserve(256);
 	}
 
