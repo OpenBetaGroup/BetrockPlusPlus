@@ -144,7 +144,7 @@ Tag TextNBTifier::LinkList(std::vector<Token>* _tokens, size_t& _stepper, std::s
 
 	Tag list(listType, _name);
 	if (listType == TAG_LIST)
-		list.listType = nextToken.type;
+		list.GetList().type = nextToken.type;
 	_name = "";
 
 	Advance();
@@ -157,9 +157,10 @@ Tag TextNBTifier::LinkList(std::vector<Token>* _tokens, size_t& _stepper, std::s
 			continue;
 
 		if (listType == TAG_LIST) {
-			if (list.listType != tag.type)
+			auto& listTag = tag.GetList();
+			if (listTag.type != tag.type)
 				Throw("Lists cannot except mismatched types!");
-			list.list.push_back(tag);
+			listTag.entries.push_back(tag);
 			continue;
 		}
 
@@ -175,9 +176,7 @@ Tag TextNBTifier::LinkList(std::vector<Token>* _tokens, size_t& _stepper, std::s
 
 // Links together tags into a compound
 Tag TextNBTifier::LinkCompound(std::vector<Token>* _tokens, size_t& _stepper, std::string _name) {
-	Tag compound;
-	compound.type = TAG_COMPOUND;
-	compound.name = _name;
+	Tag compound(TAG_COMPOUND, _name);
 	_name = "";
 
 	Advance();
@@ -187,7 +186,7 @@ Tag TextNBTifier::LinkCompound(std::vector<Token>* _tokens, size_t& _stepper, st
 		Advance();
 		if (tag.type == TAG_END)
 			continue;
-		compound.compound[tag.name] = tag;
+		compound.GetCompound()[tag.name] = tag;
 	}
 
 	if (_stepper > _tokens->size() - 1)

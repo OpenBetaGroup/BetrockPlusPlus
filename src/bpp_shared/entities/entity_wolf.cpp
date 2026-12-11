@@ -358,11 +358,12 @@ bool WolfEntity::DecodeMetadata(const std::vector<PacketData::EntityMetadata::Da
 }
 
 void WolfEntity::LoadFromNbt(Tag& _nbt) {
-	ownerUsername = _nbt.Has("Owner") ? _nbt.compound["Owner"].GetString() : "";
+	auto& compoundEntries = _nbt.GetCompound();
+	ownerUsername = _nbt.Has("Owner") ? compoundEntries["Owner"].GetString() : "";
 	if (IsTamed())
 		SetMaxHealth(20);
-	isSitting = _nbt.Has("Sitting") ? _nbt.compound["Sitting"].GetByte() : false;
-	isAngry = _nbt.Has("Angry") ? _nbt.compound["Angry"].GetByte() : false;
+	isSitting = _nbt.Has("Sitting") ? compoundEntries["Sitting"].GetByte() : false;
+	isAngry = _nbt.Has("Angry") ? compoundEntries["Angry"].GetByte() : false;
 	AnimalEntity::LoadFromNbt(_nbt);
 
 	// So everything gets properly updated
@@ -376,9 +377,10 @@ std::optional<Tag> WolfEntity::SerializeToNbt() {
 	if (!tag)
 		return std::nullopt;
 
-	tag->compound["Sitting"] = Tag(this->isSitting, "Sitting");
-	tag->compound["Angry"] = Tag(this->isAngry, "Angry");
-	tag->compound["Owner"] = Tag(this->ownerUsername, "Owner");
+	auto& compoundEntries = tag->GetCompound();
+	compoundEntries["Sitting"] = Tag(this->isSitting, "Sitting");
+	compoundEntries["Angry"] = Tag(this->isAngry, "Angry");
+	compoundEntries["Owner"] = Tag(this->ownerUsername, "Owner");
 
 	return tag;
 }

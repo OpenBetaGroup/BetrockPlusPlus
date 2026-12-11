@@ -25,14 +25,15 @@ std::optional<Tag> ArrowEntity::SerializeToNbt() {
 	if (!tag)
 		return std::nullopt;
 
-	tag->compound["xTile"] = Tag(int16_t(this->tilePosition.x), "xTile");
-	tag->compound["yTile"] = Tag(int16_t(this->tilePosition.y), "yTile");
-	tag->compound["zTile"] = Tag(int16_t(this->tilePosition.z), "zTile");
-	tag->compound["inTile"] = Tag(int8_t(this->inTile), "inTile");
-	tag->compound["inData"] = Tag(int8_t(this->tileMeta), "inData");
-	tag->compound["shake"] = Tag(int8_t(this->arrowShake), "shake");
-	tag->compound["inGround"] = Tag(this->arrowInGround, "inGround");
-	tag->compound["player"] = Tag(int8_t(this->arrowBelongsToPlayer ? 1 : 0), "player");
+	auto& compoundEntries = tag->GetCompound();
+	compoundEntries["xTile"] = Tag(int16_t(this->tilePosition.x), "xTile");
+	compoundEntries["yTile"] = Tag(int16_t(this->tilePosition.y), "yTile");
+	compoundEntries["zTile"] = Tag(int16_t(this->tilePosition.z), "zTile");
+	compoundEntries["inTile"] = Tag(int8_t(this->inTile), "inTile");
+	compoundEntries["inData"] = Tag(int8_t(this->tileMeta), "inData");
+	compoundEntries["shake"] = Tag(int8_t(this->arrowShake), "shake");
+	compoundEntries["inGround"] = Tag(this->arrowInGround, "inGround");
+	compoundEntries["player"] = Tag(int8_t(this->arrowBelongsToPlayer ? 1 : 0), "player");
 
 	return tag;
 }

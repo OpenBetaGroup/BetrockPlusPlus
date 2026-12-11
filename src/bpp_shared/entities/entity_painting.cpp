@@ -113,10 +113,11 @@ bool PaintingEntity::OnValidSurface() {
 
 void PaintingEntity::LoadFromNbt(Tag& _nbt) {
 	Entity::LoadFromNbt(_nbt);
+	auto& compoundEntries = _nbt.GetCompound();
 	this->direction = _nbt.Has("Dir") ? FromPaintingDirectionToDirection(
-	                                        static_cast<PacketData::PaintingDirection>(_nbt.compound["Dir"].GetByte()))
+	                                        static_cast<PacketData::PaintingDirection>(compoundEntries["Dir"].GetByte()))
 	                                  : Cardinal::Value::North;
-	art = _nbt.Has("Motive") ? GetArtProfile(_nbt.compound["Motive"].GetString()) : GetArtProfile("Kebab");
+	art = _nbt.Has("Motive") ? GetArtProfile(compoundEntries["Motive"].GetString()) : GetArtProfile("Kebab");
 	if (_nbt.Has("TileX") && _nbt.Has("TileY") && _nbt.Has("TileZ")) {
 		this->blockCoordinates.x = _nbt.Get("TileX").GetInt();
 		this->blockCoordinates.y = _nbt.Get("TileY").GetInt();
@@ -133,11 +134,12 @@ std::optional<Tag> PaintingEntity::SerializeToNbt() {
 	if (!tag)
 		return std::nullopt;
 
-	tag->compound["Dir"] = Tag(static_cast<int8_t>(FromDirectionToPaintingDirection(direction)), "Dir");
-	tag->compound["TileX"] = Tag(blockCoordinates.x, "TileX");
-	tag->compound["TileY"] = Tag(blockCoordinates.y, "TileY");
-	tag->compound["TileZ"] = Tag(blockCoordinates.z, "TileZ");
-	tag->compound["Motive"] = Tag(art.title, "Motive");
+	auto& compoundEntries = tag->GetCompound();
+	compoundEntries["Dir"] = Tag(static_cast<int8_t>(FromDirectionToPaintingDirection(direction)), "Dir");
+	compoundEntries["TileX"] = Tag(blockCoordinates.x, "TileX");
+	compoundEntries["TileY"] = Tag(blockCoordinates.y, "TileY");
+	compoundEntries["TileZ"] = Tag(blockCoordinates.z, "TileZ");
+	compoundEntries["Motive"] = Tag(art.title, "Motive");
 
 	return tag;
 }

@@ -195,12 +195,13 @@ struct SaveManager {
 		// Parse NBT
 		NBTParser parser(raw->data(), raw->size());
 		Tag data = parser.root.Get("Data");
+		auto& dataItems = data.GetCompound();
 
 		auto CheckAndAssignDefault = [&](std::string tagName, auto defaultValue) {
-			if (!data.compound.count(tagName)) {
+			if (!dataItems.count(tagName)) {
 				Logger::Warning << "Tag " << tagName << " not found in level.dat!\n";
 				Tag tag(defaultValue, tagName);
-				data.compound[tagName] = std::move(tag);
+				dataItems[tagName] = std::move(tag);
 			}
 		};
 
@@ -259,20 +260,21 @@ struct SaveManager {
 
 		Tag root(TAG_COMPOUND);
 		Tag data(TAG_COMPOUND, "Data");
-		data.compound["RandomSeed"]	= Tag(_levelData.randomSeed, "RandomSeed");
-		data.compound["SpawnX"]	= Tag(_levelData.spawnPoint.x, "SpawnX");
-		data.compound["SpawnY"] = Tag(_levelData.spawnPoint.y, "SpawnY");
-		data.compound["SpawnZ"] = Tag(_levelData.spawnPoint.z, "SpawnZ");
-		data.compound["rainTime"] = Tag(_levelData.rainTime, "rainTime");
-		data.compound["thunderTime"] = Tag(_levelData.thunderTime, "thunderTime");
-		data.compound["raining"] = Tag(_levelData.raining, "raining");
-		data.compound["Time"] = Tag(_levelData.time, "Time");
-		data.compound["thundering"] = Tag(_levelData.thundering, "thundering");
-		data.compound["version"] = Tag(_levelData.version, "version");
-		data.compound["LastPlayed"] = Tag(_levelData.lastPlayed, "LastPlayed");
-		data.compound["LevelName"] = Tag(_levelData.levelName, "LevelName");
-		data.compound["SizeOnDisk"] = Tag(_levelData.sizeOnDisk, "SizeOnDisk");
-		root.compound["Data"] = data; 
+		auto& dataItems = data.GetCompound();
+		dataItems["RandomSeed"]	= Tag(_levelData.randomSeed, "RandomSeed");
+		dataItems["SpawnX"]	= Tag(_levelData.spawnPoint.x, "SpawnX");
+		dataItems["SpawnY"] = Tag(_levelData.spawnPoint.y, "SpawnY");
+		dataItems["SpawnZ"] = Tag(_levelData.spawnPoint.z, "SpawnZ");
+		dataItems["rainTime"] = Tag(_levelData.rainTime, "rainTime");
+		dataItems["thunderTime"] = Tag(_levelData.thunderTime, "thunderTime");
+		dataItems["raining"] = Tag(_levelData.raining, "raining");
+		dataItems["Time"] = Tag(_levelData.time, "Time");
+		dataItems["thundering"] = Tag(_levelData.thundering, "thundering");
+		dataItems["version"] = Tag(_levelData.version, "version");
+		dataItems["LastPlayed"] = Tag(_levelData.lastPlayed, "LastPlayed");
+		dataItems["LevelName"] = Tag(_levelData.levelName, "LevelName");
+		dataItems["SizeOnDisk"] = Tag(_levelData.sizeOnDisk, "SizeOnDisk");
+		root.GetCompound()["Data"] = data; 
 
 		std::vector<uint8_t> raw;
 		NBTwriter writer(raw, root);
@@ -346,51 +348,45 @@ struct SaveManager {
 
 	Tag GetNewPlayerNbt() {
 		Tag root(TAG_COMPOUND);
-
-		Tag motion(TAG_LIST, TAG_DOUBLE, "Motion");
-		Tag sleepTimer(int16_t{0}, "SleepTimer");
-		Tag health(int16_t{20}, "Health");
-		Tag air(int16_t{300}, "Air");
-		Tag onGround(int8_t{0}, "OnGround");
-		Tag dimension(int32_t{0}, "Dimension");
-		Tag rotation(TAG_LIST, TAG_FLOAT, "Rotation");
-		Tag fallDistance(0.0f, "FallDistance");
-		Tag sleeping(int8_t{0}, "Sleeping");
-		Tag pos(TAG_LIST, TAG_DOUBLE, "Pos");
-		Tag deathTime(int16_t{0}, "DeathTime");
-		Tag fire(int16_t{-20}, "Fire");
-		Tag hurtTime(int16_t{0}, "HurtTime");
-		Tag attackTime(int16_t{0}, "AttackTime");
-		Tag inventory(TAG_LIST, TAG_COMPOUND, "Inventory");
-
-		// Initialize our position with a default
-		pos.list.push_back(Tag(-1.0));
-		pos.list.push_back(Tag(-1000000.0));
-		pos.list.push_back(Tag(-1.0));
-
-		rotation.list.push_back(Tag(0.0f));
-		rotation.list.push_back(Tag(0.0f));
-
+		auto& rootItems = root.GetCompound();
 		// Initialize our velocity with a default
-		motion.list.push_back(Tag(0.0));
-		motion.list.push_back(Tag(0.0));
-		motion.list.push_back(Tag(0.0));
-
-		root.compound["Motion"] = motion;
-		root.compound["SleepTimer"] = sleepTimer;
-		root.compound["Health"] = health;
-		root.compound["Air"] = air;
-		root.compound["OnGround"] = onGround;
-		root.compound["Dimension"] = dimension;
-		root.compound["Rotation"] = rotation;
-		root.compound["FallDistance"] = fallDistance;
-		root.compound["Sleeping"] = sleeping;
-		root.compound["Pos"] = pos;
-		root.compound["DeathTime"] = deathTime;
-		root.compound["Fire"] = fire;
-		root.compound["HurtTime"] = hurtTime;
-		root.compound["AttackTime"] = attackTime;
-		root.compound["Inventory"] = inventory;
+		{
+			Tag motion(TAG_LIST, TAG_DOUBLE, "Motion");
+			auto& motionItems = motion.GetList().entries;
+			motionItems.push_back(Tag(-1.0));
+			motionItems.push_back(Tag(-1000000.0));
+			motionItems.push_back(Tag(-1.0));
+			rootItems["Motion"] = motion;
+		}
+		// Initialize our rotation with a default
+		{
+			Tag rotation(TAG_LIST, TAG_FLOAT, "Rotation");
+			auto& rotationItems = rotation.GetList().entries;
+			rotationItems.push_back(Tag(0.0f));
+			rotationItems.push_back(Tag(0.0f));
+			rootItems["Rotation"] = rotation;
+		}
+		// Initialize our position with a default
+		{
+			Tag pos(TAG_LIST, TAG_DOUBLE, "Pos");
+			auto& posItems = pos.GetList().entries;
+			posItems.push_back(Tag(0.0));
+			posItems.push_back(Tag(0.0));
+			posItems.push_back(Tag(0.0));
+			rootItems["Pos"] = pos;
+		}
+		rootItems["SleepTimer"] = Tag(int16_t{0}, "SleepTimer");
+		rootItems["Health"] = Tag(int16_t{20}, "Health");
+		rootItems["Air"] = Tag(int16_t{300}, "Air");
+		rootItems["OnGround"] = Tag(int8_t{0}, "OnGround");
+		rootItems["Dimension"] = Tag(int32_t{0}, "Dimension");
+		rootItems["FallDistance"] = Tag(0.0f, "FallDistance");
+		rootItems["Sleeping"] = Tag(int8_t{0}, "Sleeping");
+		rootItems["DeathTime"] = Tag(int16_t{0}, "DeathTime");
+		rootItems["Fire"] = Tag(int16_t{-20}, "Fire");
+		rootItems["HurtTime"] = Tag(int16_t{0}, "HurtTime");
+		rootItems["AttackTime"] = Tag(int16_t{0}, "AttackTime");
+		rootItems["Inventory"] = Tag(TAG_LIST, TAG_COMPOUND, "Inventory");
 		return root;
 	}
 

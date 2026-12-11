@@ -39,13 +39,13 @@ struct FallingBlockEntity : public Entity {
 		auto root = Entity::SerializeToNbt();
 		if (!root || this->block == BLOCK_AIR)
 			return std::nullopt;
-		root->compound["Tile"] = Tag(int8_t(this->block), "Tile");
+		root->GetCompound()["Tile"] = Tag(int8_t(this->block), "Tile");
 		return root;
 	}
 
 	void LoadFromNbt(Tag& _nbt) override {
 		Entity::LoadFromNbt(_nbt);
-		this->block = BlockType(_nbt.compound["Tile"].GetByte() & 255);
+		this->block = BlockType(_nbt.GetCompound()["Tile"].GetByte() & 255);
 	}
 
 	bool CanBeCollidedWith() override {

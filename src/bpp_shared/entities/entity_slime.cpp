@@ -117,7 +117,7 @@ std::optional<Tag> SlimeEntity::SerializeToNbt() {
 		return std::nullopt;
 
 	// NOTE: Notch why do we subtract 1 here and add it back on load??
-	tag->compound["Size"] = Tag(int32_t(this->size - 1), "Size");
+	tag->GetCompound()["Size"] = Tag(int32_t(this->size - 1), "Size");
 
 	return tag;
 }
@@ -125,7 +125,7 @@ std::optional<Tag> SlimeEntity::SerializeToNbt() {
 void SlimeEntity::LoadFromNbt(Tag& _nbt) {
 	HostileEntity::LoadFromNbt(_nbt);
 
-	int loadedSize = _nbt.Has("Size") ? _nbt.compound["Size"].GetInt() + 1 : 1;
+	int loadedSize = _nbt.Has("Size") ? _nbt.GetCompound()["Size"].GetInt() + 1 : 1;
 
 	this->wasMetadataUpdated = true;
 	this->size = loadedSize;

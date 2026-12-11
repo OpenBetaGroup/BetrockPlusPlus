@@ -86,15 +86,17 @@ struct NBTwriter {
 		}
 
 		case TAG_LIST: {
-			size += WriteI8(_out, int8_t(_tag.listType), _dryRun);
-			size += WriteI32(_out, int32_t(_tag.list.size()), _dryRun);
-			for (const Tag& element : _tag.list)
+			const auto& listTag = _tag.GetList();
+			size += WriteI8(_out, int8_t(listTag.type), _dryRun);
+			size += WriteI32(_out, int32_t(listTag.entries.size()), _dryRun);
+			for (const Tag& element : listTag.entries)
 				size += WriteTag(_out, element, true, _dryRun);
 			break;
 		}
 
 		case TAG_COMPOUND: {
-			for (const auto& [key, child] : _tag.compound)
+			const auto& compoundItems = _tag.GetCompound();
+			for (const auto& [key, child] : compoundItems)
 				size += WriteTag(_out, child, false, _dryRun);
 			// TAG_END terminates the compound
 			size += WriteI8(_out, int8_t(TAG_END), _dryRun);
@@ -225,11 +227,12 @@ struct NBTParser {
 			if (innerType == TAG_END && count > 0)
 				throw std::runtime_error("Invalid TAG_List");
 
-			tag.list.reserve(size_t(count));
+			auto& listTag = tag.GetList();
+			listTag.entries.reserve(size_t(count));
 			for (int i = 0; i < count; i++)
-				tag.list.emplace_back(ParsePayload(TagType(innerType)));
+				listTag.entries.emplace_back(ParsePayload(TagType(listTag.type)));
 
-			tag.listType = TagType(innerType);
+			listTag.type = TagType(listTag.type);
 			break;
 		}
 
@@ -238,7 +241,7 @@ struct NBTParser {
 				Tag child = ParseTag();
 				if (child.type == TAG_END)
 					break;
-				tag.compound.try_emplace(child.name, std::move(child));
+				tag.GetCompound().try_emplace(child.name, std::move(child));
 			}
 			break;
 		}

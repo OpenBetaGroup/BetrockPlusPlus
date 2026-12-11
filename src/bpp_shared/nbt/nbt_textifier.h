@@ -58,9 +58,10 @@ private:
 			_string.append("{");
 			if (!inList)
 				_string.append("\n");
-			auto length = _tag.compound.size();
+			const auto& compoundEntries = _tag.GetCompound();
+			auto length = compoundEntries.size();
 			size_t index = 0;
-			for (auto& tag : _tag.compound) {
+			for (auto& tag : compoundEntries) {
 				ParseTag(tag.second, _string, tag.first, index < length - 1 ? false : true, true, true);
 				index++;
 			}
@@ -75,9 +76,10 @@ private:
 		}
 		case TagType::TAG_LIST: {
 			_string.append("[");
-			auto length = _tag.list.size();
+			auto& listTagEntries = _tag.GetList().entries;
+			auto length = listTagEntries.size();
 			size_t index = 0;
-			for (auto& tag : _tag.list) {
+			for (auto& tag : listTagEntries) {
 				ParseTag(tag, _string, tag.name, true, inCompound, false);
 				if (index < length - 1)
 					_string.append(", ");

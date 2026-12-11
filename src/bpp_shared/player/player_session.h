@@ -128,7 +128,7 @@ struct PlayerSession {
 		}
 
 		if (_nbt.Has("Inventory")) {
-			auto& it3 = _nbt.Get("Inventory").GetList();
+			auto& it3 = _nbt.Get("Inventory").GetList().entries;
 			for (auto& item : it3) {
 				NbtSlotId nbtSlot = item.Get("Slot").GetByte();
 				NetworkSlotId networkSlot = inventory.GetNetworkSlotId(nbtSlot);
@@ -153,29 +153,32 @@ struct PlayerSession {
 			return {};
 
 		Tag inventoryTag(TAG_LIST, TAG_COMPOUND, "Inventory");
+		auto& listItems = inventoryTag.GetList().entries;
 		// Save our current inventory
 		NetworkSlotId slotId = 0;
 		for (auto& item : inventory.slots) {
 			if (item.id != Items::Id::INVALID) {
 				Tag itemTag(TAG_COMPOUND);
-				itemTag.compound["Slot"] = Tag(int8_t(inventory.GetNbtSlotId(slotId)), "Slot");
-				itemTag.compound["id"] = Tag(int16_t(item.id), "id");
-				itemTag.compound["Count"] = Tag(int8_t(item.count), "Count");
-				itemTag.compound["Damage"] = Tag(item.data, "Damage");
-				inventoryTag.list.push_back(itemTag);
+				auto& compItems = itemTag.GetCompound();
+				compItems["Slot"] = Tag(int8_t(inventory.GetNbtSlotId(slotId)), "Slot");
+				compItems["id"] = Tag(int16_t(item.id), "id");
+				compItems["Count"] = Tag(int8_t(item.count), "Count");
+				compItems["Damage"] = Tag(item.data, "Damage");
+				listItems.push_back(itemTag);
 			}
 			slotId++;
 		}
 
 		auto& rootTag = entityNBT.value();
-		rootTag.compound["SleepTimer"] = Tag(static_cast<int16_t>(entity->isSleeping ? entity->ticksInBed : 0), "SleepTimer");
-		rootTag.compound["Dimension"] = Tag(int32_t(dimension), "Dimension");
-		rootTag.compound["Sleeping"] = Tag(entity->isSleeping, "Sleeping");
-		rootTag.compound["Inventory"] = inventoryTag;
+		auto& compItems = rootTag.GetCompound();
+		compItems["SleepTimer"] = Tag(static_cast<int16_t>(entity->isSleeping ? entity->ticksInBed : 0), "SleepTimer");
+		compItems["Dimension"] = Tag(int32_t(dimension), "Dimension");
+		compItems["Sleeping"] = Tag(entity->isSleeping, "Sleeping");
+		compItems["Inventory"] = inventoryTag;
 		if (entity->hasBedSpawn) {
-			rootTag.compound["SpawnX"] = Tag(entity->spawnPosition.x, "SpawnX");
-			rootTag.compound["SpawnY"] = Tag(entity->spawnPosition.y, "SpawnY");
-			rootTag.compound["SpawnZ"] = Tag(entity->spawnPosition.z, "SpawnZ");
+			compItems["SpawnX"] = Tag(entity->spawnPosition.x, "SpawnX");
+			compItems["SpawnY"] = Tag(entity->spawnPosition.y, "SpawnY");
+			compItems["SpawnZ"] = Tag(entity->spawnPosition.z, "SpawnZ");
 		}
 		return rootTag;
 	}

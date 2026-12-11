@@ -24,10 +24,11 @@ void TileEntitySign::Deserialize(const Tag& _tag) {
 Tag TileEntitySign::Serialize() {
 	auto root = TileEntity::Serialize();
 
-	root.compound["Text1"] = Tag(text1, "Text1");
-	root.compound["Text2"] = Tag(text2, "Text2");
-	root.compound["Text3"] = Tag(text3, "Text3");
-	root.compound["Text4"] = Tag(text4, "Text4");
+	auto& compoundEntries = root.GetCompound();
+	compoundEntries["Text1"] = Tag(text1, "Text1");
+	compoundEntries["Text2"] = Tag(text2, "Text2");
+	compoundEntries["Text3"] = Tag(text3, "Text3");
+	compoundEntries["Text4"] = Tag(text4, "Text4");
 
 	return root;
 }

@@ -43,10 +43,11 @@ void MobileEntity::OnDeath(Entity* /*_killer*/, DamageType /*_type*/) {
 void MobileEntity::LoadFromNbt(Tag& _nbt) {
 	Entity::LoadFromNbt(_nbt);
 
-	this->health = _nbt.Has("Health") ? _nbt.compound["Health"].GetShort() : maxHealth;
-	this->hurtResistantTime = _nbt.Has("HurtTime") ? _nbt.compound["HurtTime"].GetShort() : 0;
-	this->deathTime = _nbt.Has("DeathTime") ? _nbt.compound["DeathTime"].GetShort() : 0;
-	this->attackTime = _nbt.Has("AttackTime") ? _nbt.compound["AttackTime"].GetShort() : 0;
+	auto& compoundEntries = _nbt.GetCompound();
+	this->health = _nbt.Has("Health") ? compoundEntries["Health"].GetShort() : maxHealth;
+	this->hurtResistantTime = _nbt.Has("HurtTime") ? compoundEntries["HurtTime"].GetShort() : 0;
+	this->deathTime = _nbt.Has("DeathTime") ? compoundEntries["DeathTime"].GetShort() : 0;
+	this->attackTime = _nbt.Has("AttackTime") ? compoundEntries["AttackTime"].GetShort() : 0;
 }
 
 void MobileEntity::ApplyFall(float _fallDistance) {
@@ -62,10 +63,11 @@ std::optional<Tag> MobileEntity::SerializeToNbt() {
 		return std::nullopt;
 
 	// Add our additions to the base tag
-	tag->compound["Health"] = Tag(int16_t(this->health), "Health");
-	tag->compound["HurtTime"] = Tag(int16_t(this->hurtResistantTime), "HurtTime");
-	tag->compound["DeathTime"] = Tag(int16_t(this->deathTime), "DeathTime");
-	tag->compound["AttackTime"] = Tag(int16_t(this->attackTime), "AttackTime");
+	auto& compoundEntries = tag->GetCompound();
+	compoundEntries["Health"] = Tag(int16_t(this->health), "Health");
+	compoundEntries["HurtTime"] = Tag(int16_t(this->hurtResistantTime), "HurtTime");
+	compoundEntries["DeathTime"] = Tag(int16_t(this->deathTime), "DeathTime");
+	compoundEntries["AttackTime"] = Tag(int16_t(this->attackTime), "AttackTime");
 
 	return tag;
 }

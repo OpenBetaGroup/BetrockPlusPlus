@@ -79,7 +79,7 @@ bool PigEntity::DecodeMetadata(const std::vector<PacketData::EntityMetadata::Dat
 
 void PigEntity::LoadFromNbt(Tag& _nbt) {
 	AnimalEntity::LoadFromNbt(_nbt);
-	isSaddled = _nbt.Has("Saddle") ? _nbt.compound["Saddle"].GetByte() : false;
+	isSaddled = _nbt.Has("Saddle") ? _nbt.GetCompound()["Saddle"].GetByte() : false;
 }
 
 std::optional<Tag> PigEntity::SerializeToNbt() {
@@ -87,7 +87,7 @@ std::optional<Tag> PigEntity::SerializeToNbt() {
 	if (!tag)
 		return std::nullopt;
 
-	tag->compound["Saddle"] = Tag(this->isSaddled, "Saddle");
+	tag->GetCompound()["Saddle"] = Tag(this->isSaddled, "Saddle");
 
 	return tag;
 }

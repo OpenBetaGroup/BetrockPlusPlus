@@ -13,8 +13,9 @@
 
 void SheepEntity::LoadFromNbt(Tag& _nbt) {
 	AnimalEntity::LoadFromNbt(_nbt);
-	color = _nbt.Has("Color") ? _nbt.compound["Color"].GetByte() : 0;
-	isSheared = _nbt.Has("Sheared") ? _nbt.compound["Sheared"].GetByte() : false;
+	auto& compoundEntries = _nbt.GetCompound();
+	color = _nbt.Has("Color") ? compoundEntries["Color"].GetByte() : 0;
+	isSheared = _nbt.Has("Sheared") ? compoundEntries["Sheared"].GetByte() : false;
 }
 
 std::optional<Tag> SheepEntity::SerializeToNbt() {
@@ -22,8 +23,9 @@ std::optional<Tag> SheepEntity::SerializeToNbt() {
 	if (!tag)
 		return std::nullopt;
 
-	tag->compound["Color"] = Tag(this->color, "Color");
-	tag->compound["Sheared"] = Tag(this->isSheared, "Sheared");
+	auto& compoundEntries = tag->GetCompound();
+	compoundEntries["Color"] = Tag(this->color, "Color");
+	compoundEntries["Sheared"] = Tag(this->isSheared, "Sheared");
 
 	return tag;
 }

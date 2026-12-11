@@ -73,7 +73,7 @@ std::optional<Tag> ZombiePigEntity::SerializeToNbt() {
 	// Vanilla uses a random integer as "anger level" but doesn't do anything with that number other than checking if it's not 0
 	// We don't have to replicate that, so we just use a bool and convert it to a short when saving to keep NBT compatibility
 	// 400 was chosen as it's the base for the random number in vanilla
-	tag->compound["Anger"] = Tag(int16_t(angry ? 400 : 0), "Anger");
+	tag->GetCompound()["Anger"] = Tag(int16_t(angry ? 400 : 0), "Anger");
 
 	return tag;
 }

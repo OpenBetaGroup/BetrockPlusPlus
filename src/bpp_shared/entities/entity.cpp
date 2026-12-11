@@ -534,8 +534,9 @@ void Entity::ApplyFall(float _fallDistance) {
 }
 
 void Entity::LoadFromNbt(Tag& _nbt) {
+	auto& compound = _nbt.GetCompound();
 	if (_nbt.Has("Motion")) {
-		auto& motion = _nbt.compound["Motion"].GetList();
+		auto& motion = compound["Motion"].GetList().entries;
 		if (motion.size() >= 3) {
 			velocity.x = motion[0].GetDouble();
 			velocity.y = motion[1].GetDouble();
@@ -544,7 +545,7 @@ void Entity::LoadFromNbt(Tag& _nbt) {
 	}
 
 	if (_nbt.Has("Pos")) {
-		auto& pos = _nbt.compound["Pos"].GetList();
+		auto& pos = compound["Pos"].GetList().entries;
 		if (pos.size() >= 3) {
 			position.x = pos[0].GetDouble();
 			position.y = pos[1].GetDouble();
@@ -553,45 +554,41 @@ void Entity::LoadFromNbt(Tag& _nbt) {
 	}
 
 	if (_nbt.Has("Rotation")) {
-		auto& rotation = _nbt.compound["Rotation"].GetList();
+		auto& rotation = compound["Rotation"].GetList().entries;
 		if (rotation.size() >= 2) {
 			rotationYaw = rotation[0].GetFloat();
 			rotationPitch = rotation[1].GetFloat();
 		}
 	}
 
-	air = _nbt.Has("Air") ? _nbt.compound["Air"].GetShort() : maxAir;
-	onGround = _nbt.Has("OnGround") ? (_nbt.compound["OnGround"].GetByte() != 0) : true;
-	fallDistance = _nbt.Has("FallDistance") ? _nbt.compound["FallDistance"].GetFloat() : 0.0f;
-	fireTicks = _nbt.Has("Fire") ? _nbt.compound["Fire"].GetShort() : 0;
+	air = _nbt.Has("Air") ? compound["Air"].GetShort() : maxAir;
+	onGround = _nbt.Has("OnGround") ? (compound["OnGround"].GetByte() != 0) : true;
+	fallDistance = _nbt.Has("FallDistance") ? compound["FallDistance"].GetFloat() : 0.0f;
+	fireTicks = _nbt.Has("Fire") ? compound["Fire"].GetShort() : 0;
 
 	RebuildCollider();
 }
 
 std::optional<Tag> Entity::SerializeToNbt() {
-	Tag rootTag;
-	rootTag.type = TAG_COMPOUND;
-	rootTag.name = "";
-
-	Tag motionTag(TAG_LIST, TAG_DOUBLE, "Motion");
-	Tag airTag(int16_t(this->air), "Air");
-	Tag onGroundTag(this->onGround, "OnGround");
-	Tag fallDistanceTag(this->fallDistance, "FallDistance");
-	Tag posTag(TAG_LIST, TAG_DOUBLE, "Pos");
-	Tag rotationTag(TAG_LIST, TAG_FLOAT, "Rotation");
-	Tag fireTag(int16_t(this->fireTicks), "Fire");
+	Tag rootTag(TAG_COMPOUND);
 
 	// Save position and rotation / velocity
-	posTag.list.push_back(Tag(this->position.x));
-	posTag.list.push_back(Tag(this->position.y));
-	posTag.list.push_back(Tag(this->position.z));
+	Tag posTag(TAG_LIST, TAG_DOUBLE, "Pos");
+	auto& posListEntries = posTag.GetList().entries;
+	posListEntries.push_back(Tag(this->position.x));
+	posListEntries.push_back(Tag(this->position.y));
+	posListEntries.push_back(Tag(this->position.z));
 
-	motionTag.list.push_back(Tag(this->velocity.x));
-	motionTag.list.push_back(Tag(this->velocity.y));
-	motionTag.list.push_back(Tag(this->velocity.z));
+	Tag motionTag(TAG_LIST, TAG_DOUBLE, "Motion");
+	auto& motionListEntries = motionTag.GetList().entries;
+	motionListEntries.push_back(Tag(this->velocity.x));
+	motionListEntries.push_back(Tag(this->velocity.y));
+	motionListEntries.push_back(Tag(this->velocity.z));
 
-	rotationTag.list.push_back(Tag(this->rotationYaw));
-	rotationTag.list.push_back(Tag(this->rotationPitch));
+	Tag rotationTag(TAG_LIST, TAG_FLOAT, "Rotation");
+	auto& rotationListEntries = rotationTag.GetList().entries;
+	rotationListEntries.push_back(Tag(this->rotationYaw));
+	rotationListEntries.push_back(Tag(this->rotationPitch));
 
 	// Get our string ID
 	auto stringId = this->entityManager->GetEntityNbtId(type);
@@ -601,14 +598,15 @@ std::optional<Tag> Entity::SerializeToNbt() {
 		return std::nullopt;
 
 	// Link together our compound
-	rootTag.compound["Pos"] = posTag;
-	rootTag.compound["Motion"] = motionTag;
-	rootTag.compound["Rotation"] = rotationTag;
-	rootTag.compound["FallDistance"] = fallDistanceTag;
-	rootTag.compound["Fire"] = fireTag;
-	rootTag.compound["Air"] = airTag;
-	rootTag.compound["OnGround"] = onGroundTag;
-	rootTag.compound["id"] = Tag(*stringId, "id");
+	auto& compoundEntries = rootTag.GetCompound();
+	compoundEntries["Pos"] = posTag;
+	compoundEntries["Motion"] = motionTag;
+	compoundEntries["Rotation"] = rotationTag;
+	compoundEntries["FallDistance"] = Tag(this->fallDistance, "FallDistance");
+	compoundEntries["Fire"] = Tag(int16_t(this->fireTicks), "Fire");
+	compoundEntries["Air"] = Tag(int16_t(this->air), "Air");
+	compoundEntries["OnGround"] = Tag(this->onGround, "OnGround");
+	compoundEntries["id"] = Tag(*stringId, "id");
 
 	return rootTag;
 }

@@ -32,28 +32,39 @@ enum TagType : uint8_t {
 	TAG_INTARRAY
 };
 
+// I hate forward declaration :p
+struct Tag;
+
+struct TagList {
+	TagType type = TAG_END; // element type for TAG_LIST
+	std::vector<Tag> entries = {};
+};
+
+typedef std::unordered_map<std::string, Tag> TagCompound;
+typedef std::vector<int8_t> TagByteArray;
+typedef std::vector<int32_t> TagIntArray;
+
 struct Tag {
 	TagType type = TAG_END;
 	std::string name;
 
 	// Leaf values
-	// do this as an anonymous union, since they can share memory
+	// do this as a variant, since only a single one of these matters
 	std::variant<
 		int8_t,
 		int16_t,
-		int32_t,
-		int64_t,
-		float,
-		double,
-		std::vector<int8_t>,
-		std::vector<int32_t>,
-		std::string
+		int32_t, // Int
+		int64_t, // Long
+		float, // Float
+		double, // Double
+		std::string, // String
+		TagByteArray, // Byte Array
+		TagIntArray, // Int Array
+		TagList, // List
+		TagCompound // Compound
 	> value;
 
 	// Container values
-	TagType listType = TAG_END; // element type for TAG_LIST
-	std::vector<Tag> list = {};
-	std::unordered_map<std::string, Tag> compound = {};
 	
 	// Constructors
 	Tag() {} // Use never, ideally.
@@ -74,7 +85,7 @@ struct Tag {
 			return; // throw error
 		name = std::move(_name);
 		type = _type;
-		listType = _listType;
+		std::get<TagList>(value).type = _listType;
 	}
 	// Regular tag init
 	Tag(int8_t _value, std::string _name = {})
@@ -140,43 +151,54 @@ struct Tag {
 		Expect(TAG_DOUBLE);
 		return std::get<double>(value);
 	}
-	const std::vector<int8_t>& GetByteArray() const {
-		Expect(TAG_BYTEARRAY);
-		return std::get<std::vector<int8_t>>(value);
-	}
-	std::vector<int8_t>& GetByteArray() {
-		Expect(TAG_BYTEARRAY);
-		return std::get<std::vector<int8_t>>(value);
-	}
-	std::vector<int32_t>& GetIntArray() {
-		Expect(TAG_INTARRAY);
-		return std::get<std::vector<int32_t>>(value);
-	}
-	const std::vector<int32_t>& GetIntArray() const {
-		Expect(TAG_INTARRAY);
-		return std::get<std::vector<int32_t>>(value);
-	}
 	const std::string& GetString() const {
 		Expect(TAG_STRING);
 		return std::get<std::string>(value);
 	}
-	const std::vector<Tag>& GetList() const {
-		Expect(TAG_LIST);
-		return list;
+	// Mutable
+	TagByteArray& GetByteArray() {
+		Expect(TAG_BYTEARRAY);
+		return std::get<TagByteArray>(value);
 	}
-	const std::unordered_map<std::string, Tag>& GetCompound() const {
+	TagIntArray& GetIntArray() {
+		Expect(TAG_INTARRAY);
+		return std::get<TagIntArray>(value);
+	}
+	TagList& GetList() {
+		Expect(TAG_LIST);
+		return std::get<TagList>(value);
+	}
+	TagCompound& GetCompound() {
 		Expect(TAG_COMPOUND);
-		return compound;
+		return std::get<TagCompound>(value);
+	}
+	// Immutable
+	const TagByteArray& GetByteArray() const {
+		Expect(TAG_BYTEARRAY);
+		return std::get<TagByteArray>(value);
+	}
+	const TagIntArray& GetIntArray() const {
+		Expect(TAG_INTARRAY);
+		return std::get<TagIntArray>(value);
+	}
+	const TagList& GetList() const {
+		Expect(TAG_LIST);
+		return std::get<TagList>(value);
+	}
+	const TagCompound& GetCompound() const {
+		Expect(TAG_COMPOUND);
+		return std::get<TagCompound>(value);
 	}
 
 	// Compound lookup helpers
 	bool Has(const std::string& _key) const {
-		return compound.contains(_key);
+		return GetCompound().contains(_key);
 	}
 
 	const Tag& Get(const std::string& _key) const {
-		auto it = compound.find(_key);
-		if (it == compound.end()) {
+		const auto& compItems = GetCompound();
+		auto it = compItems.find(_key);
+		if (it == compItems.end()) {
 			Logger::Error << "Tried to access a NBT tag that doesn't exist! (" << _key << ")\n";
 			throw std::runtime_error("NBT tag doesn't exist!");
 		}
@@ -208,17 +230,22 @@ struct Tag {
 			return GetByteArray() == _pattern.GetByteArray();
 		case TAG_INTARRAY:
 			return GetIntArray() == _pattern.GetIntArray();
-		case TAG_COMPOUND:
-			for (const auto& [key, pattern] : _pattern.compound) {
+		case TAG_COMPOUND: {
+			const auto& patternCompound = _pattern.GetCompound();
+			const auto& compound = GetCompound();
+			for (const auto& [key, pattern] : patternCompound) {
 				auto found = compound.find(key);
 				if (found == compound.end() || !found->second.Matches(pattern))
 					return false;
 			}
 			return true;
-		case TAG_LIST:
-			if (_pattern.list.empty())
+		}
+		case TAG_LIST: {
+			const auto& patternList = _pattern.GetList().entries;
+			const auto& list = GetList().entries;
+			if (patternList.empty())
 				return list.empty();
-			for (const auto& pattern : _pattern.list) {
+			for (const auto& pattern : patternList) {
 				bool found = false;
 
 				for (const auto& actual : list) {
@@ -231,6 +258,7 @@ struct Tag {
 					return false;
 			}
 			return true;
+		}
 		}
 		return false;
 	}

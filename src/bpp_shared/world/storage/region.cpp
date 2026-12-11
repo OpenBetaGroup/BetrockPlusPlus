@@ -285,13 +285,8 @@ std::vector<uint8_t> Region::EncodeNbtData(const std::shared_ptr<Chunk>& _chunk,
 std::vector<uint8_t> Region::SerializeNbtData(const std::shared_ptr<Chunk>& _chunk, int64_t _timestamp,
                                               std::shared_ptr<const std::vector<Tag>> _entities) {
 	// Build a compound tag representing a chunk level entry
-	Tag root;
-	root.type = TAG_COMPOUND;
-	root.name = "";
-
-	Tag level;
-	level.type = TAG_COMPOUND;
-	level.name = "Level";
+	Tag root(TAG_COMPOUND);
+	Tag level(TAG_COMPOUND, "Level");
 
 	// Scalar values
 	Tag xPos(_chunk->cpos.x, "xPos");
@@ -300,20 +295,20 @@ std::vector<uint8_t> Region::SerializeNbtData(const std::shared_ptr<Chunk>& _chu
 	Tag lastUpdate(_timestamp, "LastUpdate");
 
 	// Fill plain vectors first, they get moved into tags when assembling the compound
-	std::vector<int8_t> blocks(CHUNK_VOLUME);
+	std::vector<int8_t> blocksVector(CHUNK_VOLUME);
 	// Nibble arrays (4 bits per block, so half the size of blocks array)
-	std::vector<int8_t> data(CHUNK_VOLUME / 2);
-	std::vector<int8_t> blockLight(CHUNK_VOLUME / 2);
-	std::vector<int8_t> skyLight(CHUNK_VOLUME / 2);
+	std::vector<int8_t> metadataVector(CHUNK_VOLUME / 2);
+	std::vector<int8_t> blockLightVector(CHUNK_VOLUME / 2);
+	std::vector<int8_t> skyLightVector(CHUNK_VOLUME / 2);
 	// HeightMap, one byte per (x,z) column
-	std::vector<int8_t> heightMap(std::begin(_chunk->heightMap), std::end(_chunk->heightMap));
+	std::vector<int8_t> heightMapVector(std::begin(_chunk->heightMap), std::end(_chunk->heightMap));
 
 	// Put blocks in there
 	{
-		int8_t* const blocksOut = blocks.data();
-		int8_t* const dataOut = data.data();
-		int8_t* const skyLightOut = skyLight.data();
-		int8_t* const blockLightOut = blockLight.data();
+		int8_t* const blocksOut = blocksVector.data();
+		int8_t* const metadataOut = metadataVector.data();
+		int8_t* const skyLightOut = skyLightVector.data();
+		int8_t* const blockLightOut = blockLightVector.data();
 		for (int x = 0; x < CHUNK_WIDTH; x++) {
 			for (int z = 0; z < CHUNK_WIDTH; z++) {
 				for (int s = 0; s < SUB_CHUNK_COUNT; s++) {
@@ -333,7 +328,7 @@ std::vector<uint8_t> Region::SerializeNbtData(const std::shared_ptr<Chunk>& _chu
 						const uint8_t skyLight = sl ? sl->Get(li) : sf;
 						const uint8_t blockLight = bll ? bll->Get(li) : blf;
 						const uint8_t shift = (y & 1) ? 4u : 0u;
-						dataOut[idx / 2] = int8_t(dataOut[idx / 2] | (meta << shift));
+						metadataOut[idx / 2] = int8_t(metadataOut[idx / 2] | (meta << shift));
 						skyLightOut[idx / 2] = int8_t(skyLightOut[idx / 2] | (skyLight << shift));
 						blockLightOut[idx / 2] = int8_t(blockLightOut[idx / 2] | (blockLight << shift));
 					}
@@ -343,43 +338,40 @@ std::vector<uint8_t> Region::SerializeNbtData(const std::shared_ptr<Chunk>& _chu
 	}
 
 	// List tag for entities
-	Tag entitiesTag;
-	entitiesTag.type = TAG_LIST;
-	entitiesTag.name = "Entities";
-	entitiesTag.listType = TAG_COMPOUND;
+	Tag entitiesTag(TAG_LIST, TAG_COMPOUND, "Entities");
+	auto& entitiesListEntries = entitiesTag.GetList().entries;
 	if (_entities) {
-		entitiesTag.list.insert(entitiesTag.list.end(), _entities->begin(), _entities->end());
+		entitiesListEntries.insert(entitiesListEntries.end(), _entities->begin(), _entities->end());
 	}
 
 	// Nested compound inside a list for tile entities
-	Tag tileEntities;
-	tileEntities.type = TAG_LIST;
-	tileEntities.name = "TileEntities";
-	tileEntities.listType = TAG_COMPOUND;
+	Tag tileEntities(TAG_LIST, TAG_COMPOUND, "TileEntities");
+	auto& tileEntityListEntries = tileEntities.GetList().entries;
 	for (auto& te : _chunk->tileEntities) {
 		if (te)
-			tileEntities.list.push_back(te->Serialize());
+			tileEntityListEntries.push_back(te->Serialize());
 	}
 
 	// Assemble level compound
-	level.compound["xPos"] = xPos;
-	level.compound["zPos"] = zPos;
-	level.compound["TerrainPopulated"] = populated;
-	level.compound["LastUpdate"] = lastUpdate;
-	level.compound["Blocks"] = Tag(std::move(blocks), "Blocks");
-	level.compound["Data"] = Tag(std::move(data), "Data");
-	level.compound["BlockLight"] = Tag(std::move(blockLight), "BlockLight");
-	level.compound["SkyLight"] = Tag(std::move(skyLight), "SkyLight");
-	level.compound["HeightMap"] = Tag(std::move(heightMap), "HeightMap");
-	level.compound["Entities"] = std::move(entitiesTag);
-	level.compound["TileEntities"] = std::move(tileEntities);
+	auto& levelCompound = level.GetCompound();
+	levelCompound["xPos"] = xPos;
+	levelCompound["zPos"] = zPos;
+	levelCompound["TerrainPopulated"] = populated;
+	levelCompound["LastUpdate"] = lastUpdate;
+	levelCompound["Blocks"] = Tag(std::move(blocksVector), "Blocks");
+	levelCompound["Data"] = Tag(std::move(metadataVector), "Data");
+	levelCompound["BlockLight"] = Tag(std::move(blockLightVector), "BlockLight");
+	levelCompound["SkyLight"] = Tag(std::move(skyLightVector), "SkyLight");
+	levelCompound["HeightMap"] = Tag(std::move(heightMapVector), "HeightMap");
+	levelCompound["Entities"] = std::move(entitiesTag);
+	levelCompound["TileEntities"] = std::move(tileEntities);
 
 	// Only include this tag if we need to reseed lighting
 	if (_chunk->refreshLighting) {
-		level.compound["RefreshLighting"] = Tag(int8_t(_chunk->refreshLighting ? 1 : 0), "RefreshLighting");
+		levelCompound["RefreshLighting"] = Tag(int8_t(_chunk->refreshLighting ? 1 : 0), "RefreshLighting");
 	}
 
-	root.compound["Level"] = std::move(level);
+	root.GetCompound()["Level"] = std::move(level);
 
 	// Serialize to bytes
 	std::vector<uint8_t> raw;
@@ -411,10 +403,10 @@ std::shared_ptr<Chunk> Region::DecodeDecompressedNbtData(std::vector<uint8_t>& _
 	const auto& blockLight = lvl.Get("BlockLight").GetByteArray();
 	const auto& skyLight = lvl.Get("SkyLight").GetByteArray();
 	const auto& heightMap = lvl.Get("HeightMap").GetByteArray();
-	const auto& tileEntities = lvl.Get("TileEntities").GetList();
+	const auto& tileEntities = lvl.Get("TileEntities").GetList().entries;
 
 	std::vector<Tag> empty = {};
-	const auto& entities = lvl.Has("Entities") ? lvl.Get("Entities").GetList() : empty;
+	const auto& entities = lvl.Has("Entities") ? lvl.Get("Entities").GetList().entries : empty;
 
 	// Setup our chunk
 	auto chunk = std::make_shared<Chunk>();

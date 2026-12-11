@@ -49,7 +49,8 @@ struct TileEntity {
 	void LoadSlots(const Tag& _nbt, auto& _inventory) {
 		if (!_nbt.Has("Items"))
 			return;
-		for (auto& item : _nbt.Get("Items").GetList()) {
+		const auto& itemList = _nbt.Get("Items").GetList().entries;
+		for (auto& item : itemList) {
 			int8_t slot = item.Get("Slot").GetByte();
 			int16_t itemId = item.Get("id").GetShort();
 			int8_t count = item.Get("Count").GetByte();
@@ -63,18 +64,20 @@ struct TileEntity {
 
 inline void SerializeInventory(Tag& _root, Inventory& _inventory) {
 	auto items = Tag(TAG_LIST, TAG_COMPOUND, "Items");
+	auto& itemListEntries = items.GetList().entries;
 	int8_t currentSlot = 0;
 	for (auto& stack : _inventory.slots) {
 		if (stack.id != Items::Id::INVALID) {
 			auto item = Tag(TAG_COMPOUND);
-			item.compound["Count"] = Tag(stack.count, "Count");
-			item.compound["Damage"] = Tag(int16_t(stack.data), "Damage");
-			item.compound["id"] = Tag(int16_t(stack.id), "id");
-			item.compound["Slot"] = Tag(int8_t(currentSlot), "Slot");
-			items.list.push_back(item);
+			auto& itemCompound = item.GetCompound();
+			itemCompound["Count"] = Tag(stack.count, "Count");
+			itemCompound["Damage"] = Tag(int16_t(stack.data), "Damage");
+			itemCompound["id"] = Tag(int16_t(stack.id), "id");
+			itemCompound["Slot"] = Tag(int8_t(currentSlot), "Slot");
+			itemListEntries.push_back(item);
 		}
 		currentSlot++;
 	}
 
-	_root.compound["Items"] = items;
+	_root.GetCompound()["Items"] = items;
 }
