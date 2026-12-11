@@ -369,7 +369,7 @@ struct SaveManager {
 	bool SavePlayerNbt(const std::string& _playerName, Tag& _playerData) const {
 		try {
 			// Check to see if we have a root compound tag
-			if (_playerData.type != TAG_COMPOUND) {
+			if (_playerData.GetType() != TAG_COMPOUND) {
 				return false;
 			}
 			std::vector<uint8_t> raw;

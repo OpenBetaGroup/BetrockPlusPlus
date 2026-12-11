@@ -35,12 +35,12 @@ struct NBTwriter {
 		if (!_payload) {
 			size += sizeof(uint8_t);
 			if (!_dryRun)
-				_out[pos++] = (uint8_t(_tag.type));
+				_out[pos++] = (uint8_t(_tag.GetType()));
 		}
-		if (!_payload && _tag.type != TAG_END)
+		if (!_payload && _tag.GetType() != TAG_END)
 			size += WriteString(_out, _name, _dryRun);
 
-		switch (_tag.type) {
+		switch (_tag.GetType()) {
 		case TAG_END:
 			break;
 		case TAG_BYTE:
@@ -90,7 +90,7 @@ struct NBTwriter {
 			size += WriteI8(_out, int8_t(listTag.type), _dryRun);
 			size += WriteI32(_out, int32_t(listTag.entries.size()), _dryRun);
 			for (const Tag& element : listTag.entries) {
-				if (element.type != listTag.type)
+				if (element.GetType() != listTag.type)
 					throw std::runtime_error("NBT: list element type mismatch");
 				size += WriteTag(_out, element, {}, true, _dryRun);
 			}
@@ -107,7 +107,7 @@ struct NBTwriter {
 		}
 
 		default:
-			throw std::runtime_error("Unknown tag type: " + std::to_string(_tag.type));
+			throw std::runtime_error("Unknown tag type: " + std::to_string(_tag.GetType()));
 		}
 
 		return size;
@@ -170,7 +170,7 @@ struct NBTParser {
 	NBTParser() = default;
 	NBTParser(uint8_t* _pdata, size_t _plength) : data(_pdata), length(_plength), pos(0) {
 		root = ParseTag();
-		if (root.type != TAG_COMPOUND)
+		if (root.GetType() != TAG_COMPOUND)
 			throw std::runtime_error("NBT root tag is not a compound!");
 	}
 
@@ -242,7 +242,7 @@ struct NBTParser {
 		case TAG_COMPOUND: {
 			while (true) {
 				Tag child = ParseTag();
-				if (child.type == TAG_END)
+				if (child.GetType() == TAG_END)
 					break;
 				tag.GetCompound().try_emplace(child.name, std::move(child));
 			}

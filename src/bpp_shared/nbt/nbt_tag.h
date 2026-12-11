@@ -45,23 +45,23 @@ typedef std::vector<int8_t> TagByteArray;
 typedef std::vector<int32_t> TagIntArray;
 
 struct Tag {
-	TagType type = TAG_END;
 	std::string name;
 
 	// Leaf values
 	// do this as a variant, since only a single one of these matters
 	std::variant<
-		int8_t,
-		int16_t,
+		std::monostate, // End
+		int8_t, // Byte
+		int16_t, // Short
 		int32_t, // Int
 		int64_t, // Long
 		float, // Float
 		double, // Double
 		std::string, // String
 		TagByteArray, // Byte Array
-		TagIntArray, // Int Array
 		TagList, // List
-		TagCompound // Compound
+		TagCompound, // Compound
+		TagIntArray // Int Array
 	> value;
 
 	// Container values
@@ -70,10 +70,9 @@ struct Tag {
 	Tag() {} // Use never, ideally.
 	Tag(TagType _type, std::string _name = {}) {
 		name = std::move(_name);
-		type = _type;
 		// Keep the variant in step with the type
-		switch (type) {
-		case TAG_END:
+		switch (_type) {
+		case TAG_END: value.emplace<std::monostate>(); break;
 		case TAG_BYTE: value.emplace<int8_t>(); break;
 		case TAG_SHORT: value.emplace<int16_t>(); break;
 		case TAG_INT: value.emplace<int32_t>(); break;
@@ -88,37 +87,37 @@ struct Tag {
 		}
 	}
 	// List init
-	Tag(TagType _type, TagType _listType, std::string _name = {}) : type(_type), name(std::move(_name)) {
+	Tag(TagType _type, TagType _listType, std::string _name = {}) : name(std::move(_name)) {
 		if (_type != TAG_LIST)
 			throw std::invalid_argument("Only TAG_LIST takes an element type");
 		value.emplace<TagList>().type = _listType;
 	}
 	// Regular tag init
 	Tag(bool _value, std::string _name = {})
-		: type(TAG_BYTE), name(std::move(_name)), value(int8_t(_value)) {}
+		: name(std::move(_name)), value(int8_t(_value)) {}
 	Tag(int8_t _value, std::string _name = {})
-		: type(TAG_BYTE), name(std::move(_name)), value(_value) {}
+		: name(std::move(_name)), value(_value) {}
 	Tag(int16_t _value, std::string _name = {})
-		: type(TAG_SHORT), name(std::move(_name)), value(_value) {}
+		: name(std::move(_name)), value(_value) {}
 	Tag(int32_t _value, std::string _name = {})
-		: type(TAG_INT), name(std::move(_name)), value(_value) {}
+		: name(std::move(_name)), value(_value) {}
 	Tag(int64_t _value, std::string _name = {})
-		: type(TAG_LONG), name(std::move(_name)), value(_value) {}
+		: name(std::move(_name)), value(_value) {}
 	Tag(float _value, std::string _name = {})
-		: type(TAG_FLOAT), name(std::move(_name)), value(_value) {}
+		: name(std::move(_name)), value(_value) {}
 	Tag(double _value, std::string _name = {})
-		: type(TAG_DOUBLE), name(std::move(_name)), value(_value) {}
+		: name(std::move(_name)), value(_value) {}
 	Tag(std::string _value, std::string _name = {})
-		: type(TAG_STRING), name(std::move(_name)), value(std::move(_value)) {}
+		: name(std::move(_name)), value(std::move(_value)) {}
 	Tag(std::vector<int8_t> _value, std::string _name = {})
-		: type(TAG_BYTEARRAY), name(std::move(_name)), value(std::move(_value)) {}
+		: name(std::move(_name)), value(std::move(_value)) {}
 	Tag(std::vector<int32_t> _value, std::string _name = {})
-		: type(TAG_INTARRAY), name(std::move(_name)), value(std::move(_value)) {}
+		: name(std::move(_name)), value(std::move(_value)) {}
 
 	// NBT has no bool, it's a byte. A template so that string literals can't decay into it
 	template <std::same_as<bool> T>
 	Tag(T _value, std::string _name = {})
-		: type(TAG_BYTE), name(std::move(_name)), value(int8_t(_value)) {}
+		: name(std::move(_name)), value(int8_t(_value)) {}
 	// Anything else would silently promote to TAG_INT, so make the caller pick a width
 	template <typename T>
 	    requires((std::is_arithmetic_v<T> && !std::same_as<T, bool>) ||
@@ -126,53 +125,61 @@ struct Tag {
 	Tag(T, std::string = {}) = delete;
 
 	// Typed value setter
-	void SetValue(bool _value)  { type = TAG_BYTE; value = int8_t(_value); }
-	void SetValue(int8_t _value)  { type = TAG_BYTE; value = _value; }
-	void SetValue(int16_t _value) { type = TAG_SHORT; value = _value; }
-	void SetValue(int32_t _value) { type = TAG_INT; value = _value; }
-	void SetValue(int64_t _value) { type = TAG_LONG; value = _value; }
-	void SetValue(float _value)   { type = TAG_FLOAT; value = _value; }
-	void SetValue(double _value)  { type = TAG_DOUBLE; value = _value; }
-	void SetValue(const std::string& _value) { type = TAG_STRING; value = _value; }
+	void SetValue(bool _value)  { value = int8_t(_value); }
+	void SetValue(int8_t _value)  { value = _value; }
+	void SetValue(int16_t _value) { value = _value; }
+	void SetValue(int32_t _value) { value = _value; }
+	void SetValue(int64_t _value) { value = _value; }
+	void SetValue(float _value)   { value = _value; }
+	void SetValue(double _value)  { value = _value; }
+	void SetValue(const std::string& _value) { value = _value; }
 
 	// Typed getters with default value if a tag isn't found/invalid
 	bool GetBool(bool _default = false) const {
-		if (type == TAG_END) return _default;
+		if (std::holds_alternative<std::monostate>(value))
+			return _default;
 		Expect(TAG_BYTE);
 		return (std::get<int8_t>(value) != 0);
 	}
 	int8_t GetByte(int8_t _default = 0) const {
-		if (type == TAG_END) return _default;
+		if (std::holds_alternative<std::monostate>(value))
+			return _default;
 		Expect(TAG_BYTE);
 		return std::get<int8_t>(value);
 	}
 	int16_t GetShort(int16_t _default = 0) const {
-		if (type == TAG_END) return _default;
+		if (std::holds_alternative<std::monostate>(value))
+			return _default;
 		Expect(TAG_SHORT);
 		return std::get<int16_t>(value);
 	}
 	int32_t GetInt(int32_t _default = 0) const {
-		if (type == TAG_END) return _default;
+		if (std::holds_alternative<std::monostate>(value))
+			return _default;
 		Expect(TAG_INT);
 		return std::get<int32_t>(value);
 	}
 	int64_t GetLong(int64_t _default = 0) const {
-		if (type == TAG_END) return _default;
+		if (std::holds_alternative<std::monostate>(value))
+			return _default;
 		Expect(TAG_LONG);
 		return std::get<int64_t>(value);
 	}
 	float GetFloat(float _default = 0.0f) const {
-		if (type == TAG_END) return _default;
+		if (std::holds_alternative<std::monostate>(value))
+			return _default;
 		Expect(TAG_FLOAT);
 		return std::get<float>(value);
 	}
 	double GetDouble(double _default = 0.0) const {
-		if (type == TAG_END) return _default;
+		if (std::holds_alternative<std::monostate>(value))
+			return _default;
 		Expect(TAG_DOUBLE);
 		return std::get<double>(value);
 	}
 	std::string GetString(std::string _default = {}) const {
-		if (type == TAG_END) return _default;
+		if (std::holds_alternative<std::monostate>(value))
+			return _default;
 		Expect(TAG_STRING);
 		return std::get<std::string>(value);
 	}
@@ -211,6 +218,10 @@ struct Tag {
 		return std::get<TagCompound>(value);
 	}
 
+	TagType GetType() const {
+		return static_cast<TagType>(value.index());
+	}
+
 	// Compound lookup helpers
 	bool Has(const std::string& _key) const {
 		return GetCompound().contains(_key);
@@ -224,10 +235,10 @@ struct Tag {
 	}
 
 	bool Matches(const Tag& _pattern) const {
-		if (type != _pattern.type)
+		if (GetType() != _pattern.GetType())
 			return false;
 
-		switch (type) {
+		switch (GetType()) {
 		case TAG_END:
 			return true;
 		case TAG_BYTE:
@@ -283,8 +294,8 @@ struct Tag {
 
 private:
 	void Expect(TagType _t) const {
-		if (type != _t) {
-			Logger::Error << "Unexpected NBT type in getter! '" << int(type) << "'. Expected: '" << int(_t) << "'\n";
+		if (GetType() != _t) {
+			Logger::Error << "Unexpected NBT type in getter! '" << int(GetType()) << "'. Expected: '" << int(_t) << "'\n";
 			throw std::runtime_error("Unexpected NBT type!");
 		}
 	}

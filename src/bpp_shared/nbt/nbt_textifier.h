@@ -28,7 +28,7 @@ public:
 	std::string Parse(const Tag& _tag, Mode /*_mode*/) {
 		std::string parsed;
 
-		if (_tag.type != TAG_COMPOUND)
+		if (_tag.GetType() != TAG_COMPOUND)
 			Throw("Root tag must be a compound!");
 
 		ParseTag(_tag, parsed, _tag.name, /*inList=*/false, /*inCompound=*/true);
@@ -41,7 +41,7 @@ private:
 	void ParseTag(const Tag& _tag, std::string& _string, std::string _name, bool inList = false,
 	              bool inCompound = false, bool writeName = true, bool forceComma = false) {
 		// Write the name of our tag
-		if (_tag.type != TAG_COMPOUND) {
+		if (_tag.GetType() != TAG_COMPOUND) {
 			if (writeName) {
 				_string.append("\"");
 				_string.append(EscapeString(_name));
@@ -53,7 +53,7 @@ private:
 			_string.append("\": ");
 		}
 
-		switch (_tag.type) {
+		switch (_tag.GetType()) {
 		case TagType::TAG_COMPOUND: {
 			_string.append("{");
 			if (!inList)

@@ -111,7 +111,7 @@ struct PlayerSession {
 		if (!entity)
 			return;
 
-		if (_nbt.type != TAG_COMPOUND) {
+		if (_nbt.GetType() != TAG_COMPOUND) {
 			Logger::Error << "Player NBT data is not a compound tag!\n";
 			return;
 		}

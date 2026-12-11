@@ -14,19 +14,19 @@ void TextNBTifier::SetNumberFromText(Tag& _tag, std::string _text) {
 		_text.pop_back();
 
 	try {
-		switch (_tag.type) {
+		switch (_tag.GetType()) {
 		case TAG_BYTE:
 		case TAG_SHORT:
 		case TAG_INT: {
 			const long long v = std::stoll(_text);
-			const auto [lo, hi] = _tag.type == TAG_BYTE    ? std::pair<long long, long long>{ INT8_MIN, INT8_MAX }
-			                      : _tag.type == TAG_SHORT ? std::pair<long long, long long>{ INT16_MIN, INT16_MAX }
+			const auto [lo, hi] = _tag.GetType() == TAG_BYTE    ? std::pair<long long, long long>{ INT8_MIN, INT8_MAX }
+			                      : _tag.GetType() == TAG_SHORT ? std::pair<long long, long long>{ INT16_MIN, INT16_MAX }
 			                                               : std::pair<long long, long long>{ INT32_MIN, INT32_MAX };
 			if (v < lo || v > hi)
 				Throw("Numeric literal out of range: " + _text);
-			if (_tag.type == TAG_BYTE)
+			if (_tag.GetType() == TAG_BYTE)
 				_tag.SetValue(int8_t(v));
-			else if (_tag.type == TAG_SHORT)
+			else if (_tag.GetType() == TAG_SHORT)
 				_tag.SetValue(int16_t(v));
 			else
 				_tag.SetValue(int32_t(v));
@@ -97,10 +97,7 @@ Tag TextNBTifier::LinkTag(std::vector<Token>* _tokens, size_t& _stepper, std::st
 		if (!isCompoundValue && !isListElement)
 			Throw("Invalid use of string literal '" + token.tokenText + "' at token " + std::to_string(_stepper) + "!");
 
-		Tag stringTag;
-		stringTag.type = TAG_STRING;
-		stringTag.name = isCompoundValue ? _tagName : "";
-		stringTag.SetValue(token.tokenText);
+		Tag stringTag(token.tokenText, isCompoundValue ? _tagName : "");
 		_tagName = "";
 		return stringTag;
 	}
@@ -116,9 +113,7 @@ Tag TextNBTifier::LinkTag(std::vector<Token>* _tokens, size_t& _stepper, std::st
 		if (!isCompoundValue && !isListElement)
 			Throw("Invalid use of numeric literal '" + token.tokenText + "' at token " + std::to_string(_stepper) + "!");
 
-		Tag numberTag;
-		numberTag.type = token.type;
-		numberTag.name = isCompoundValue ? _tagName : "";
+		Tag numberTag(token.type, isCompoundValue ? _tagName : "");
 		SetNumberFromText(numberTag, token.tokenText);
 		_tagName = "";
 		return numberTag;
@@ -151,14 +146,14 @@ Tag TextNBTifier::LinkList(std::vector<Token>* _tokens, size_t& _stepper, std::s
 		auto tag = LinkTag(_tokens, _stepper, _name);
 		Advance();
 
-		if (tag.type == TAG_END)
+		if (tag.GetType() == TAG_END)
 			continue;
 
 		if (listType == TAG_LIST) {
 			auto& listTag = list.GetList();
 			if (listTag.entries.empty())
-				listTag.type = tag.type;
-			else if (listTag.type != tag.type)
+				listTag.type = tag.GetType();
+			else if (listTag.type != tag.GetType())
 				Throw("Lists cannot accept mismatched types!");
 			listTag.entries.push_back(tag);
 			continue;
@@ -184,7 +179,7 @@ Tag TextNBTifier::LinkCompound(std::vector<Token>* _tokens, size_t& _stepper, st
 	while (_tokens->at(_stepper).identifier != COMPOUND_END && _stepper < _tokens->size()) {
 		auto tag = LinkTag(_tokens, _stepper, _name);
 		Advance();
-		if (tag.type == TAG_END)
+		if (tag.GetType() == TAG_END)
 			continue;
 		compound.GetCompound()[tag.name] = tag;
 	}

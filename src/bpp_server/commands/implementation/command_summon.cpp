@@ -83,7 +83,7 @@ std::optional<Tag> ParseSummonNbt(const strategos::CmdNode& _cmd) {
 		TextNBTifier parser;
 		auto nbt = parser.Parse(*nbtText);
 
-		if (nbt.type != TAG_COMPOUND)
+		if (nbt.GetType() != TAG_COMPOUND)
 			throw std::runtime_error("NBT root must be a compound");
 
 		return nbt;
