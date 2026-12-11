@@ -117,5 +117,5 @@ std::optional<Tag> CreeperEntity::SerializeToNbt() {
 
 void CreeperEntity::LoadFromNbt(Tag& _nbt) {
 	HostileEntity::LoadFromNbt(_nbt);
-	powered = _nbt.Get("powered").GetBool();
+	powered = _nbt.Get("powered").GetBool(false);
 }

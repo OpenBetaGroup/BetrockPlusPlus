@@ -216,7 +216,7 @@ void PlayerConnStateManager::FinishLogin(PlayerSessionMP& _session, Server& _ser
 	WorldManager* sessionWorld = _server.GetWorldForDimension(_session.dimension);
 	if (!sessionWorld) {
 		sessionWorld = _server.GetWorldForDimension(Dimension::Overworld);
-		_session.position = Vec3{ -1, -1000000, -1 };
+		_session.position = Vec3{ NEW_PLAYER_POS_X, NEW_PLAYER_POS_Y, NEW_PLAYER_POS_Z };
 	}
 	_session.dimension = sessionWorld->dimension->id;
 
@@ -254,7 +254,7 @@ void PlayerConnStateManager::FinishLogin(PlayerSessionMP& _session, Server& _ser
 	Vec3 spawnLocation = { double(respawnPoint.x) + 0.5, double(CHUNK_HEIGHT) * 4.0, double(respawnPoint.z) + 0.5 };
 
 	// If our session position is the default then overwrite it
-	if (_session.position == Vec3{ -1, -1000000, -1 }) {
+	if (_session.position == Vec3{ NEW_PLAYER_POS_X, NEW_PLAYER_POS_Y, NEW_PLAYER_POS_Z }) {
 		_session.pendingRespawn = true;
 		_session.entity->Teleport(spawnLocation);
 		_session.position = spawnLocation;

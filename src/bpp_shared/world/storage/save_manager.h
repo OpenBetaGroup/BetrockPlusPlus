@@ -7,6 +7,7 @@
 #pragma once
 #include "helpers/deflate_pool.h"
 #include "helpers/file_handle.h"
+#include "constants.h"
 #include "java_math.h"
 #include "logger.h"
 #include "logstream.h"
@@ -327,9 +328,9 @@ struct SaveManager {
 		{
 			Tag motion(TAG_LIST, TAG_DOUBLE);
 			auto& motionItems = motion.GetList().entries;
-			motionItems.push_back(Tag(-1.0));
-			motionItems.push_back(Tag(-1000000.0));
-			motionItems.push_back(Tag(-1.0));
+			motionItems.push_back(Tag(0.0));
+			motionItems.push_back(Tag(0.0));
+			motionItems.push_back(Tag(0.0));
 			root.Set("Motion", motion);
 		}
 		// Initialize our rotation with a default
@@ -344,9 +345,9 @@ struct SaveManager {
 		{
 			Tag pos(TAG_LIST, TAG_DOUBLE);
 			auto& posItems = pos.GetList().entries;
-			posItems.push_back(Tag(0.0));
-			posItems.push_back(Tag(0.0));
-			posItems.push_back(Tag(0.0));
+			posItems.push_back(Tag(NEW_PLAYER_POS_X));
+			posItems.push_back(Tag(NEW_PLAYER_POS_Y));
+			posItems.push_back(Tag(NEW_PLAYER_POS_Z));
 			root.Set("Pos", pos);
 		}
 		root.Set("SleepTimer", Tag(int16_t{0}));

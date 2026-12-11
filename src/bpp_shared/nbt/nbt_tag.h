@@ -134,55 +134,30 @@ struct Tag {
 	void SetValue(double _value)  { value = _value; }
 	void SetValue(const std::string& _value) { value = _value; }
 
-	// Typed getters with default value if a tag isn't found/invalid
-	bool GetBool(bool _default = false) const {
-		if (std::holds_alternative<std::monostate>(value))
-			return _default;
-		Expect(TAG_BYTE);
-		return (std::get<int8_t>(value) != 0);
+	bool IsMissing() const {
+		return std::holds_alternative<std::monostate>(value);
 	}
-	int8_t GetByte(int8_t _default = 0) const {
-		if (std::holds_alternative<std::monostate>(value))
-			return _default;
-		Expect(TAG_BYTE);
-		return std::get<int8_t>(value);
-	}
-	int16_t GetShort(int16_t _default = 0) const {
-		if (std::holds_alternative<std::monostate>(value))
-			return _default;
-		Expect(TAG_SHORT);
-		return std::get<int16_t>(value);
-	}
-	int32_t GetInt(int32_t _default = 0) const {
-		if (std::holds_alternative<std::monostate>(value))
-			return _default;
-		Expect(TAG_INT);
-		return std::get<int32_t>(value);
-	}
-	int64_t GetLong(int64_t _default = 0) const {
-		if (std::holds_alternative<std::monostate>(value))
-			return _default;
-		Expect(TAG_LONG);
-		return std::get<int64_t>(value);
-	}
-	float GetFloat(float _default = 0.0f) const {
-		if (std::holds_alternative<std::monostate>(value))
-			return _default;
-		Expect(TAG_FLOAT);
-		return std::get<float>(value);
-	}
-	double GetDouble(double _default = 0.0) const {
-		if (std::holds_alternative<std::monostate>(value))
-			return _default;
-		Expect(TAG_DOUBLE);
-		return std::get<double>(value);
-	}
-	std::string GetString(std::string _default = {}) const {
-		if (std::holds_alternative<std::monostate>(value))
-			return _default;
-		Expect(TAG_STRING);
-		return std::get<std::string>(value);
-	}
+
+	// Strict, typed getters with default value if a tag isn't found/invalid
+	bool GetBool() const { Expect(TAG_BYTE); return std::get<int8_t>(value) != 0; }
+	int8_t GetByte() const { Expect(TAG_BYTE); return std::get<int8_t>(value); }
+	int16_t GetShort() const { Expect(TAG_SHORT); return std::get<int16_t>(value); }
+	int32_t GetInt() const { Expect(TAG_INT); return std::get<int32_t>(value); }
+	int64_t GetLong() const { Expect(TAG_LONG); return std::get<int64_t>(value); }
+	float GetFloat() const { Expect(TAG_FLOAT); return std::get<float>(value); }
+	double GetDouble() const { Expect(TAG_DOUBLE); return std::get<double>(value); }
+	const std::string& GetString() const { Expect(TAG_STRING); return std::get<std::string>(value); }
+
+	// Lenient, typed getters with default value if a tag isn't found/invalid
+	bool GetBool(bool _default) const { return IsMissing() ? _default : GetBool(); }
+	int8_t GetByte(int8_t _default) const { return IsMissing() ? _default : GetByte(); }
+	int16_t GetShort(int16_t _default) const { return IsMissing() ? _default : GetShort(); }
+	int32_t GetInt(int32_t _default) const { return IsMissing() ? _default : GetInt(); }
+	int64_t GetLong(int64_t _default) const { return IsMissing() ? _default : GetLong(); }
+	float GetFloat(float _default) const { return IsMissing() ? _default : GetFloat(); }
+	double GetDouble(double _default) const { return IsMissing() ? _default : GetDouble(); }
+	std::string GetString(std::string _default) const { return IsMissing() ? std::move(_default) : GetString(); }
+
 	// Mutable
 	TagByteArray& GetByteArray() {
 		Expect(TAG_BYTEARRAY);
@@ -307,3 +282,17 @@ private:
 		}
 	}
 };
+
+// Ensures that std::variant and our TagType enum match up
+static_assert(std::is_same_v<std::variant_alternative_t<TAG_END, decltype(Tag::value)>, std::monostate>);
+static_assert(std::is_same_v<std::variant_alternative_t<TAG_BYTE, decltype(Tag::value)>, int8_t>);
+static_assert(std::is_same_v<std::variant_alternative_t<TAG_SHORT, decltype(Tag::value)>, int16_t>);
+static_assert(std::is_same_v<std::variant_alternative_t<TAG_INT, decltype(Tag::value)>, int32_t>);
+static_assert(std::is_same_v<std::variant_alternative_t<TAG_LONG, decltype(Tag::value)>, int64_t>);
+static_assert(std::is_same_v<std::variant_alternative_t<TAG_FLOAT, decltype(Tag::value)>, float>);
+static_assert(std::is_same_v<std::variant_alternative_t<TAG_DOUBLE, decltype(Tag::value)>, double>);
+static_assert(std::is_same_v<std::variant_alternative_t<TAG_BYTEARRAY, decltype(Tag::value)>, TagByteArray>);
+static_assert(std::is_same_v<std::variant_alternative_t<TAG_STRING, decltype(Tag::value)>, std::string>);
+static_assert(std::is_same_v<std::variant_alternative_t<TAG_LIST, decltype(Tag::value)>, TagList>);
+static_assert(std::is_same_v<std::variant_alternative_t<TAG_COMPOUND, decltype(Tag::value)>, TagCompound>);
+static_assert(std::is_same_v<std::variant_alternative_t<TAG_INTARRAY, decltype(Tag::value)>, TagIntArray>);

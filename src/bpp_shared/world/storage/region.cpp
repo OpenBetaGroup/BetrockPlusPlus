@@ -393,7 +393,7 @@ std::shared_ptr<Chunk> Region::DecodeDecompressedNbtData(std::vector<uint8_t>& _
 
 	int32_t cx = lvl.Get("xPos").GetInt();
 	int32_t cz = lvl.Get("zPos").GetInt();
-	bool tp = lvl.Get("TerrainPopulated").GetBool(false);
+	bool tp = lvl.Get("TerrainPopulated").GetBool(true);
 	lvl.Get("LastUpdate").GetLong();
 
 	const TagByteArray& blocks = lvl.Get("Blocks").GetByteArray();
