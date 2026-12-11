@@ -143,8 +143,6 @@ Tag TextNBTifier::LinkList(std::vector<Token>* _tokens, size_t& _stepper, std::s
 	}
 
 	Tag list(listType, _name);
-	if (listType == TAG_LIST)
-		list.GetList().type = nextToken.type;
 	_name = "";
 
 	Advance();
@@ -157,9 +155,11 @@ Tag TextNBTifier::LinkList(std::vector<Token>* _tokens, size_t& _stepper, std::s
 			continue;
 
 		if (listType == TAG_LIST) {
-			auto& listTag = tag.GetList();
-			if (listTag.type != tag.type)
-				Throw("Lists cannot except mismatched types!");
+			auto& listTag = list.GetList();
+			if (listTag.entries.empty())
+				listTag.type = tag.type;
+			else if (listTag.type != tag.type)
+				Throw("Lists cannot accept mismatched types!");
 			listTag.entries.push_back(tag);
 			continue;
 		}

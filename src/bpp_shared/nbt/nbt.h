@@ -24,11 +24,11 @@ struct NBTwriter {
 	NBTwriter(std::vector<uint8_t>& _out, Tag& _root) : pos(0) {
 		// root should be a TAG_Compound with whatever name you want (usually "")
 		// writeTag handles type byte + name + payload + TAG_END automatically
-		_out.resize(WriteTag(_out, _root, false, true));
-		WriteTag(_out, _root, false, false);
+		_out.resize(WriteTag(_out, _root, _root.name, false, true));
+		WriteTag(_out, _root, _root.name, false, false);
 	}
 
-	size_t WriteTag(std::vector<uint8_t>& _out, const Tag& _tag, const bool _payload = false,
+	size_t WriteTag(std::vector<uint8_t>& _out, const Tag& _tag, const std::string& _name, const bool _payload,
 	                const bool _dryRun = false) {
 		size_t size = 0;
 
@@ -38,7 +38,7 @@ struct NBTwriter {
 				_out[pos++] = (uint8_t(_tag.type));
 		}
 		if (!_payload && _tag.type != TAG_END)
-			size += WriteString(_out, _tag.name, _dryRun);
+			size += WriteString(_out, _name, _dryRun);
 
 		switch (_tag.type) {
 		case TAG_END:
@@ -89,15 +89,18 @@ struct NBTwriter {
 			const auto& listTag = _tag.GetList();
 			size += WriteI8(_out, int8_t(listTag.type), _dryRun);
 			size += WriteI32(_out, int32_t(listTag.entries.size()), _dryRun);
-			for (const Tag& element : listTag.entries)
-				size += WriteTag(_out, element, true, _dryRun);
+			for (const Tag& element : listTag.entries) {
+				if (element.type != listTag.type)
+					throw std::runtime_error("NBT: list element type mismatch");
+				size += WriteTag(_out, element, {}, true, _dryRun);
+			}
 			break;
 		}
 
 		case TAG_COMPOUND: {
 			const auto& compoundItems = _tag.GetCompound();
 			for (const auto& [key, child] : compoundItems)
-				size += WriteTag(_out, child, false, _dryRun);
+				size += WriteTag(_out, child, key, false, _dryRun);
 			// TAG_END terminates the compound
 			size += WriteI8(_out, int8_t(TAG_END), _dryRun);
 			break;
@@ -147,6 +150,8 @@ struct NBTwriter {
 	}
 
 	inline size_t WriteString(std::vector<uint8_t>& _out, const std::string& _s, const bool _dryRun = false) {
+		if (_s.size() > UINT16_MAX)
+			throw std::runtime_error("NBT: string too long");
 		if (!_dryRun) {
 			WriteI16(_out, int16_t(_s.size()));
 			memcpy(_out.data() + pos, _s.data(), _s.size());
@@ -224,15 +229,14 @@ struct NBTParser {
 			int8_t innerType = ReadI8();
 			int32_t count = ReadI32();
 
-			if (innerType == TAG_END && count > 0)
+			if (count < 0 || size_t(count) > length - pos || (innerType == TAG_END && count > 0))
 				throw std::runtime_error("Invalid TAG_List");
 
 			auto& listTag = tag.GetList();
+			listTag.type = TagType(innerType);
 			listTag.entries.reserve(size_t(count));
 			for (int i = 0; i < count; i++)
 				listTag.entries.emplace_back(ParsePayload(TagType(listTag.type)));
-
-			listTag.type = TagType(listTag.type);
 			break;
 		}
 

@@ -37,7 +37,7 @@ struct Tag;
 
 struct TagList {
 	TagType type = TAG_END; // element type for TAG_LIST
-	std::vector<Tag> entries = {};
+	std::vector<Tag> entries;
 };
 
 typedef std::unordered_map<std::string, Tag> TagCompound;
@@ -71,21 +71,27 @@ struct Tag {
 	Tag(TagType _type, std::string _name = {}) {
 		name = std::move(_name);
 		type = _type;
-		// Keep the variant in step with the type for the non-trivial payloads
-		if (type == TAG_BYTEARRAY)
-			value.emplace<std::vector<int8_t>>();
-		else if (type == TAG_INTARRAY)
-			value.emplace<std::vector<int32_t>>();
-		else if (type == TAG_STRING)
-			value.emplace<std::string>();
+		// Keep the variant in step with the type
+		switch (type) {
+		case TAG_END:
+		case TAG_BYTE: value.emplace<int8_t>(); break;
+		case TAG_SHORT: value.emplace<int16_t>(); break;
+		case TAG_INT: value.emplace<int32_t>(); break;
+		case TAG_LONG: value.emplace<int64_t>(); break;
+		case TAG_FLOAT: value.emplace<float>(); break;
+		case TAG_DOUBLE: value.emplace<double>(); break;
+		case TAG_STRING: value.emplace<std::string>(); break;
+		case TAG_BYTEARRAY: value.emplace<TagByteArray>(); break;
+		case TAG_INTARRAY: value.emplace<TagIntArray>(); break;
+		case TAG_LIST: value.emplace<TagList>(); break;
+		case TAG_COMPOUND: value.emplace<TagCompound>(); break;
+		}
 	}
 	// List init
-	Tag(TagType _type, TagType _listType, std::string _name = {}) {
+	Tag(TagType _type, TagType _listType, std::string _name = {}) : type(_type), name(std::move(_name)) {
 		if (_type != TAG_LIST)
-			return; // throw error
-		name = std::move(_name);
-		type = _type;
-		std::get<TagList>(value).type = _listType;
+			throw std::invalid_argument("Only TAG_LIST takes an element type");
+		value.emplace<TagList>().type = _listType;
 	}
 	// Regular tag init
 	Tag(int8_t _value, std::string _name = {})
@@ -124,7 +130,7 @@ struct Tag {
 	void SetValue(int64_t v) { type = TAG_LONG; value = v; }
 	void SetValue(float v)   { type = TAG_FLOAT; value = v; }
 	void SetValue(double v)  { type = TAG_DOUBLE; value = v; }
-	void SetValue(const std::string& _value) { type = TAG_STRING; value = std::move(_value); }
+	void SetValue(const std::string& _value) { type = TAG_STRING; value = _value; }
 
 	// Typed getters
 	int8_t GetByte() const {
@@ -266,7 +272,7 @@ struct Tag {
 private:
 	void Expect(TagType _t) const {
 		if (type != _t) {
-			Logger::Error << "Unexpected NBT type in getter! '" << _t << "'. Expected: '" << type << "'\n";
+			Logger::Error << "Unexpected NBT type in getter! '" << int(type) << "'. Expected: '" << int(_t) << "'\n";
 			throw std::runtime_error("Unexpected NBT type!");
 		}
 	}
