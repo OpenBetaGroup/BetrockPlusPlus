@@ -453,7 +453,7 @@ std::expected<std::vector<CommandTarget>, std::string> ResolveCmdTargets(std::st
 					actual = _candidate.entity->SerializeToNbt();
 			}
 
-			const bool represented = actual && actual->type == TAG_COMPOUND;
+			const bool represented = actual && actual->GetType() == TAG_COMPOUND;
 
 			for (const auto& [pattern, negate] : filters->nbt) {
 				const bool matches = represented && actual->Matches(pattern);

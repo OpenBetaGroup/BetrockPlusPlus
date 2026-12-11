@@ -114,11 +114,11 @@ void TileEntityPistonMoving::InstantFinish(WorldManager& _world) {
 
 Tag TileEntityPistonMoving::Serialize() {
 	auto root = TileEntity::Serialize();
-	root.compound["blockId"] = Tag{ .type = TAG_INT, .name = "blockId", .intValue = int32_t(storedBlock) };
-	root.compound["blockData"] = Tag{ .type = TAG_INT, .name = "blockData", .intValue = int32_t(storedMeta) };
-	root.compound["facing"] = Tag{ .type = TAG_INT, .name = "facing", .intValue = int32_t(orientation) };
+	root.Set("blockId", Tag(int32_t(storedBlock)));
+	root.Set("blockData", Tag(int32_t(storedMeta)));
+	root.Set("facing", Tag(int32_t(orientation)));
 	// Java saves lastProgress
-	root.compound["progress"] = Tag{ .type = TAG_FLOAT, .name = "progress", .floatValue = lastProgress };
-	root.compound["extending"] = Tag{ .type = TAG_BYTE, .name = "extending", .byteValue = int8_t(extending ? 1 : 0) };
+	root.Set("progress", Tag(lastProgress));
+	root.Set("extending", Tag(int8_t(extending ? 1 : 0)));
 	return root;
 }

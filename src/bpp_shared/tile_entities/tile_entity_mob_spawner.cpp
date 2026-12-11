@@ -113,12 +113,9 @@ void TileEntityMobSpawner::Tick(WorldManager& _world) {
 
 Tag TileEntityMobSpawner::Serialize() {
 	auto root = TileEntity::Serialize();
-
-	auto vEntityId = Tag{ .type = TAG_STRING, .name = "EntityId", .longValue = 0, .stringValue = entityId };
-	auto vDelay = Tag{ .type = TAG_SHORT, .name = "Delay", .shortValue = delay };
-
-	root.compound["EntityId"] = vEntityId;
-	root.compound["Delay"] = vDelay;
+	
+	root.Set("EntityId", Tag(entityId));
+	root.Set("Delay", Tag(delay));
 
 	return root;
 }

@@ -43,10 +43,10 @@ void MobileEntity::OnDeath(Entity* /*_killer*/, DamageType /*_type*/) {
 void MobileEntity::LoadFromNbt(Tag& _nbt) {
 	Entity::LoadFromNbt(_nbt);
 
-	this->health = _nbt.Has("Health") ? _nbt.compound["Health"].GetShort() : maxHealth;
-	this->hurtResistantTime = _nbt.Has("HurtTime") ? _nbt.compound["HurtTime"].GetShort() : 0;
-	this->deathTime = _nbt.Has("DeathTime") ? _nbt.compound["DeathTime"].GetShort() : 0;
-	this->attackTime = _nbt.Has("AttackTime") ? _nbt.compound["AttackTime"].GetShort() : 0;
+	this->health = _nbt.Get("Health").GetShort(maxHealth);
+	this->hurtResistantTime = _nbt.Get("HurtTime").GetShort(0);
+	this->deathTime = _nbt.Get("DeathTime").GetShort(0);
+	this->attackTime = _nbt.Get("AttackTime").GetShort(0);
 }
 
 void MobileEntity::ApplyFall(float _fallDistance) {
@@ -61,29 +61,11 @@ std::optional<Tag> MobileEntity::SerializeToNbt() {
 	if (!tag)
 		return std::nullopt;
 
-	// Our additions
-	Tag healthTag;
-	healthTag.name = "Health";
-	healthTag.type = TAG_SHORT;
-	healthTag.shortValue = this->health;
-	Tag hurtTimeTag;
-	hurtTimeTag.name = "HurtTime";
-	hurtTimeTag.type = TAG_SHORT;
-	hurtTimeTag.shortValue = this->hurtResistantTime;
-	Tag deathTimeTag;
-	deathTimeTag.name = "DeathTime";
-	deathTimeTag.type = TAG_SHORT;
-	deathTimeTag.shortValue = this->deathTime;
-	Tag attackTimeTag;
-	attackTimeTag.name = "AttackTime";
-	attackTimeTag.type = TAG_SHORT;
-	attackTimeTag.shortValue = this->attackTime;
-
 	// Add our additions to the base tag
-	tag->compound["Health"] = healthTag;
-	tag->compound["HurtTime"] = hurtTimeTag;
-	tag->compound["DeathTime"] = deathTimeTag;
-	tag->compound["AttackTime"] = attackTimeTag;
+	tag->Set("Health", Tag(int16_t(this->health)));
+	tag->Set("HurtTime", Tag(int16_t(this->hurtResistantTime)));
+	tag->Set("DeathTime", Tag(int16_t(this->deathTime)));
+	tag->Set("AttackTime", Tag(int16_t(this->attackTime)));
 
 	return tag;
 }

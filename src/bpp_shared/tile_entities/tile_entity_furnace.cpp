@@ -160,18 +160,11 @@ Tag TileEntityFurnace::Serialize() {
 	auto root = TileEntity::Serialize();
 	SerializeInventory(root, inventory);
 
-	root.compound["BurnTime"] = Tag{ .type = TAG_SHORT,
-		                             .name = "BurnTime",
-		                             .shortValue = static_cast<int16_t>(burnTime) };
-
+	root.Set("BurnTime", Tag(static_cast<int16_t>(burnTime)));
 	// Vanilla doesn't save this, but it's better if we do.
 	// Prevents a bug where progress bar is displayed wrong after world load
-	root.compound["MaxBurnTime"] = Tag{ .type = TAG_SHORT,
-		                                .name = "MaxBurnTime",
-		                                .shortValue = static_cast<int16_t>(maxBurnTime) };
-	root.compound["CookTime"] = Tag{ .type = TAG_SHORT,
-		                             .name = "CookTime",
-		                             .shortValue = static_cast<int16_t>(cookTime) };
+	root.Set("MaxBurnTime", Tag(static_cast<int16_t>(maxBurnTime)));
+	root.Set("CookTime", Tag(static_cast<int16_t>(cookTime)));
 
 	return root;
 }

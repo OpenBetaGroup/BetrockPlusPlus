@@ -7,6 +7,7 @@
 #pragma once
 #include "helpers/deflate_pool.h"
 #include "helpers/file_handle.h"
+#include "constants.h"
 #include "java_math.h"
 #include "logger.h"
 #include "logstream.h"
@@ -194,47 +195,21 @@ struct SaveManager {
 
 		// Parse NBT
 		NBTParser parser(raw->data(), raw->size());
-		Tag data = parser.root.Get("Data");
+		auto& data = parser.root.Get("Data");
 
-		auto CheckAndAssignDefault = [&](std::string tagName, TagType type, auto defaultValue) {
-			if (!data.compound.count(tagName)) {
-				Logger::Warning << "Tag " << tagName << " not found in level.dat!\n";
-				Tag tag;
-				tag.type = type;
-				tag.name = std::move(tagName);
-				tag.Set(defaultValue);
-				data.compound[tag.name] = std::move(tag);
-			}
-		};
-
-		// Check to make sure we have valid tags
-		CheckAndAssignDefault("RandomSeed", TAG_LONG, 0);
-		CheckAndAssignDefault("SpawnX", TAG_INT, 0);
-		CheckAndAssignDefault("SpawnY", TAG_INT, 64);
-		CheckAndAssignDefault("SpawnZ", TAG_INT, 0);
-		CheckAndAssignDefault("rainTime", TAG_INT, 0);
-		CheckAndAssignDefault("thunderTime", TAG_INT, 0);
-		CheckAndAssignDefault("raining", TAG_BYTE, 0);
-		CheckAndAssignDefault("Time", TAG_LONG, 0);
-		CheckAndAssignDefault("thundering", TAG_BYTE, 0);
-		CheckAndAssignDefault("version", TAG_INT, 19132);
-		CheckAndAssignDefault("LastPlayed", TAG_LONG, 0);
-		CheckAndAssignDefault("LevelName", TAG_STRING, "world");
-		CheckAndAssignDefault("SizeOnDisk", TAG_LONG, 0);
-
-		currentLevelData.randomSeed = data.Get("RandomSeed").longValue;
-		currentLevelData.spawnPoint.x = data.Get("SpawnX").intValue;
-		currentLevelData.spawnPoint.y = data.Get("SpawnY").intValue;
-		currentLevelData.spawnPoint.z = data.Get("SpawnZ").intValue;
-		currentLevelData.rainTime = data.Get("rainTime").intValue;
-		currentLevelData.thunderTime = data.Get("thunderTime").intValue;
-		currentLevelData.raining = data.Get("raining").byteValue;
-		currentLevelData.time = data.Get("Time").longValue;
-		currentLevelData.thundering = data.Get("thundering").byteValue;
-		currentLevelData.version = data.Get("version").intValue;
-		currentLevelData.lastPlayed = data.Get("LastPlayed").longValue;
-		currentLevelData.levelName = data.Get("LevelName").stringValue;
-		currentLevelData.sizeOnDisk = data.Get("SizeOnDisk").longValue;
+		currentLevelData.randomSeed = data.Get("RandomSeed").GetLong(0);
+		currentLevelData.spawnPoint.x = data.Get("SpawnX").GetInt(0);
+		currentLevelData.spawnPoint.y = data.Get("SpawnY").GetInt(64);
+		currentLevelData.spawnPoint.z = data.Get("SpawnZ").GetInt(0);
+		currentLevelData.rainTime = data.Get("rainTime").GetInt(0);
+		currentLevelData.thunderTime = data.Get("thunderTime").GetInt(0);
+		currentLevelData.raining = data.Get("raining").GetBool(false);
+		currentLevelData.time = data.Get("Time").GetLong(0);
+		currentLevelData.thundering = data.Get("thundering").GetBool(false);
+		currentLevelData.version = data.Get("version").GetInt(19132);
+		currentLevelData.lastPlayed = data.Get("LastPlayed").GetLong(0);
+		currentLevelData.levelName = data.Get("LevelName").GetString("world");
+		currentLevelData.sizeOnDisk = data.Get("SizeOnDisk").GetLong(0);
 
 		return true;
 	}
@@ -260,81 +235,22 @@ struct SaveManager {
 			levelBackupDone = true;
 		}
 
-		Tag root;
-		root.type = TAG_COMPOUND;
-		root.name = "";
-
-		Tag data;
-		data.type = TAG_COMPOUND;
-		data.name = "Data";
-
-		Tag randomSeed;
-		randomSeed.type = TAG_LONG;
-		randomSeed.name = "RandomSeed";
-		randomSeed.longValue = _levelData.randomSeed;
-		Tag spawnX;
-		spawnX.type = TAG_INT;
-		spawnX.name = "SpawnX";
-		spawnX.intValue = _levelData.spawnPoint.x;
-		Tag spawnY;
-		spawnY.type = TAG_INT;
-		spawnY.name = "SpawnY";
-		spawnY.intValue = _levelData.spawnPoint.y;
-		Tag spawnZ;
-		spawnZ.type = TAG_INT;
-		spawnZ.name = "SpawnZ";
-		spawnZ.intValue = _levelData.spawnPoint.z;
-		Tag rainTime;
-		rainTime.type = TAG_INT;
-		rainTime.name = "rainTime";
-		rainTime.intValue = _levelData.rainTime;
-		Tag thunderTime;
-		thunderTime.type = TAG_INT;
-		thunderTime.name = "thunderTime";
-		thunderTime.intValue = _levelData.thunderTime;
-		Tag raining;
-		raining.type = TAG_BYTE;
-		raining.name = "raining";
-		raining.byteValue = _levelData.raining;
-		Tag time;
-		time.type = TAG_LONG;
-		time.name = "Time";
-		time.longValue = _levelData.time;
-		Tag thundering;
-		thundering.type = TAG_BYTE;
-		thundering.name = "thundering";
-		thundering.byteValue = _levelData.thundering;
-		Tag version;
-		version.type = TAG_INT;
-		version.name = "version";
-		version.intValue = _levelData.version;
-		Tag lastPlayed;
-		lastPlayed.type = TAG_LONG;
-		lastPlayed.name = "LastPlayed";
-		lastPlayed.longValue = _levelData.lastPlayed;
-		Tag levelName;
-		levelName.type = TAG_STRING;
-		levelName.name = "LevelName";
-		levelName.stringValue = _levelData.levelName;
-		Tag sizeOnDisk;
-		sizeOnDisk.type = TAG_LONG;
-		sizeOnDisk.name = "SizeOnDisk";
-		sizeOnDisk.longValue = _levelData.sizeOnDisk;
-
-		data.compound["RandomSeed"] = randomSeed;
-		data.compound["SpawnX"] = spawnX;
-		data.compound["SpawnY"] = spawnY;
-		data.compound["SpawnZ"] = spawnZ;
-		data.compound["rainTime"] = rainTime;
-		data.compound["thunderTime"] = thunderTime;
-		data.compound["raining"] = raining;
-		data.compound["Time"] = time;
-		data.compound["thundering"] = thundering;
-		data.compound["version"] = version;
-		data.compound["LastPlayed"] = lastPlayed;
-		data.compound["LevelName"] = levelName;
-		data.compound["SizeOnDisk"] = sizeOnDisk;
-		root.compound["Data"] = data;
+		Tag data(TAG_COMPOUND, "Data");
+		data.Set("RandomSeed", Tag(_levelData.randomSeed));
+		data.Set("SpawnX", Tag(_levelData.spawnPoint.x));
+		data.Set("SpawnY", Tag(_levelData.spawnPoint.y));
+		data.Set("SpawnZ", Tag(_levelData.spawnPoint.z));
+		data.Set("rainTime", Tag(_levelData.rainTime));
+		data.Set("thunderTime", Tag(_levelData.thunderTime));
+		data.Set("raining", Tag(_levelData.raining));
+		data.Set("Time", Tag(_levelData.time));
+		data.Set("thundering", Tag(_levelData.thundering));
+		data.Set("version", Tag(_levelData.version));
+		data.Set("LastPlayed", Tag(_levelData.lastPlayed));
+		data.Set("LevelName", Tag(_levelData.levelName));
+		data.Set("SizeOnDisk", Tag(_levelData.sizeOnDisk));
+		Tag root(TAG_COMPOUND);
+		root.Set("Data", std::move(data));
 
 		std::vector<uint8_t> raw;
 		NBTwriter writer(raw, root);
@@ -403,134 +319,56 @@ struct SaveManager {
 		if (!raw)
 			return GetNewPlayerNbt();
 		NBTParser parser(raw->data(), raw->size());
-		return parser.root;
+		return std::move(parser.root);
 	}
 
 	Tag GetNewPlayerNbt() {
-		Tag root;
-		root.type = TAG_COMPOUND;
-		root.name = "";
-
-		Tag motion;
-		motion.type = TAG_LIST;
-		motion.name = "Motion";
-		motion.listType = TAG_DOUBLE;
-		Tag sleepTimer;
-		sleepTimer.type = TAG_SHORT;
-		sleepTimer.name = "SleepTimer";
-		sleepTimer.shortValue = 0;
-		Tag health;
-		health.type = TAG_SHORT;
-		health.name = "Health";
-		health.shortValue = 20;
-		Tag air;
-		air.type = TAG_SHORT;
-		air.name = "Air";
-		air.shortValue = 300;
-		Tag onGround;
-		onGround.type = TAG_BYTE;
-		onGround.name = "OnGround";
-		onGround.byteValue = 0;
-		Tag dimension;
-		dimension.type = TAG_INT;
-		dimension.name = "Dimension";
-		dimension.intValue = 0;
-		Tag rotation;
-		rotation.type = TAG_LIST;
-		rotation.name = "Rotation";
-		rotation.listType = TAG_FLOAT;
-		Tag fallDistance;
-		fallDistance.type = TAG_FLOAT;
-		fallDistance.name = "FallDistance";
-		fallDistance.floatValue = 0.0f;
-		Tag sleeping;
-		sleeping.type = TAG_BYTE;
-		sleeping.name = "Sleeping";
-		sleeping.byteValue = 0;
-		Tag pos;
-		pos.type = TAG_LIST;
-		pos.name = "Pos";
-		pos.listType = TAG_DOUBLE;
-		Tag deathTime;
-		deathTime.type = TAG_SHORT;
-		deathTime.name = "DeathTime";
-		deathTime.shortValue = 0;
-		Tag fire;
-		fire.type = TAG_SHORT;
-		fire.name = "Fire";
-		fire.shortValue = -20;
-		Tag hurtTime;
-		hurtTime.type = TAG_SHORT;
-		hurtTime.name = "HurtTime";
-		hurtTime.shortValue = 0;
-		Tag attackTime;
-		attackTime.type = TAG_SHORT;
-		attackTime.name = "AttackTime";
-		attackTime.shortValue = 0;
-		Tag inventory;
-		inventory.type = TAG_LIST;
-		inventory.name = "Inventory";
-		inventory.listType = TAG_COMPOUND;
-
-		// Initialize our position with a default
-		Tag posX;
-		posX.type = TAG_DOUBLE;
-		posX.doubleValue = -1;
-		Tag posY;
-		posY.type = TAG_DOUBLE;
-		posY.doubleValue = -1000000;
-		Tag posZ;
-		posZ.type = TAG_DOUBLE;
-		posZ.doubleValue = -1;
-		pos.list.push_back(posX);
-		pos.list.push_back(posY);
-		pos.list.push_back(posZ);
-
-		Tag rotX;
-		rotX.type = TAG_FLOAT;
-		rotX.floatValue = 0.0f;
-		Tag rotY;
-		rotY.type = TAG_FLOAT;
-		rotY.floatValue = 0.0f;
-		rotation.list.push_back(rotX);
-		rotation.list.push_back(rotY);
-
+		Tag root(TAG_COMPOUND);
 		// Initialize our velocity with a default
-		Tag movX;
-		movX.type = TAG_DOUBLE;
-		movX.doubleValue = 0.0;
-		Tag movY;
-		movY.type = TAG_DOUBLE;
-		movY.doubleValue = 0.0;
-		Tag movZ;
-		movZ.type = TAG_DOUBLE;
-		movZ.doubleValue = 0.0;
-		motion.list.push_back(movX);
-		motion.list.push_back(movY);
-		motion.list.push_back(movZ);
-
-		root.compound["Motion"] = motion;
-		root.compound["SleepTimer"] = sleepTimer;
-		root.compound["Health"] = health;
-		root.compound["Air"] = air;
-		root.compound["OnGround"] = onGround;
-		root.compound["Dimension"] = dimension;
-		root.compound["Rotation"] = rotation;
-		root.compound["FallDistance"] = fallDistance;
-		root.compound["Sleeping"] = sleeping;
-		root.compound["Pos"] = pos;
-		root.compound["DeathTime"] = deathTime;
-		root.compound["Fire"] = fire;
-		root.compound["HurtTime"] = hurtTime;
-		root.compound["AttackTime"] = attackTime;
-		root.compound["Inventory"] = inventory;
+		{
+			Tag motion(TAG_LIST, TAG_DOUBLE);
+			auto& motionItems = motion.GetList().entries;
+			motionItems.push_back(Tag(0.0));
+			motionItems.push_back(Tag(0.0));
+			motionItems.push_back(Tag(0.0));
+			root.Set("Motion", motion);
+		}
+		// Initialize our rotation with a default
+		{
+			Tag rotation(TAG_LIST, TAG_FLOAT);
+			auto& rotationItems = rotation.GetList().entries;
+			rotationItems.push_back(Tag(0.0f));
+			rotationItems.push_back(Tag(0.0f));
+			root.Set("Rotation", rotation);
+		}
+		// Initialize our position with a default
+		{
+			Tag pos(TAG_LIST, TAG_DOUBLE);
+			auto& posItems = pos.GetList().entries;
+			posItems.push_back(Tag(NEW_PLAYER_POS_X));
+			posItems.push_back(Tag(NEW_PLAYER_POS_Y));
+			posItems.push_back(Tag(NEW_PLAYER_POS_Z));
+			root.Set("Pos", pos);
+		}
+		root.Set("SleepTimer", Tag(int16_t{0}));
+		root.Set("Health", Tag(int16_t{20}));
+		root.Set("Air", Tag(int16_t{300}));
+		root.Set("OnGround", Tag(int8_t{0}));
+		root.Set("Dimension", Tag(int32_t{0}));
+		root.Set("FallDistance", Tag(0.0f));
+		root.Set("Sleeping", Tag(int8_t{0}));
+		root.Set("DeathTime", Tag(int16_t{0}));
+		root.Set("Fire", Tag(int16_t{-20}));
+		root.Set("HurtTime", Tag(int16_t{0}));
+		root.Set("AttackTime", Tag(int16_t{0}));
+		root.Set("Inventory", Tag(TAG_LIST, TAG_COMPOUND));
 		return root;
 	}
 
 	bool SavePlayerNbt(const std::string& _playerName, Tag& _playerData) const {
 		try {
 			// Check to see if we have a root compound tag
-			if (_playerData.type != TAG_COMPOUND) {
+			if (_playerData.GetType() != TAG_COMPOUND) {
 				return false;
 			}
 			std::vector<uint8_t> raw;
