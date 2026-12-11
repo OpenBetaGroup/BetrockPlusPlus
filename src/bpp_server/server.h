@@ -57,9 +57,6 @@ class PublicServer;
 
 // Base server: owns the game runtime and everything needed to simulate the world and talk
 // to already-connected sessions (packet handling, chunk sending, entity tracking, commands).
-// It knows nothing about listening sockets, authentication, the console or admin lists;
-// those live in PublicServer (dedicated server). InternalServer (integrated/singleplayer)
-// feeds it sessions over local pipes instead.
 class Server {
 public:
 	Server();
@@ -87,7 +84,7 @@ public:
 		return nullptr;
 	}
 
-	// ---- Login policy hooks (used by PlayerConnStateManager) ----
+	// Login hooks
 	// Return a kick reason to refuse the login, or nullopt to let the player in.
 	virtual std::optional<std::string> CheckLoginAllowed(const PlayerSessionMP& /*_session*/,
 	                                                     const std::string& /*_username*/) {
@@ -115,6 +112,7 @@ protected:
 public:
 	Runtime gameRuntime;
 	ChunkSender chunkSender;
+	PlayerConnStateManager connStateManager;
 
 	// Performance metric
 	std::atomic<double> averageTickMs{ 0.0 };
@@ -343,8 +341,6 @@ protected:
 		return Int32_3{ _pos.x, _pos.z, int32_t(_dimension) };
 	}
 	static constexpr int MAX_TICK_CATCH_UP = 5;
-
-	PlayerConnStateManager connStateManager;
 
 	// Global players and dimensional players
 	std::vector<std::shared_ptr<PlayerSessionMP>> players;
