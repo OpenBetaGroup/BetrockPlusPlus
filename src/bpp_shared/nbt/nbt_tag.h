@@ -132,7 +132,7 @@ struct Tag {
 	void SetValue(int64_t _value) { value = _value; }
 	void SetValue(float _value)   { value = _value; }
 	void SetValue(double _value)  { value = _value; }
-	void SetValue(const std::string& _value) { value = _value; }
+	void SetValue(std::string _value) { value = std::move(_value); }
 
 	bool IsMissing() const {
 		return std::holds_alternative<std::monostate>(value);
