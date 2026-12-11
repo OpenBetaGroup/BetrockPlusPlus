@@ -234,23 +234,22 @@ struct SaveManager {
 			levelBackupDone = true;
 		}
 
-		Tag root(TAG_COMPOUND);
 		Tag data(TAG_COMPOUND, "Data");
-		auto& dataItems = data.GetCompound();
-		dataItems["RandomSeed"]	= Tag(_levelData.randomSeed, "RandomSeed");
-		dataItems["SpawnX"]	= Tag(_levelData.spawnPoint.x, "SpawnX");
-		dataItems["SpawnY"] = Tag(_levelData.spawnPoint.y, "SpawnY");
-		dataItems["SpawnZ"] = Tag(_levelData.spawnPoint.z, "SpawnZ");
-		dataItems["rainTime"] = Tag(_levelData.rainTime, "rainTime");
-		dataItems["thunderTime"] = Tag(_levelData.thunderTime, "thunderTime");
-		dataItems["raining"] = Tag(_levelData.raining, "raining");
-		dataItems["Time"] = Tag(_levelData.time, "Time");
-		dataItems["thundering"] = Tag(_levelData.thundering, "thundering");
-		dataItems["version"] = Tag(_levelData.version, "version");
-		dataItems["LastPlayed"] = Tag(_levelData.lastPlayed, "LastPlayed");
-		dataItems["LevelName"] = Tag(_levelData.levelName, "LevelName");
-		dataItems["SizeOnDisk"] = Tag(_levelData.sizeOnDisk, "SizeOnDisk");
-		root.GetCompound()["Data"] = std::move(data); 
+		data.Set("RandomSeed", Tag(_levelData.randomSeed));
+		data.Set("SpawnX", Tag(_levelData.spawnPoint.x));
+		data.Set("SpawnY", Tag(_levelData.spawnPoint.y));
+		data.Set("SpawnZ", Tag(_levelData.spawnPoint.z));
+		data.Set("rainTime", Tag(_levelData.rainTime));
+		data.Set("thunderTime", Tag(_levelData.thunderTime));
+		data.Set("raining", Tag(_levelData.raining));
+		data.Set("Time", Tag(_levelData.time));
+		data.Set("thundering", Tag(_levelData.thundering));
+		data.Set("version", Tag(_levelData.version));
+		data.Set("LastPlayed", Tag(_levelData.lastPlayed));
+		data.Set("LevelName", Tag(_levelData.levelName));
+		data.Set("SizeOnDisk", Tag(_levelData.sizeOnDisk));
+		Tag root(TAG_COMPOUND);
+		root.Set("Data", std::move(data));
 
 		std::vector<uint8_t> raw;
 		NBTwriter writer(raw, root);
@@ -324,45 +323,44 @@ struct SaveManager {
 
 	Tag GetNewPlayerNbt() {
 		Tag root(TAG_COMPOUND);
-		auto& rootItems = root.GetCompound();
 		// Initialize our velocity with a default
 		{
-			Tag motion(TAG_LIST, TAG_DOUBLE, "Motion");
+			Tag motion(TAG_LIST, TAG_DOUBLE);
 			auto& motionItems = motion.GetList().entries;
 			motionItems.push_back(Tag(-1.0));
 			motionItems.push_back(Tag(-1000000.0));
 			motionItems.push_back(Tag(-1.0));
-			rootItems["Motion"] = motion;
+			root.Set("Motion", motion);
 		}
 		// Initialize our rotation with a default
 		{
-			Tag rotation(TAG_LIST, TAG_FLOAT, "Rotation");
+			Tag rotation(TAG_LIST, TAG_FLOAT);
 			auto& rotationItems = rotation.GetList().entries;
 			rotationItems.push_back(Tag(0.0f));
 			rotationItems.push_back(Tag(0.0f));
-			rootItems["Rotation"] = rotation;
+			root.Set("Rotation", rotation);
 		}
 		// Initialize our position with a default
 		{
-			Tag pos(TAG_LIST, TAG_DOUBLE, "Pos");
+			Tag pos(TAG_LIST, TAG_DOUBLE);
 			auto& posItems = pos.GetList().entries;
 			posItems.push_back(Tag(0.0));
 			posItems.push_back(Tag(0.0));
 			posItems.push_back(Tag(0.0));
-			rootItems["Pos"] = pos;
+			root.Set("Pos", pos);
 		}
-		rootItems["SleepTimer"] = Tag(int16_t{0}, "SleepTimer");
-		rootItems["Health"] = Tag(int16_t{20}, "Health");
-		rootItems["Air"] = Tag(int16_t{300}, "Air");
-		rootItems["OnGround"] = Tag(int8_t{0}, "OnGround");
-		rootItems["Dimension"] = Tag(int32_t{0}, "Dimension");
-		rootItems["FallDistance"] = Tag(0.0f, "FallDistance");
-		rootItems["Sleeping"] = Tag(int8_t{0}, "Sleeping");
-		rootItems["DeathTime"] = Tag(int16_t{0}, "DeathTime");
-		rootItems["Fire"] = Tag(int16_t{-20}, "Fire");
-		rootItems["HurtTime"] = Tag(int16_t{0}, "HurtTime");
-		rootItems["AttackTime"] = Tag(int16_t{0}, "AttackTime");
-		rootItems["Inventory"] = Tag(TAG_LIST, TAG_COMPOUND, "Inventory");
+		root.Set("SleepTimer", Tag(int16_t{0}));
+		root.Set("Health", Tag(int16_t{20}));
+		root.Set("Air", Tag(int16_t{300}));
+		root.Set("OnGround", Tag(int8_t{0}));
+		root.Set("Dimension", Tag(int32_t{0}));
+		root.Set("FallDistance", Tag(0.0f));
+		root.Set("Sleeping", Tag(int8_t{0}));
+		root.Set("DeathTime", Tag(int16_t{0}));
+		root.Set("Fire", Tag(int16_t{-20}));
+		root.Set("HurtTime", Tag(int16_t{0}));
+		root.Set("AttackTime", Tag(int16_t{0}));
+		root.Set("Inventory", Tag(TAG_LIST, TAG_COMPOUND));
 		return root;
 	}
 
