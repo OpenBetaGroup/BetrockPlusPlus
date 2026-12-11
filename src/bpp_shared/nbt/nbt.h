@@ -107,7 +107,7 @@ struct NBTwriter {
 		}
 
 		default:
-			throw std::runtime_error("Unknown tag type: " + std::to_string(_tag.GetType()));
+			throw std::runtime_error("NBT: Unknown tag type: " + std::to_string(_tag.GetType()));
 		}
 
 		return size;
@@ -171,7 +171,7 @@ struct NBTParser {
 	NBTParser(uint8_t* _pdata, size_t _plength) : data(_pdata), length(_plength), pos(0) {
 		root = ParseTag();
 		if (root.GetType() != TAG_COMPOUND)
-			throw std::runtime_error("NBT root tag is not a compound!");
+			throw std::runtime_error("NBT: Root tag is not a compound!");
 	}
 
 	// Parse a tag, either with type and name bytes (parseTag) or just a payload (parsePayload)
@@ -250,7 +250,7 @@ struct NBTParser {
 		}
 
 		default:
-			throw std::runtime_error("Unsupported payload type in list");
+			throw std::runtime_error("NBT: Unsupported payload type in list");
 		}
 
 		return tag;
@@ -259,7 +259,7 @@ struct NBTParser {
 	// Parse a tag including its type byte and name
 	Tag ParseTag() {
 		if (pos >= length)
-			throw std::runtime_error("Unexpected end of NBT data");
+			throw std::runtime_error("NBT: Unexpected end of NBT data");
 
 		TagType type = TagType(data[pos++]);
 		if (type == TAG_END)
