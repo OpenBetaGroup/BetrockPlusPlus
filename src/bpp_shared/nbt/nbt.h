@@ -62,7 +62,7 @@ struct NBTwriter {
 			size += WriteF64(_out, _tag.GetDouble(), _dryRun);
 			break;
 		case TAG_STRING:
-			size += WriteString(_out, _tag.GetString(), _dryRun);
+			size += WriteString(_out, std::get<std::string>(_tag.value), _dryRun);
 			break;
 
 		case TAG_BYTEARRAY: {
@@ -206,8 +206,7 @@ struct NBTParser {
 			if (count < 0 || pos + size_t(count) > length) [[unlikely]]
 				throw std::runtime_error("NBT: byte array out of bounds");
 			auto& arr = tag.value.emplace<std::vector<int8_t>>();
-			arr.resize(count);
-			std::copy_n(data + pos, count, arr.data());
+			arr.assign(data + pos, data + pos + count);
 			pos += count;
 			break;
 		}

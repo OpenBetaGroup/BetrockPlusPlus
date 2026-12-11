@@ -94,6 +94,8 @@ struct Tag {
 		value.emplace<TagList>().type = _listType;
 	}
 	// Regular tag init
+	Tag(bool _value, std::string _name = {})
+		: type(TAG_BYTE), name(std::move(_name)), value(int8_t(_value)) {}
 	Tag(int8_t _value, std::string _name = {})
 		: type(TAG_BYTE), name(std::move(_name)), value(_value) {}
 	Tag(int16_t _value, std::string _name = {})
@@ -124,12 +126,13 @@ struct Tag {
 	Tag(T, std::string = {}) = delete;
 
 	// Typed value setter
-	void SetValue(int8_t v)  { type = TAG_BYTE; value = v; }
-	void SetValue(int16_t v) { type = TAG_SHORT; value = v; }
-	void SetValue(int32_t v) { type = TAG_INT; value = v; }
-	void SetValue(int64_t v) { type = TAG_LONG; value = v; }
-	void SetValue(float v)   { type = TAG_FLOAT; value = v; }
-	void SetValue(double v)  { type = TAG_DOUBLE; value = v; }
+	void SetValue(bool _value)  { type = TAG_BYTE; value = int8_t(_value); }
+	void SetValue(int8_t _value)  { type = TAG_BYTE; value = _value; }
+	void SetValue(int16_t _value) { type = TAG_SHORT; value = _value; }
+	void SetValue(int32_t _value) { type = TAG_INT; value = _value; }
+	void SetValue(int64_t _value) { type = TAG_LONG; value = _value; }
+	void SetValue(float _value)   { type = TAG_FLOAT; value = _value; }
+	void SetValue(double _value)  { type = TAG_DOUBLE; value = _value; }
 	void SetValue(const std::string& _value) { type = TAG_STRING; value = _value; }
 
 	// Typed getters with default value if a tag isn't found/invalid

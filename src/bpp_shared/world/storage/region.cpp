@@ -394,22 +394,18 @@ std::shared_ptr<Chunk> Region::DecodeDecompressedNbtData(std::vector<uint8_t>& _
 
 	int32_t cx = lvl.Get("xPos").GetInt();
 	int32_t cz = lvl.Get("zPos").GetInt();
-	bool tp = true;
-	lvl.Has("TerrainPopulated") ? tp = lvl.Get("TerrainPopulated").GetByte() != 0 : tp = 1;
+	bool tp = lvl.Get("TerrainPopulated").GetBool(false);
 	lvl.Get("LastUpdate").GetLong();
 
-	const auto& blocks = lvl.Get("Blocks").GetByteArray();
-	const auto& data = lvl.Get("Data").GetByteArray();
-	const auto& blockLight = lvl.Get("BlockLight").GetByteArray();
-	const auto& skyLight = lvl.Get("SkyLight").GetByteArray();
-	const auto& heightMap = lvl.Get("HeightMap").GetByteArray();
-	const auto& tileEntities = lvl.Get("TileEntities").GetList().entries;
-
-	std::vector<Tag> empty = {};
-	const auto& entities = lvl.Has("Entities") ? lvl.Get("Entities").GetList().entries : empty;
+	const TagByteArray& blocks = lvl.Get("Blocks").GetByteArray();
+	const TagByteArray& data = lvl.Get("Data").GetByteArray();
+	const TagByteArray& blockLight = lvl.Get("BlockLight").GetByteArray();
+	const TagByteArray& skyLight = lvl.Get("SkyLight").GetByteArray();
+	const TagByteArray& heightMap = lvl.Get("HeightMap").GetByteArray();
+	const auto& tileEntityEntries = lvl.Get("TileEntities").GetList().entries;
 
 	// Setup our chunk
-	auto chunk = std::make_shared<Chunk>();
+	std::shared_ptr<Chunk> chunk = std::make_shared<Chunk>();
 	chunk->cpos = Int32_2{ cx, cz };
 	chunk->state = tp ? ChunkState::Populated : ChunkState::Generated;
 	chunk->isTerrainPopulated = tp;
@@ -443,10 +439,12 @@ std::shared_ptr<Chunk> Region::DecodeDecompressedNbtData(std::vector<uint8_t>& _
 	}
 
 	// Load our entities
-	chunk->entityTags = std::move(entities);
+	TagCompound& items = parser.root.GetCompound().at("Level").GetCompound();
+	if (auto it = items.find("Entities"); it != items.end())
+		chunk->entityTags = std::move(it->second.GetList().entries);
 
 	// Load our tile entities
-	for (const Tag& te : tileEntities) {
+	for (const Tag& te : tileEntityEntries) {
 		chunk->tileEntities.push_back(TileEntityHelper::CreateTileEntityShared(te));
 	}
 

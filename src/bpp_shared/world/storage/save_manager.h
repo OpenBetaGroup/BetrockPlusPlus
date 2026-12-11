@@ -194,45 +194,21 @@ struct SaveManager {
 
 		// Parse NBT
 		NBTParser parser(raw->data(), raw->size());
-		Tag data = parser.root.Get("Data");
-		auto& dataItems = data.GetCompound();
+		auto& data = parser.root.Get("Data");
 
-		auto CheckAndAssignDefault = [&](std::string tagName, auto defaultValue) {
-			if (!dataItems.count(tagName)) {
-				Logger::Warning << "Tag " << tagName << " not found in level.dat!\n";
-				Tag tag(defaultValue, tagName);
-				dataItems[tagName] = std::move(tag);
-			}
-		};
-
-		// Check to make sure we have valid tags
-		CheckAndAssignDefault("RandomSeed", int64_t{0});
-		CheckAndAssignDefault("SpawnX", int32_t{0});
-		CheckAndAssignDefault("SpawnY", int32_t{64});
-		CheckAndAssignDefault("SpawnZ", int32_t{0});
-		CheckAndAssignDefault("rainTime", int32_t{0});
-		CheckAndAssignDefault("thunderTime", int32_t{0});
-		CheckAndAssignDefault("raining", int8_t{0});
-		CheckAndAssignDefault("Time", int64_t{0});
-		CheckAndAssignDefault("thundering", int8_t{0});
-		CheckAndAssignDefault("version", int32_t{19132});
-		CheckAndAssignDefault("LastPlayed", int64_t{0});
-		CheckAndAssignDefault("LevelName", "world");
-		CheckAndAssignDefault("SizeOnDisk", int64_t{0});
-
-		currentLevelData.randomSeed = data.Get("RandomSeed").GetLong();
-		currentLevelData.spawnPoint.x = data.Get("SpawnX").GetInt();
-		currentLevelData.spawnPoint.y = data.Get("SpawnY").GetInt();
-		currentLevelData.spawnPoint.z = data.Get("SpawnZ").GetInt();
-		currentLevelData.rainTime = data.Get("rainTime").GetInt();
-		currentLevelData.thunderTime = data.Get("thunderTime").GetInt();
-		currentLevelData.raining = data.Get("raining").GetByte();
-		currentLevelData.time = data.Get("Time").GetLong();
-		currentLevelData.thundering = data.Get("thundering").GetByte();
-		currentLevelData.version = data.Get("version").GetInt();
-		currentLevelData.lastPlayed = data.Get("LastPlayed").GetLong();
-		currentLevelData.levelName = data.Get("LevelName").GetString();
-		currentLevelData.sizeOnDisk = data.Get("SizeOnDisk").GetLong();
+		currentLevelData.randomSeed = data.Get("RandomSeed").GetLong(0);
+		currentLevelData.spawnPoint.x = data.Get("SpawnX").GetInt(0);
+		currentLevelData.spawnPoint.y = data.Get("SpawnY").GetInt(64);
+		currentLevelData.spawnPoint.z = data.Get("SpawnZ").GetInt(0);
+		currentLevelData.rainTime = data.Get("rainTime").GetInt(0);
+		currentLevelData.thunderTime = data.Get("thunderTime").GetInt(0);
+		currentLevelData.raining = data.Get("raining").GetBool(false);
+		currentLevelData.time = data.Get("Time").GetLong(0);
+		currentLevelData.thundering = data.Get("thundering").GetBool(false);
+		currentLevelData.version = data.Get("version").GetInt(19132);
+		currentLevelData.lastPlayed = data.Get("LastPlayed").GetLong(0);
+		currentLevelData.levelName = data.Get("LevelName").GetString("world");
+		currentLevelData.sizeOnDisk = data.Get("SizeOnDisk").GetLong(0);
 
 		return true;
 	}
@@ -274,7 +250,7 @@ struct SaveManager {
 		dataItems["LastPlayed"] = Tag(_levelData.lastPlayed, "LastPlayed");
 		dataItems["LevelName"] = Tag(_levelData.levelName, "LevelName");
 		dataItems["SizeOnDisk"] = Tag(_levelData.sizeOnDisk, "SizeOnDisk");
-		root.GetCompound()["Data"] = data; 
+		root.GetCompound()["Data"] = std::move(data); 
 
 		std::vector<uint8_t> raw;
 		NBTwriter writer(raw, root);
@@ -343,7 +319,7 @@ struct SaveManager {
 		if (!raw)
 			return GetNewPlayerNbt();
 		NBTParser parser(raw->data(), raw->size());
-		return parser.root;
+		return std::move(parser.root);
 	}
 
 	Tag GetNewPlayerNbt() {

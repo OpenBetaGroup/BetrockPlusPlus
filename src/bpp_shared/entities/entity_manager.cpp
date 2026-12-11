@@ -403,7 +403,7 @@ std::vector<Entity*> EntityManager::GetLivingEntitiesWithinAabb(const AABB& _box
 
 void EntityManager::CreateEntityFromNbt(Tag& _nbt) {
 	// Load an entity from the nbt list
-	std::string id = _nbt.GetCompound()["id"].GetString();
+	std::string id = _nbt.Get("id").GetString();
 	if (id == "PigZombie") {
 		ZombiePigEntity entity;
 		entity.LoadFromNbt(_nbt);
