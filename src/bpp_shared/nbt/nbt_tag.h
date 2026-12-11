@@ -57,8 +57,8 @@ struct Tag {
 		int64_t, // Long
 		float, // Float
 		double, // Double
-		std::string, // String
 		TagByteArray, // Byte Array
+		std::string, // String
 		TagList, // List
 		TagCompound, // Compound
 		TagIntArray // Int Array
