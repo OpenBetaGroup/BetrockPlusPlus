@@ -132,32 +132,44 @@ struct Tag {
 	void SetValue(double v)  { type = TAG_DOUBLE; value = v; }
 	void SetValue(const std::string& _value) { type = TAG_STRING; value = _value; }
 
-	// Typed getters
-	int8_t GetByte() const {
+	// Typed getters with default value if a tag isn't found/invalid
+	bool GetBool(bool _default = false) const {
+		if (type == TAG_END) return _default;
+		Expect(TAG_BYTE);
+		return (std::get<int8_t>(value) != 0);
+	}
+	int8_t GetByte(int8_t _default = 0) const {
+		if (type == TAG_END) return _default;
 		Expect(TAG_BYTE);
 		return std::get<int8_t>(value);
 	}
-	int16_t GetShort() const {
+	int16_t GetShort(int16_t _default = 0) const {
+		if (type == TAG_END) return _default;
 		Expect(TAG_SHORT);
 		return std::get<int16_t>(value);
 	}
-	int32_t GetInt() const {
+	int32_t GetInt(int32_t _default = 0) const {
+		if (type == TAG_END) return _default;
 		Expect(TAG_INT);
 		return std::get<int32_t>(value);
 	}
-	int64_t GetLong() const {
+	int64_t GetLong(int64_t _default = 0) const {
+		if (type == TAG_END) return _default;
 		Expect(TAG_LONG);
 		return std::get<int64_t>(value);
 	}
-	float GetFloat() const {
+	float GetFloat(float _default = 0.0f) const {
+		if (type == TAG_END) return _default;
 		Expect(TAG_FLOAT);
 		return std::get<float>(value);
 	}
-	double GetDouble() const {
+	double GetDouble(double _default = 0.0) const {
+		if (type == TAG_END) return _default;
 		Expect(TAG_DOUBLE);
 		return std::get<double>(value);
 	}
-	const std::string& GetString() const {
+	std::string GetString(std::string _default = {}) const {
+		if (type == TAG_END) return _default;
 		Expect(TAG_STRING);
 		return std::get<std::string>(value);
 	}
@@ -202,13 +214,10 @@ struct Tag {
 	}
 
 	const Tag& Get(const std::string& _key) const {
-		const auto& compItems = GetCompound();
-		auto it = compItems.find(_key);
-		if (it == compItems.end()) {
-			Logger::Error << "Tried to access a NBT tag that doesn't exist! (" << _key << ")\n";
-			throw std::runtime_error("NBT tag doesn't exist!");
-		}
-		return it->second;
+		static const Tag missing(TAG_END);
+		const auto& items = GetCompound();
+		auto it = items.find(_key);
+		return it == items.end() ? missing : it->second;
 	}
 
 	bool Matches(const Tag& _pattern) const {

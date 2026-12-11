@@ -534,9 +534,9 @@ void Entity::ApplyFall(float _fallDistance) {
 }
 
 void Entity::LoadFromNbt(Tag& _nbt) {
-	auto& compound = _nbt.GetCompound();
+	auto& compoundEntries = _nbt.GetCompound();
 	if (_nbt.Has("Motion")) {
-		auto& motion = compound["Motion"].GetList().entries;
+		auto& motion = compoundEntries["Motion"].GetList().entries;
 		if (motion.size() >= 3) {
 			velocity.x = motion[0].GetDouble();
 			velocity.y = motion[1].GetDouble();
@@ -545,7 +545,7 @@ void Entity::LoadFromNbt(Tag& _nbt) {
 	}
 
 	if (_nbt.Has("Pos")) {
-		auto& pos = compound["Pos"].GetList().entries;
+		auto& pos = compoundEntries["Pos"].GetList().entries;
 		if (pos.size() >= 3) {
 			position.x = pos[0].GetDouble();
 			position.y = pos[1].GetDouble();
@@ -554,17 +554,17 @@ void Entity::LoadFromNbt(Tag& _nbt) {
 	}
 
 	if (_nbt.Has("Rotation")) {
-		auto& rotation = compound["Rotation"].GetList().entries;
+		auto& rotation = compoundEntries["Rotation"].GetList().entries;
 		if (rotation.size() >= 2) {
 			rotationYaw = rotation[0].GetFloat();
 			rotationPitch = rotation[1].GetFloat();
 		}
 	}
 
-	air = _nbt.Has("Air") ? compound["Air"].GetShort() : maxAir;
-	onGround = _nbt.Has("OnGround") ? (compound["OnGround"].GetByte() != 0) : true;
-	fallDistance = _nbt.Has("FallDistance") ? compound["FallDistance"].GetFloat() : 0.0f;
-	fireTicks = _nbt.Has("Fire") ? compound["Fire"].GetShort() : 0;
+	air = _nbt.Get("Air").GetShort(maxAir);
+	onGround = _nbt.Get("OnGround").GetBool(true);
+	fallDistance = _nbt.Get("FallDistance").GetFloat(0.0f);
+	fireTicks = _nbt.Get("Fire").GetShort(0);
 
 	RebuildCollider();
 }

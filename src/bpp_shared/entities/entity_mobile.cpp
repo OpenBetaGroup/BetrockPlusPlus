@@ -43,11 +43,10 @@ void MobileEntity::OnDeath(Entity* /*_killer*/, DamageType /*_type*/) {
 void MobileEntity::LoadFromNbt(Tag& _nbt) {
 	Entity::LoadFromNbt(_nbt);
 
-	auto& compoundEntries = _nbt.GetCompound();
-	this->health = _nbt.Has("Health") ? compoundEntries["Health"].GetShort() : maxHealth;
-	this->hurtResistantTime = _nbt.Has("HurtTime") ? compoundEntries["HurtTime"].GetShort() : 0;
-	this->deathTime = _nbt.Has("DeathTime") ? compoundEntries["DeathTime"].GetShort() : 0;
-	this->attackTime = _nbt.Has("AttackTime") ? compoundEntries["AttackTime"].GetShort() : 0;
+	this->health = _nbt.Get("Health").GetShort(maxHealth);
+	this->hurtResistantTime = _nbt.Get("HurtTime").GetShort(0);
+	this->deathTime = _nbt.Get("DeathTime").GetShort(0);
+	this->attackTime = _nbt.Get("AttackTime").GetShort(0);
 }
 
 void MobileEntity::ApplyFall(float _fallDistance) {

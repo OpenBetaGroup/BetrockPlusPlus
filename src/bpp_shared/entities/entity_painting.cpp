@@ -113,11 +113,10 @@ bool PaintingEntity::OnValidSurface() {
 
 void PaintingEntity::LoadFromNbt(Tag& _nbt) {
 	Entity::LoadFromNbt(_nbt);
-	auto& compoundEntries = _nbt.GetCompound();
 	this->direction = _nbt.Has("Dir") ? FromPaintingDirectionToDirection(
-	                                        static_cast<PacketData::PaintingDirection>(compoundEntries["Dir"].GetByte()))
+	                                        static_cast<PacketData::PaintingDirection>(_nbt.Get("Dir").GetByte()))
 	                                  : Cardinal::Value::North;
-	art = _nbt.Has("Motive") ? GetArtProfile(compoundEntries["Motive"].GetString()) : GetArtProfile("Kebab");
+	art = GetArtProfile(_nbt.Get("Motive").GetString("Kebab"));
 	if (_nbt.Has("TileX") && _nbt.Has("TileY") && _nbt.Has("TileZ")) {
 		this->blockCoordinates.x = _nbt.Get("TileX").GetInt();
 		this->blockCoordinates.y = _nbt.Get("TileY").GetInt();

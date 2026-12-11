@@ -41,14 +41,14 @@ std::optional<Tag> ArrowEntity::SerializeToNbt() {
 void ArrowEntity::LoadFromNbt(Tag& _nbt) {
 	Entity::LoadFromNbt(_nbt);
 
-	this->tilePosition.x = _nbt.Has("xTile") ? _nbt.Get("xTile").GetShort() : -1;
-	this->tilePosition.y = _nbt.Has("yTile") ? _nbt.Get("yTile").GetShort() : -1;
-	this->tilePosition.z = _nbt.Has("zTile") ? _nbt.Get("zTile").GetShort() : -1;
-	this->inTile = _nbt.Has("inTile") ? BlockType(_nbt.Get("inTile").GetByte()) : BLOCK_AIR;
-	this->tileMeta = _nbt.Has("inData") ? _nbt.Get("inData").GetByte() : 0;
-	this->arrowShake = _nbt.Has("shake") ? _nbt.Get("shake").GetByte() : 0;
-	this->arrowInGround = _nbt.Has("inGround") ? _nbt.Get("inGround").GetByte() : 0;
-	this->arrowBelongsToPlayer = _nbt.Has("player") ? _nbt.Get("player").GetByte() : false;
+	this->tilePosition.x = _nbt.Get("xTile").GetShort(-1);
+	this->tilePosition.y = _nbt.Get("yTile").GetShort(-1);
+	this->tilePosition.z = _nbt.Get("zTile").GetShort(-1);
+	this->inTile = BlockType(_nbt.Get("inTile").GetByte(BLOCK_AIR));
+	this->tileMeta = _nbt.Get("inData").GetByte(0);
+	this->arrowShake = _nbt.Get("shake").GetByte(0);
+	this->arrowInGround = _nbt.Get("inGround").GetByte(0);
+	this->arrowBelongsToPlayer = _nbt.Get("player").GetBool(false);
 }
 
 void ArrowEntity::OnCollideWithPlayer(PlayerEntity& _entity) {

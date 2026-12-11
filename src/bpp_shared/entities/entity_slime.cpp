@@ -125,7 +125,7 @@ std::optional<Tag> SlimeEntity::SerializeToNbt() {
 void SlimeEntity::LoadFromNbt(Tag& _nbt) {
 	HostileEntity::LoadFromNbt(_nbt);
 
-	int loadedSize = _nbt.Has("Size") ? _nbt.GetCompound()["Size"].GetInt() + 1 : 1;
+	int loadedSize = _nbt.Get("Size").GetInt(0) + 1;
 
 	this->wasMetadataUpdated = true;
 	this->size = loadedSize;

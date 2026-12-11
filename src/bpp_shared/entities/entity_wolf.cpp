@@ -358,12 +358,11 @@ bool WolfEntity::DecodeMetadata(const std::vector<PacketData::EntityMetadata::Da
 }
 
 void WolfEntity::LoadFromNbt(Tag& _nbt) {
-	auto& compoundEntries = _nbt.GetCompound();
-	ownerUsername = _nbt.Has("Owner") ? compoundEntries["Owner"].GetString() : "";
+	ownerUsername = _nbt.Get("Owner").GetString("");
 	if (IsTamed())
 		SetMaxHealth(20);
-	isSitting = _nbt.Has("Sitting") ? compoundEntries["Sitting"].GetByte() : false;
-	isAngry = _nbt.Has("Angry") ? compoundEntries["Angry"].GetByte() : false;
+	isSitting = _nbt.Get("Sitting").GetBool(false);
+	isAngry = _nbt.Get("Angry").GetBool(false);
 	AnimalEntity::LoadFromNbt(_nbt);
 
 	// So everything gets properly updated

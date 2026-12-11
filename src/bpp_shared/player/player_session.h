@@ -118,8 +118,7 @@ struct PlayerSession {
 
 		entity->LoadFromNbt(_nbt);
 
-		dimension = _nbt.Has("Dimension") ? static_cast<Dimension>(_nbt.Get("Dimension").GetInt())
-		                                  : Dimension::Overworld;
+		dimension = static_cast<Dimension>(_nbt.Get("Dimension").GetInt(int(Dimension::Overworld)));
 
 		entity->hasBedSpawn = _nbt.Has("SpawnX") && _nbt.Has("SpawnY") && _nbt.Has("SpawnZ");
 		if (entity->hasBedSpawn) {
