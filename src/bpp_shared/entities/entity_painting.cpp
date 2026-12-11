@@ -133,12 +133,11 @@ std::optional<Tag> PaintingEntity::SerializeToNbt() {
 	if (!tag)
 		return std::nullopt;
 
-	auto& compoundEntries = tag->GetCompound();
-	compoundEntries["Dir"] = Tag(static_cast<int8_t>(FromDirectionToPaintingDirection(direction)), "Dir");
-	compoundEntries["TileX"] = Tag(blockCoordinates.x, "TileX");
-	compoundEntries["TileY"] = Tag(blockCoordinates.y, "TileY");
-	compoundEntries["TileZ"] = Tag(blockCoordinates.z, "TileZ");
-	compoundEntries["Motive"] = Tag(art.title, "Motive");
+	tag->Set("Dir", Tag(static_cast<int8_t>(FromDirectionToPaintingDirection(direction))));
+	tag->Set("TileX", Tag(blockCoordinates.x));
+	tag->Set("TileY", Tag(blockCoordinates.y));
+	tag->Set("TileZ", Tag(blockCoordinates.z));
+	tag->Set("Motive", Tag(art.title));
 
 	return tag;
 }

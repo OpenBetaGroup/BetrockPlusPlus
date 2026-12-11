@@ -25,15 +25,14 @@ std::optional<Tag> ArrowEntity::SerializeToNbt() {
 	if (!tag)
 		return std::nullopt;
 
-	auto& compoundEntries = tag->GetCompound();
-	compoundEntries["xTile"] = Tag(int16_t(this->tilePosition.x), "xTile");
-	compoundEntries["yTile"] = Tag(int16_t(this->tilePosition.y), "yTile");
-	compoundEntries["zTile"] = Tag(int16_t(this->tilePosition.z), "zTile");
-	compoundEntries["inTile"] = Tag(int8_t(this->inTile), "inTile");
-	compoundEntries["inData"] = Tag(int8_t(this->tileMeta), "inData");
-	compoundEntries["shake"] = Tag(int8_t(this->arrowShake), "shake");
-	compoundEntries["inGround"] = Tag(this->arrowInGround, "inGround");
-	compoundEntries["player"] = Tag(int8_t(this->arrowBelongsToPlayer ? 1 : 0), "player");
+	tag->Set("xTile", Tag(int16_t(this->tilePosition.x)));
+	tag->Set("yTile", Tag(int16_t(this->tilePosition.y)));
+	tag->Set("zTile", Tag(int16_t(this->tilePosition.z)));
+	tag->Set("inTile", Tag(int8_t(this->inTile)));
+	tag->Set("inData", Tag(int8_t(this->tileMeta)));
+	tag->Set("shake", Tag(int8_t(this->arrowShake)));
+	tag->Set("inGround", Tag(this->arrowInGround));
+	tag->Set("player", Tag(int8_t(this->arrowBelongsToPlayer ? 1 : 0)));
 
 	return tag;
 }
@@ -44,7 +43,7 @@ void ArrowEntity::LoadFromNbt(Tag& _nbt) {
 	this->tilePosition.x = _nbt.Get("xTile").GetShort(-1);
 	this->tilePosition.y = _nbt.Get("yTile").GetShort(-1);
 	this->tilePosition.z = _nbt.Get("zTile").GetShort(-1);
-	this->inTile = BlockType(_nbt.Get("inTile").GetByte(BLOCK_AIR));
+	this->inTile = BlockType(_nbt.Get("inTile").GetByte(int8_t(BLOCK_AIR)));
 	this->tileMeta = _nbt.Get("inData").GetByte(0);
 	this->arrowShake = _nbt.Get("shake").GetByte(0);
 	this->arrowInGround = _nbt.Get("inGround").GetByte(0);

@@ -376,10 +376,9 @@ std::optional<Tag> WolfEntity::SerializeToNbt() {
 	if (!tag)
 		return std::nullopt;
 
-	auto& compoundEntries = tag->GetCompound();
-	compoundEntries["Sitting"] = Tag(this->isSitting, "Sitting");
-	compoundEntries["Angry"] = Tag(this->isAngry, "Angry");
-	compoundEntries["Owner"] = Tag(this->ownerUsername, "Owner");
+	tag->Set("Sitting", Tag(this->isSitting));
+	tag->Set("Angry", Tag(this->isAngry));
+	tag->Set("Owner", Tag(this->ownerUsername));
 
 	return tag;
 }

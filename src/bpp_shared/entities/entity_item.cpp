@@ -22,12 +22,11 @@ void ItemEntity::LoadFromNbt(Tag& _nbt) {
 	Entity::LoadFromNbt(_nbt);
 
 	// Load item specific stuff
-	auto& compound = _nbt.GetCompound();
-	this->health = compound["Health"].GetShort();
-	this->ticksExisted = compound["Age"].GetShort();
+	this->health = _nbt.Get("Health").GetShort();
+	this->ticksExisted = _nbt.Get("Age").GetShort();
 
 	// Load our item
-	const auto& itemCompound = compound["Item"].GetCompound();
+	const auto& itemCompound = _nbt.Get("Item").GetCompound();
 	this->itemStack = { itemCompound.at("id").GetShort(), itemCompound.at("Count").GetByte(),
 		                itemCompound.at("Damage").GetShort() };
 }
@@ -37,18 +36,14 @@ std::optional<Tag> ItemEntity::SerializeToNbt() {
 	if (!tag)
 		return std::nullopt;
 
-	// Construct the item nbt
-	Tag itemTag(TAG_COMPOUND, "Item");
-	auto& itemCompound = itemTag.GetCompound();
-	itemCompound["id"] = Tag(this->itemStack.id, "id");
-	itemCompound["Count"] = Tag(this->itemStack.count, "Count");
-	itemCompound["Damage"] = Tag(this->itemStack.data, "Damage");
-
 	// Add our additions to the base tag
-	auto& tagCompound = tag->GetCompound();
-	tagCompound["Health"] = Tag(int16_t(this->health), "Health");
-	tagCompound["Age"] = Tag(int16_t(this->ticksExisted), "Age");
-	tagCompound["Item"] = itemTag;
+	tag->Set("Health", Tag(int16_t(this->health)));
+	tag->Set("Age", Tag(int16_t(this->ticksExisted)));
+	auto& itemTag = tag->Set("Item", Tag(TAG_COMPOUND));
+	// Construct the item nbt
+	itemTag.Set("id", Tag(this->itemStack.id));
+	itemTag.Set("Count", Tag(this->itemStack.count));
+	itemTag.Set("Damage", Tag(this->itemStack.data));
 
 	return tag;
 }

@@ -62,11 +62,10 @@ std::optional<Tag> MobileEntity::SerializeToNbt() {
 		return std::nullopt;
 
 	// Add our additions to the base tag
-	auto& compoundEntries = tag->GetCompound();
-	compoundEntries["Health"] = Tag(int16_t(this->health), "Health");
-	compoundEntries["HurtTime"] = Tag(int16_t(this->hurtResistantTime), "HurtTime");
-	compoundEntries["DeathTime"] = Tag(int16_t(this->deathTime), "DeathTime");
-	compoundEntries["AttackTime"] = Tag(int16_t(this->attackTime), "AttackTime");
+	tag->Set("Health", Tag(int16_t(this->health)));
+	tag->Set("HurtTime", Tag(int16_t(this->hurtResistantTime)));
+	tag->Set("DeathTime", Tag(int16_t(this->deathTime)));
+	tag->Set("AttackTime", Tag(int16_t(this->attackTime)));
 
 	return tag;
 }

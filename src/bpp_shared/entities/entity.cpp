@@ -534,9 +534,8 @@ void Entity::ApplyFall(float _fallDistance) {
 }
 
 void Entity::LoadFromNbt(Tag& _nbt) {
-	auto& compoundEntries = _nbt.GetCompound();
 	if (_nbt.Has("Motion")) {
-		auto& motion = compoundEntries["Motion"].GetList().entries;
+		auto& motion = _nbt.Get("Motion").GetList().entries;
 		if (motion.size() >= 3) {
 			velocity.x = motion[0].GetDouble();
 			velocity.y = motion[1].GetDouble();
@@ -545,7 +544,7 @@ void Entity::LoadFromNbt(Tag& _nbt) {
 	}
 
 	if (_nbt.Has("Pos")) {
-		auto& pos = compoundEntries["Pos"].GetList().entries;
+		auto& pos = _nbt.Get("Pos").GetList().entries;
 		if (pos.size() >= 3) {
 			position.x = pos[0].GetDouble();
 			position.y = pos[1].GetDouble();
@@ -554,7 +553,7 @@ void Entity::LoadFromNbt(Tag& _nbt) {
 	}
 
 	if (_nbt.Has("Rotation")) {
-		auto& rotation = compoundEntries["Rotation"].GetList().entries;
+		auto& rotation = _nbt.Get("Rotation").GetList().entries;
 		if (rotation.size() >= 2) {
 			rotationYaw = rotation[0].GetFloat();
 			rotationPitch = rotation[1].GetFloat();
@@ -598,15 +597,14 @@ std::optional<Tag> Entity::SerializeToNbt() {
 		return std::nullopt;
 
 	// Link together our compound
-	auto& compoundEntries = rootTag.GetCompound();
-	compoundEntries["Pos"] = posTag;
-	compoundEntries["Motion"] = motionTag;
-	compoundEntries["Rotation"] = rotationTag;
-	compoundEntries["FallDistance"] = Tag(this->fallDistance, "FallDistance");
-	compoundEntries["Fire"] = Tag(int16_t(this->fireTicks), "Fire");
-	compoundEntries["Air"] = Tag(int16_t(this->air), "Air");
-	compoundEntries["OnGround"] = Tag(this->onGround, "OnGround");
-	compoundEntries["id"] = Tag(*stringId, "id");
+	rootTag.Set("Pos", posTag);
+	rootTag.Set("Motion", motionTag);
+	rootTag.Set("Rotation", rotationTag);
+	rootTag.Set("FallDistance", Tag(this->fallDistance));
+	rootTag.Set("Fire", Tag(int16_t(this->fireTicks)));
+	rootTag.Set("Air", Tag(int16_t(this->air)));
+	rootTag.Set("OnGround", Tag(this->onGround));
+	rootTag.Set("id", Tag(*stringId));
 
 	return rootTag;
 }

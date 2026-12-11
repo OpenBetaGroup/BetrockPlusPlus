@@ -19,6 +19,6 @@ void TileEntityNoteblock::Deserialize(const Tag& _tag) {
 
 Tag TileEntityNoteblock::Serialize() {
 	auto root = TileEntity::Serialize();
-	root.GetCompound()["note"] = Tag(static_cast<int8_t>(note), "note");
+	root.Set("note", Tag(int8_t(note)));
 	return root;
 }

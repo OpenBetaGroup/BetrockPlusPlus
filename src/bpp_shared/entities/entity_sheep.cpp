@@ -22,9 +22,8 @@ std::optional<Tag> SheepEntity::SerializeToNbt() {
 	if (!tag)
 		return std::nullopt;
 
-	auto& compoundEntries = tag->GetCompound();
-	compoundEntries["Color"] = Tag(this->color, "Color");
-	compoundEntries["Sheared"] = Tag(this->isSheared, "Sheared");
+	tag->Set("Color", Tag(this->color));
+	tag->Set("Sheared", Tag(this->isSheared));
 
 	return tag;
 }

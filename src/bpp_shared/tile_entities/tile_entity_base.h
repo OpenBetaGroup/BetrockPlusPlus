@@ -69,15 +69,14 @@ inline void SerializeInventory(Tag& _root, Inventory& _inventory) {
 	for (auto& stack : _inventory.slots) {
 		if (stack.id != Items::Id::INVALID) {
 			auto item = Tag(TAG_COMPOUND);
-			auto& itemCompound = item.GetCompound();
-			itemCompound["Count"] = Tag(stack.count, "Count");
-			itemCompound["Damage"] = Tag(int16_t(stack.data), "Damage");
-			itemCompound["id"] = Tag(int16_t(stack.id), "id");
-			itemCompound["Slot"] = Tag(int8_t(currentSlot), "Slot");
+			item.Set("Count", Tag(stack.count));
+			item.Set("Damage", Tag(int16_t(stack.data)));
+			item.Set("id", Tag(int16_t(stack.id)));
+			item.Set("Slot", Tag(int8_t(currentSlot)));
 			itemListEntries.push_back(item);
 		}
 		currentSlot++;
 	}
 
-	_root.GetCompound()["Items"] = items;
+	_root.Set("Items", items);
 }

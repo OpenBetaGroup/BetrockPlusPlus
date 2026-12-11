@@ -49,11 +49,10 @@ constexpr std::string GetTileNbtId(TileType _type) {
 Tag TileEntity::Serialize() {
 	auto root = Tag(TAG_COMPOUND);
 	
-	auto& compoundEntries = root.GetCompound();
-	compoundEntries["id"] = Tag(GetTileNbtId(type), "id");
-	compoundEntries["x"] = Tag(position.x, "x");
-	compoundEntries["y"] = Tag(position.y, "y");
-	compoundEntries["z"] = Tag(position.z, "z");
+	root.Set("id", Tag(GetTileNbtId(type)));
+	root.Set("x", Tag(position.x));
+	root.Set("y", Tag(position.y));
+	root.Set("z", Tag(position.z));
 
 	return root;
 }

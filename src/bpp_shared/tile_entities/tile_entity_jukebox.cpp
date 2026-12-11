@@ -20,6 +20,6 @@ void TileEntityJukebox::Deserialize(const Tag& _tag) {
 
 Tag TileEntityJukebox::Serialize() {
 	auto root = TileEntity::Serialize();
-	root.GetCompound()["Record"] = Tag(static_cast<int32_t>(recordItemId), "Record");
+	root.Set("Record", Tag(static_cast<int32_t>(recordItemId)));
 	return root;
 }

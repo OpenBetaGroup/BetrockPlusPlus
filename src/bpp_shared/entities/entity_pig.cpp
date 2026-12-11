@@ -87,7 +87,7 @@ std::optional<Tag> PigEntity::SerializeToNbt() {
 	if (!tag)
 		return std::nullopt;
 
-	tag->GetCompound()["Saddle"] = Tag(this->isSaddled, "Saddle");
+	tag->Set("Saddle", Tag(this->isSaddled));
 
 	return tag;
 }

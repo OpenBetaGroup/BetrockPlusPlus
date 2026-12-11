@@ -158,26 +158,24 @@ struct PlayerSession {
 		for (auto& item : inventory.slots) {
 			if (item.id != Items::Id::INVALID) {
 				Tag itemTag(TAG_COMPOUND);
-				auto& compItems = itemTag.GetCompound();
-				compItems["Slot"] = Tag(int8_t(inventory.GetNbtSlotId(slotId)), "Slot");
-				compItems["id"] = Tag(int16_t(item.id), "id");
-				compItems["Count"] = Tag(int8_t(item.count), "Count");
-				compItems["Damage"] = Tag(item.data, "Damage");
+				itemTag.Set("Slot", Tag(int8_t(inventory.GetNbtSlotId(slotId))));
+				itemTag.Set("id", Tag(int16_t(item.id)));
+				itemTag.Set("Count", Tag(int8_t(item.count)));
+				itemTag.Set("Damage", Tag(item.data));
 				listItems.push_back(itemTag);
 			}
 			slotId++;
 		}
 
 		auto& rootTag = entityNBT.value();
-		auto& compItems = rootTag.GetCompound();
-		compItems["SleepTimer"] = Tag(static_cast<int16_t>(entity->isSleeping ? entity->ticksInBed : 0), "SleepTimer");
-		compItems["Dimension"] = Tag(int32_t(dimension), "Dimension");
-		compItems["Sleeping"] = Tag(entity->isSleeping, "Sleeping");
-		compItems["Inventory"] = inventoryTag;
+		rootTag.Set("SleepTimer", Tag(static_cast<int16_t>(entity->isSleeping ? entity->ticksInBed : 0)));
+		rootTag.Set("Dimension", Tag(int32_t(dimension)));
+		rootTag.Set("Sleeping", Tag(entity->isSleeping));
+		rootTag.Set("Inventory", inventoryTag);
 		if (entity->hasBedSpawn) {
-			compItems["SpawnX"] = Tag(entity->spawnPosition.x, "SpawnX");
-			compItems["SpawnY"] = Tag(entity->spawnPosition.y, "SpawnY");
-			compItems["SpawnZ"] = Tag(entity->spawnPosition.z, "SpawnZ");
+			rootTag.Set("SpawnX", Tag(entity->spawnPosition.x));
+			rootTag.Set("SpawnY", Tag(entity->spawnPosition.y));
+			rootTag.Set("SpawnZ", Tag(entity->spawnPosition.z));
 		}
 		return rootTag;
 	}

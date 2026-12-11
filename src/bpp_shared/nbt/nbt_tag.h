@@ -233,6 +233,13 @@ struct Tag {
 		auto it = items.find(_key);
 		return it == items.end() ? missing : it->second;
 	}
+	
+	Tag& Set(const std::string& _key, Tag _value) {
+		auto& items = GetCompound();
+		_value.name = _key;
+		items.insert_or_assign(_key, std::move(_value));
+		return items[_key];
+	}
 
 	bool Matches(const Tag& _pattern) const {
 		if (GetType() != _pattern.GetType())

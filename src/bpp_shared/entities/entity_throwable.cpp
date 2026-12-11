@@ -22,14 +22,13 @@ std::optional<Tag> ThrowableEntity::SerializeToNbt() {
 	if (!tag)
 		return std::nullopt;
 	
-	auto& compoundEntries = tag->GetCompound();
-	compoundEntries["xTile"] = Tag(int16_t(this->tilePosition.x), "xTile");
-	compoundEntries["yTile"] = Tag(int16_t(this->tilePosition.y), "yTile");
-	compoundEntries["zTile"] = Tag(int16_t(this->tilePosition.z), "zTile");
-	compoundEntries["inTile"] = Tag(int8_t(this->inTile), "inTile");
-	compoundEntries["inData"] = Tag(int8_t(this->tileMeta), "inData");
-	compoundEntries["shake"] = Tag(int8_t(this->shake), "shake");
-	compoundEntries["inGround"] = Tag(this->throwableInGround, "inGround");
+	tag->Set("xTile", Tag(int16_t(this->tilePosition.x)));
+	tag->Set("yTile", Tag(int16_t(this->tilePosition.y)));
+	tag->Set("zTile", Tag(int16_t(this->tilePosition.z)));
+	tag->Set("inTile", Tag(int8_t(this->inTile)));
+	tag->Set("inData", Tag(int8_t(this->tileMeta)));
+	tag->Set("shake", Tag(int8_t(this->shake)));
+	tag->Set("inGround", Tag(this->throwableInGround));
 
 	return tag;
 }

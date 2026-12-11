@@ -113,9 +113,9 @@ void TileEntityMobSpawner::Tick(WorldManager& _world) {
 
 Tag TileEntityMobSpawner::Serialize() {
 	auto root = TileEntity::Serialize();
-	auto& compoundEntries = root.GetCompound();
-	compoundEntries["EntityId"] = Tag(entityId, "EntityId");
-	compoundEntries["Delay"] = Tag(delay, "Delay");
+	
+	root.Set("EntityId", Tag(entityId));
+	root.Set("Delay", Tag(delay));
 
 	return root;
 }

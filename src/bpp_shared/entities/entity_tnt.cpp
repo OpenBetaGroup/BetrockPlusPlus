@@ -34,7 +34,7 @@ std::optional<Tag> TntEntity::SerializeToNbt() {
 	if (!tag)
 		return std::nullopt;
 
-	tag->GetCompound()["Fuse"] = Tag(int8_t(this->fuse), "Fuse");
+	tag->Set("Fuse", Tag(int8_t(this->fuse)));
 
 	return tag;
 }

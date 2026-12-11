@@ -353,25 +353,24 @@ std::vector<uint8_t> Region::SerializeNbtData(const std::shared_ptr<Chunk>& _chu
 	}
 
 	// Assemble level compound
-	auto& levelCompound = level.GetCompound();
-	levelCompound["xPos"] = xPos;
-	levelCompound["zPos"] = zPos;
-	levelCompound["TerrainPopulated"] = populated;
-	levelCompound["LastUpdate"] = lastUpdate;
-	levelCompound["Blocks"] = Tag(std::move(blocksVector), "Blocks");
-	levelCompound["Data"] = Tag(std::move(metadataVector), "Data");
-	levelCompound["BlockLight"] = Tag(std::move(blockLightVector), "BlockLight");
-	levelCompound["SkyLight"] = Tag(std::move(skyLightVector), "SkyLight");
-	levelCompound["HeightMap"] = Tag(std::move(heightMapVector), "HeightMap");
-	levelCompound["Entities"] = std::move(entitiesTag);
-	levelCompound["TileEntities"] = std::move(tileEntities);
+	level.Set("xPos", xPos);
+	level.Set("zPos", zPos);
+	level.Set("TerrainPopulated", populated);
+	level.Set("LastUpdate", lastUpdate);
+	level.Set("Blocks", Tag(std::move(blocksVector)));
+	level.Set("Data", Tag(std::move(metadataVector)));
+	level.Set("BlockLight", Tag(std::move(blockLightVector)));
+	level.Set("SkyLight", Tag(std::move(skyLightVector)));
+	level.Set("HeightMap", Tag(std::move(heightMapVector)));
+	level.Set("Entities", std::move(entitiesTag));
+	level.Set("TileEntities", std::move(tileEntities));
 
 	// Only include this tag if we need to reseed lighting
 	if (_chunk->refreshLighting) {
-		levelCompound["RefreshLighting"] = Tag(int8_t(_chunk->refreshLighting ? 1 : 0), "RefreshLighting");
+		level.Set("RefreshLighting", Tag(int8_t(_chunk->refreshLighting ? 1 : 0)));
 	}
 
-	root.GetCompound()["Level"] = std::move(level);
+	root.Set("Level", std::move(level));
 
 	// Serialize to bytes
 	std::vector<uint8_t> raw;
