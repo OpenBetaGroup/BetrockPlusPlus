@@ -47,6 +47,29 @@ ServerConsole::ServerConsole() = default;
 
 // entire class needs serious review, thank you -AR
 namespace {
+#if defined(_WIN32)
+DWORD originalInputMode = 0;
+bool restoreInputMode = false;
+
+// QuickEdit lets a stray click start a selection, which blocks console output
+// and therefore every thread that logs.
+void DisableQuickEdit() {
+	HANDLE in = GetStdHandle(STD_INPUT_HANDLE);
+	if (!GetConsoleMode(in, &originalInputMode))
+		return;
+	DWORD mode = originalInputMode;
+	mode &= ~ENABLE_QUICK_EDIT_MODE;
+	mode |= ENABLE_EXTENDED_FLAGS; // required for the change to apply
+	restoreInputMode = SetConsoleMode(in, mode) != 0;
+}
+
+void RestoreInputMode() {
+	if (restoreInputMode)
+		SetConsoleMode(GetStdHandle(STD_INPUT_HANDLE), originalInputMode | ENABLE_EXTENDED_FLAGS);
+	restoreInputMode = false;
+}
+#endif
+
 bool HasInteractiveTerminal() {
 #if defined(_WIN32)
 	DWORD inputMode = 0;
@@ -110,6 +133,9 @@ void ServerConsole::Start(const CommandManager& _commands) {
 				impl->editor.write(_data, _length);
 		});
 	}
+#if defined(_WIN32)
+	DisableQuickEdit();
+#endif
 	readerDone.store(false);
 	reader = std::thread(&ServerConsole::ReaderLoop, this);
 }
@@ -150,6 +176,7 @@ void ServerConsole::Stop() {
 #endif
 	reader.join();
 #if defined(_WIN32)
+	RestoreInputMode();
 	if (interactive)
 		FlushConsoleInputBuffer(GetStdHandle(STD_INPUT_HANDLE)); // drop the injected space
 #endif
