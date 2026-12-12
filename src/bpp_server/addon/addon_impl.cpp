@@ -151,7 +151,7 @@ bp_player* EntityToPlayer(bp_entity* _entity) {
 	// This code is just perfect
 	auto entity = reinterpret_cast<Entity*>(_entity);
 	if (auto player = dynamic_cast<EntityMPPlayer*>(entity)) {
-		return reinterpret_cast<bp_player*>(player);
+		return reinterpret_cast<bp_player*>(player->session);
 	}
 	return nullptr;
 }
