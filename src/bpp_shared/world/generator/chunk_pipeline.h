@@ -22,16 +22,6 @@ class WorldManager;
 struct Chunk;
 struct PlayerSession;
 
-// Brings chunks into a world.
-//
-// Every tick, chunks that exist in WorldManager::chunks as Unloaded placeholders are started, nearest
-// first around each player: loaded from disk if the region manager has them, otherwise generated on the
-// worker pool. Finished chunks are integrated back on the main thread, and once a chunk and its +X, +Z and
-// +X+Z neighbours are all present it is populated (trees, ores, structures), in the order chunks were
-// requested so results are deterministic.
-//
-// Lives in WorldManager::chunkPipeline. Worlds that receive their chunks from elsewhere (the client) leave
-// it disabled.
 class ChunkPipeline {
 public:
 	explicit ChunkPipeline(WorldManager& _world) : world(_world) {}
@@ -52,10 +42,6 @@ public:
 	void DrainLoadQueue();
 	// Populate up to _maxPopulates chunks whose neighbours are ready, in request order
 	void PopulateReady(int _maxPopulates);
-
-	// One synchronous round: start everything that can start, wait for the workers and disk IO, then
-	// integrate the results. With _populateAndLight it also populates everything ready and drains the light
-	// queue. Used for spawn preparation, shutdown and tools that need chunks right now.
 	void RunBlockingPass(bool _populateAndLight = true);
 
 	// Whether the chunk at _pos is generated but not populated and its +X, +Z and +X+Z neighbours are generated

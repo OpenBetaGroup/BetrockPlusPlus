@@ -255,6 +255,12 @@ set(SHARED_SOURCES
     src/bpp_shared/world/managers/tick_scheduler.cpp
     src/bpp_shared/world/managers/redstone_manager.cpp
     src/bpp_shared/world/managers/rail_manager.cpp
+    src/bpp_shared/world/world_blocks.cpp
+    src/bpp_shared/world/world_collision.cpp
+    src/bpp_shared/world/world_environment.cpp
+    src/bpp_shared/world/world_lighting.cpp
+    src/bpp_shared/world/generator/chunk_pipeline.cpp
+    src/bpp_shared/world/managers/random_ticker.cpp
 
     # Dimensions
     src/bpp_shared/world/dimension/nether/dimension_nether.cpp
