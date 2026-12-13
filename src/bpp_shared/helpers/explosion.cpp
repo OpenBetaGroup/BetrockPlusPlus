@@ -82,6 +82,16 @@ std::unordered_set<Int3> DoExplosion(WorldManager& _world, Entity* _exploder, Ve
 	if (dynamic_cast<MobEntity*>(_exploder) && !Gamerule::Get<bool>(Gamerule::Id::MobGriefing))
 		destroyedBlockPositions.clear();
 
+	// Do spawn protection check
+	const int radius = Gamerule::Get<int32_t>(Gamerule::Id::SpawnProtectionRadius);
+	if (radius > 0) {
+		const Int3 spawn = _world.GetSpawnPoint(/*Adjust=*/false);
+		std::erase_if(destroyedBlockPositions, [&](const Int3& pos) {
+			const int dx = pos.x - spawn.x, dz = pos.z - spawn.z;
+			return dx * dx + dz * dz <= radius * radius;
+		});
+	}
+
 	// Damage entities
 	auto expandedExplosionSize = _size * 2.0f;
 	double minX = MathHelper::FloorDouble(_position.x - double(expandedExplosionSize) - 1.0);
