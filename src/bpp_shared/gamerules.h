@@ -92,6 +92,16 @@ struct Entry {
 	std::string name;
 	std::string description;
 	Type value;
+    // Unset means unbounded
+	// If set, must hold the same type as value
+    std::optional<Type> min;
+    std::optional<Type> max;
+
+    bool InRange(const Type& _v) const {
+        return _v.index() == value.index()
+            && (!min || _v >= *min)
+            && (!max || _v <= *max);
+    }
 };
 
 // TODO: Maybe ok to pass by value?

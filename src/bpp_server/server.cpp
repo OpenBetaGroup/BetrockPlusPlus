@@ -718,8 +718,8 @@ void Server::ProcessSleeping(Dimension _dimension) {
 			fullyAsleepCount++;
 	}
 
-	// Nobody's here, or not everybody is fully asleep yet
-	if (playingCount == 0 || fullyAsleepCount < playingCount)
+	// Nobody's here, or we have not hit/exceed the minimum sleeping player percentage
+	if (playingCount == 0 || ((fullyAsleepCount * 100) / playingCount) < Gamerule::Get<int32_t>(Gamerule::Id::PlayersSleepingPercentage))
 		return;
 
 	bool spawnedNightmare = false;
@@ -830,4 +830,4 @@ void Server::ProcessIncoming(PlayerSessionMP& _session) {
 	// Update our last packet time for the timeout code
 	if (recvPacket)
 		_session.lastPacketTime = std::chrono::steady_clock::now();
-}
+}
