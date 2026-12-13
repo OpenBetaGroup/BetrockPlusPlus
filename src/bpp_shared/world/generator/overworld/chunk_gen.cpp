@@ -584,8 +584,8 @@ bool OverworldGenerator::PopulateChunk(Chunk& _chunk, WorldWrapper& _world) {
 	}
 
 	for (int32_t i = 0; i < treeCount; ++i) {
-		uint8_t tx = blockX + rand.NextInt(CHUNK_WIDTH) + 8;
-		uint8_t tz = blockZ + rand.NextInt(CHUNK_WIDTH) + 8;
+		int32_t tx = blockX + rand.NextInt(CHUNK_WIDTH) + 8;
+		int32_t tz = blockZ + rand.NextInt(CHUNK_WIDTH) + 8;
 		uint8_t ty = _world.GetHeightValue({tx, tz});
 		coord = { tx, ty, tz };
 		GenerateTreeForBiome(_world, rand, coord, biome);
