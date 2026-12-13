@@ -36,10 +36,10 @@ void ChunkCache::Refresh(int _ncx, int _ncz, WorldManager& _world) {
 	}
 }
 
-static inline int GetLightDirect(Chunk* _chunk, int _lx, int _y, int _lz, LightType _type) {
+static inline int GetLightDirect(Chunk* _chunk, uint8_t _lx, int _y, uint8_t _lz, LightType _type) {
 	if (!_chunk || _y < 0 || _y >= CHUNK_HEIGHT)
 		return 0;
-	return (_type == LightType::Sky) ? _chunk->GetSkyLight({ _lx, _y, _lz }) : _chunk->GetBlockLight({ _lx, _y, _lz });
+	return (_type == LightType::Sky) ? _chunk->GetSkyLight({ _lx, uint8_t(_y), _lz }) : _chunk->GetBlockLight({ _lx, uint8_t(_y), _lz });
 }
 
 void Lighter::PropagateLightAt(int _x, int _y, int _z, LightType _type, WorldManager& _world, ChunkCache& _cache) {
@@ -58,8 +58,9 @@ void Lighter::PropagateLightAt(int _x, int _y, int _z, LightType _type, WorldMan
 	if (!chunk)
 		return;
 
-	int lx = _x & 15, lz = _z & 15;
-	BlockType blockId = chunk->GetBlock({ lx, _y, lz });
+	const uint8_t lx = uint8_t(_x & 15);
+	const uint8_t lz = uint8_t(_z & 15);
+	BlockType blockId = chunk->GetBlock({ lx, uint8_t(_y), lz });
 	int opacity = Blocks::blockProperties[blockId].lightOpacity;
 	if (opacity == 0)
 		opacity = 1;
@@ -103,15 +104,15 @@ void Lighter::PropagateLightAt(int _x, int _y, int _z, LightType _type, WorldMan
 	int newVal = 0;
 
 	if (_type == LightType::Sky) {
-		if (chunk->CanBlockSeeSky({ lx, _y, lz })) {
+		if (chunk->CanBlockSeeSky({ lx, uint8_t(_y), lz })) {
 			newVal = 15;
 		} else if (opacity < 15) {
 			newVal = std::max<int>(0, scanBest() - opacity);
 		}
-		int oldVal = chunk->GetSkyLight({ lx, _y, lz });
+		int oldVal = chunk->GetSkyLight({ lx, uint8_t(_y), lz });
 		if (oldVal == newVal)
 			return;
-		chunk->SetSkyLight({ lx, _y, lz }, uint8_t(newVal));
+		chunk->SetSkyLight({ lx, uint8_t(_y), lz }, uint8_t(newVal));
 	} else {
 		int emitted = Blocks::blockProperties[blockId].lightEmission;
 		if (opacity < 15) {
@@ -119,10 +120,10 @@ void Lighter::PropagateLightAt(int _x, int _y, int _z, LightType _type, WorldMan
 		} else {
 			newVal = emitted;
 		}
-		int oldVal = chunk->GetBlockLight({ lx, _y, lz });
+		int oldVal = chunk->GetBlockLight({ lx, uint8_t(_y), lz });
 		if (oldVal == newVal)
 			return;
-		chunk->SetBlockLight({ lx, _y, lz }, uint8_t(newVal));
+		chunk->SetBlockLight({ lx, uint8_t(_y), lz }, uint8_t(newVal));
 	}
 
 	// Propagate to neighbors. Reuses the cached reads from scanBest() above
@@ -156,8 +157,9 @@ void Lighter::UnlightAt(int _x, int _y, int _z, LightType _type, WorldManager& _
 	if (!chunk)
 		return;
 
-	int lx = _x & 15, lz = _z & 15;
-	int oldVal = (_type == LightType::Sky) ? chunk->GetSkyLight({ lx, _y, lz }) : chunk->GetBlockLight({ lx, _y, lz });
+	const uint8_t lx = uint8_t(_x & 15);
+	const uint8_t lz = uint8_t(_z & 15);
+	uint8_t oldVal = (_type == LightType::Sky) ? chunk->GetSkyLight({ lx, uint8_t(_y), lz }) : chunk->GetBlockLight({ lx, uint8_t(_y), lz });
 	if (oldVal == 0)
 		return;
 
@@ -169,9 +171,9 @@ void Lighter::UnlightAt(int _x, int _y, int _z, LightType _type, WorldManager& _
 	//                                               : chunk->GetSkyLight({ lx, _y, lz });
 
 	if (_type == LightType::Sky)
-		chunk->SetSkyLight({ lx, _y, lz }, 0);
+		chunk->SetSkyLight({ lx, uint8_t(_y), lz }, 0);
 	else
-		chunk->SetBlockLight({ lx, _y, lz }, 0);
+		chunk->SetBlockLight({ lx, uint8_t(_y), lz }, 0);
 
 	unlightQueue.push_back({ { _x, _y, _z }, _type, oldVal });
 
@@ -193,7 +195,7 @@ void Lighter::UnlightAt(int _x, int _y, int _z, LightType _type, WorldManager& _
 				continue;
 
 			int ncx = nx >> 4, ncz = nz >> 4;
-			int nlx = nx & 15, nlz = nz & 15;
+			uint8_t nlx = uint8_t(nx & 15), nlz = uint8_t(nz & 15);
 			int dx = ncx - unlightCache.cx, dz = ncz - unlightCache.cz;
 			// unlightCache was just refreshed to pos's chunk, and (nx,ny,nz) is
 			// only one block away from pos, so the neighbor chunk is always
@@ -203,21 +205,16 @@ void Lighter::UnlightAt(int _x, int _y, int _z, LightType _type, WorldManager& _
 			if (!nc)
 				continue;
 
-			int nVal = (t == LightType::Sky) ? nc->GetSkyLight({ nlx, ny, nlz }) : nc->GetBlockLight({ nlx, ny, nlz });
+			const UInt8_3 localPos{nlx, uint8_t(ny), nlz};
+			int nVal = (t == LightType::Sky) ? nc->GetSkyLight(localPos) : nc->GetBlockLight(localPos);
 			if (nVal == 0)
 				continue;
 
 			if (nVal < val) {
-				// Block/meta aren't affected by the light write; grab them first.
-				//BlockType nBlockId = nc->GetBlock({ nlx, ny, nlz });
-				//uint8_t nMeta = nc->GetMeta({ nlx, ny, nlz });
-				//uint8_t nOtherLight = (t == LightType::Sky) ? nc->GetBlockLight({ nlx, ny, nlz })
-				//                                            : nc->GetSkyLight({ nlx, ny, nlz });
-
 				if (t == LightType::Sky)
-					nc->SetSkyLight({ nlx, ny, nlz }, 0);
+					nc->SetSkyLight(localPos, 0);
 				else
-					nc->SetBlockLight({ nlx, ny, nlz }, 0);
+					nc->SetBlockLight(localPos, 0);
 				unlightQueue.push_back({ { nx, ny, nz }, t, nVal });
 				// Always re-queue for re-light
 				ScheduleLightUpdate({ nx, ny, nz }, t);

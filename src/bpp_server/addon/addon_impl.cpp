@@ -177,7 +177,7 @@ void SendBlockUpdate(bp_world* _world, bp_block_pos _pos, bp_block _block) {
 	auto* chunk = world->GetChunkRaw({ _pos.x >> 4, _pos.z >> 4 });
 	if (!chunk)
 		return;
-	UInt8_3 local{ _pos.x & 15, _pos.y, _pos.z & 15 };
+	UInt8_3 local{ uint8_t(_pos.x & 15), uint8_t(_pos.y), uint8_t(_pos.z & 15) };
 	world->onBlockUpdate(PendingBlock{ .block{ .type = static_cast<BlockType>(_block.id), .data = _block.meta },
 	                                   .blockPos{ _pos.x, _pos.y, _pos.z },
 	                                   .light{ chunk->GetBlockLight(local), chunk->GetSkyLight(local) } },
@@ -193,18 +193,18 @@ static Chunk* GetReadyChunk(bp_world* _world, bp_vec2i _pos) {
 static_assert(BP_CHUNK_WIDTH == CHUNK_WIDTH && BP_CHUNK_HEIGHT == CHUNK_HEIGHT && BP_CHUNK_VOLUME == CHUNK_VOLUME,
               "addon_api.h chunk dimensions must match the server's");
 
-static constexpr size_t ChunkIndex(int _x, int _y, int _z) {
+static constexpr size_t ChunkIndex(uint8_t _x, uint8_t _y, uint8_t _z) {
 	return size_t(_y + (_z * CHUNK_HEIGHT) + (_x * CHUNK_HEIGHT * CHUNK_WIDTH));
 }
 
 template <typename WriteFn>
 static void ForEachChunkVoxel(const Chunk& _chunk, WriteFn&& _write) {
-	for (int s = 0; s < SUB_CHUNK_COUNT; s++) {
+	for (uint8_t s = 0; s < SUB_CHUNK_COUNT; s++) {
 		const SubChunk& sub = _chunk.subChunks[size_t(s)];
-		for (int ly = 0; ly < SUB_CHUNK_SIZE; ly++) {
-			const int y = (s * SUB_CHUNK_SIZE) + ly;
-			for (int z = 0; z < CHUNK_WIDTH; z++) {
-				for (int x = 0; x < CHUNK_WIDTH; x++)
+		for (uint8_t ly = 0; ly < SUB_CHUNK_SIZE; ly++) {
+			const uint8_t y = (s * SUB_CHUNK_SIZE) + ly;
+			for (uint8_t z = 0; z < CHUNK_WIDTH; z++) {
+				for (uint8_t x = 0; x < CHUNK_WIDTH; x++)
 					_write(sub, SubChunk::LocalIndex({ x, y, z }), ChunkIndex(x, y, z));
 			}
 		}

@@ -22,7 +22,7 @@ BlockType WorldManager::GetBlockId(Int3 _wpos) {
 	auto* chunk = GetChunkRaw({ _wpos.x >> 4, _wpos.z >> 4 });
 	if (!IsChunkValid(chunk))
 		return BlockType::BLOCK_AIR;
-	return chunk->GetBlock({ _wpos.x & 15, _wpos.y, _wpos.z & 15 });
+	return chunk->GetBlock({ uint8_t(_wpos.x & 15), uint8_t(_wpos.y), uint8_t(_wpos.z & 15) });
 }
 
 uint8_t WorldManager::GetMetadata(Int3 _wpos) {
@@ -31,7 +31,7 @@ uint8_t WorldManager::GetMetadata(Int3 _wpos) {
 	auto* chunk = GetChunkRaw({ _wpos.x >> 4, _wpos.z >> 4 });
 	if (!IsChunkValid(chunk))
 		return 0;
-	return chunk->GetMeta({ _wpos.x & 15, _wpos.y, _wpos.z & 15 });
+	return chunk->GetMeta({ uint8_t(_wpos.x & 15), uint8_t(_wpos.y), uint8_t(_wpos.z & 15) });
 }
 
 bool WorldManager::IsBlockNormalCube(Int3 _wpos) {
@@ -43,20 +43,21 @@ bool WorldManager::IsBlockNormalCube(Int3 _wpos) {
 	return props.material.isSolid && props.material.isOpaque && props.isNormalCube;
 }
 
-int WorldManager::GetHeightValue(const int _wx, const int _wz) {
-	auto* chunk = GetChunkRaw({ _wx >> 4, _wz >> 4 });
+uint8_t WorldManager::GetHeightValue(const Int2 _wpos) {
+	auto* chunk = GetChunkRaw({ _wpos.x >> 4, _wpos.z >> 4 });
 	if (!IsChunkValid(chunk))
 		return 0;
-	return chunk->GetHeightValue({ _wx & 15, _wz & 15 });
+	return chunk->GetHeightValue({ uint8_t(_wpos.x & 15), uint8_t(_wpos.z & 15) });
 }
 
-int WorldManager::FindTopSolidBlock(int _wx, int _wz) {
-	auto* chunk = GetChunkRaw({ _wx >> 4, _wz >> 4 });
+int WorldManager::FindTopSolidBlock(const Int2 _wpos) {
+	auto* chunk = GetChunkRaw({ _wpos.x >> 4, _wpos.z >> 4 });
 	if (!IsChunkValid(chunk))
 		return -1;
-	int lx = _wx & 15, lz = _wz & 15;
+	uint8_t lx = _wpos.x & 15;
+	uint8_t lz = _wpos.z & 15;
 	for (int y = CHUNK_HEIGHT - 1; y > 0; --y) {
-		BlockType block = chunk->GetBlock({ lx, y, lz });
+		BlockType block = chunk->GetBlock({ lx, uint8_t(y), lz });
 		if (block == BlockType::BLOCK_AIR)
 			continue;
 		Material mat = Blocks::blockProperties[block].material;
@@ -70,9 +71,9 @@ BlockType WorldManager::GetFirstUncoveredBlock(int _wx, int _wz) {
 	auto* chunk = GetChunkRaw({ _wx >> 4, _wz >> 4 });
 	if (!IsChunkValid(chunk))
 		return BlockType(-1);
-	int lx = _wx & 15, lz = _wz & 15;
-	int y = 63;
-	while (y < 127 && chunk->GetBlock({ lx, y + 1, lz }) != BlockType::BLOCK_AIR)
+	uint8_t lx = uint8_t(_wx & 15), lz = uint8_t(_wz & 15);
+	uint8_t y = 63;
+	while (y < 127 && chunk->GetBlock({ lx, uint8_t(y + 1), lz }) != BlockType::BLOCK_AIR)
 		++y;
 	return chunk->GetBlock({ lx, y, lz });
 }
@@ -83,7 +84,7 @@ void WorldManager::SetMeta(const Int3 _wpos, const uint8_t _metadata, const bool
 	auto* chunk = GetChunkRaw({ _wpos.x >> 4, _wpos.z >> 4 });
 	if (!IsChunkValid(chunk))
 		return;
-	UInt8_3 local{ _wpos.x & 15, _wpos.y, _wpos.z & 15 };
+	UInt8_3 local{ uint8_t(_wpos.x & 15), uint8_t(_wpos.y), uint8_t(_wpos.z & 15) };
 	auto oldMeta = chunk->GetMeta(local);
 	auto blockId = chunk->GetBlock(local);
 	chunk->SetMeta(local, _metadata);
@@ -107,7 +108,7 @@ void WorldManager::SetBlockRaw(const Int3 _wpos, const BlockType _blockType, con
 	auto* chunk = GetChunkRaw({ _wpos.x >> 4, _wpos.z >> 4 });
 	if (!IsChunkValid(chunk))
 		return;
-	UInt8_3 local{ _wpos.x & 15, _wpos.y, _wpos.z & 15 };
+	UInt8_3 local{ uint8_t(_wpos.x & 15), uint8_t(_wpos.y), uint8_t(_wpos.z & 15) };
 
 	chunk->SetBlockRaw(local, _blockType);
 	chunk->SetMetaRaw(local, _metadata);
@@ -127,8 +128,8 @@ void WorldManager::SetBlock(const Int3 _wpos, const BlockType _blockType, const 
 	}
 
 	// Get the local coordinates of this block within the chunk, and check what block we're replacing
-	const UInt8_2 localXz{ _wpos.x & 15, _wpos.z & 15 };
-	const UInt8_3 local{ localXz.x, _wpos.y, localXz.z };
+	const UInt8_2 localXz{ uint8_t(_wpos.x & 15), uint8_t(_wpos.z & 15) };
+	const UInt8_3 local{ localXz.x, uint8_t(_wpos.y), localXz.z };
 	const auto oldBlock = chunk->GetBlock(local);
 	const auto oldMeta = chunk->GetMeta(local);
 
@@ -189,7 +190,7 @@ void WorldManager::SetBlock(const Int3 _wpos, const BlockType _blockType, const 
 			lightManager->ScheduleLightUpdate(pos, LightType::Sky);
 			int extendedBottom = std::min<int>(newHeight, oldHeight);
 			while (extendedBottom > 0 &&
-			       Blocks::blockProperties[chunk->GetBlock({ localXz.x, extendedBottom - 1, localXz.z })].lightOpacity ==
+			       Blocks::blockProperties[chunk->GetBlock({ localXz.x, uint8_t(extendedBottom - 1), localXz.z })].lightOpacity ==
 			           0)
 				--extendedBottom;
 
@@ -282,7 +283,7 @@ void WorldManager::NotifyRegionChanged(Chunk& _chunk, Int3 _localMin, Int3 _loca
 				add(x, y, z);
 
 	for (const auto& p : picked) {
-		const UInt8_3 local{ p.x, p.y, p.z };
+		const UInt8_3 local{ uint8_t(p.x), uint8_t(p.y), uint8_t(p.z) };
 		onBlockUpdate(PendingBlock{ .block{ _chunk.GetBlock(local), _chunk.GetMeta(local) },
 		                            .blockPos{ _chunk.cpos.x * CHUNK_WIDTH + p.x, p.y,
 		                                       _chunk.cpos.z * CHUNK_WIDTH + p.z },
@@ -329,9 +330,9 @@ void WorldManager::FillVolume(Int3 _posA, Int3 _posB, BlockType _type, uint8_t _
 			if (x0 == 0 && x1 == CHUNK_WIDTH - 1 && z0 == 0 && z1 == CHUNK_WIDTH - 1)
 				chunk->FillSlices(mn.y, mx.y, _type, _meta);
 			else if (x0 == x1 && z0 == z1)
-				chunk->FillColumn(mn.y, mx.y, { x0, z0 }, _type, _meta);
+				chunk->FillColumn(uint8_t(mn.y), uint8_t(mx.y), { uint8_t(x0), uint8_t(z0) }, _type, _meta);
 			else
-				chunk->FillRegion({ x0, mn.y, z0 }, { x1, mx.y, z1 }, _type, _meta);
+				chunk->FillRegion({ uint8_t(x0), uint8_t(mn.y), uint8_t(z0) }, { uint8_t(x1), uint8_t(mx.y), uint8_t(z1) }, _type, _meta);
 
 			// Tile entities in the box no longer have a block, same as SetBlock without _keepTileEntity
 			auto& tes = chunk->tileEntities;
@@ -348,7 +349,7 @@ void WorldManager::FillVolume(Int3 _posA, Int3 _posB, BlockType _type, uint8_t _
 			chunk->FillBlockLightRegion({ x0, mn.y, z0 }, { x1, mx.y, z1 }, emission);
 			for (int x = x0; x <= x1; x++)
 				for (int z = z0; z <= z1; z++)
-					chunk->RecalculateSkyLightColumn({ x, z });
+					chunk->RecalculateSkyLightColumn({ uint8_t(x), uint8_t(z) });
 			chunk->Compact();
 			chunk->isModified = true;
 

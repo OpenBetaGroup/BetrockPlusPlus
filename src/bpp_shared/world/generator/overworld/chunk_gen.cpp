@@ -103,8 +103,8 @@ void OverworldGenerator::ReplaceBlocksForBiome(Chunk& _chunk) {
 	                              Vec3{ oneThirtySecond * 2.0, oneThirtySecond * 2.0, oneThirtySecond * 2.0 });
 
 	// Iterate through entire chunk
-	for (int32_t x = 0; x < CHUNK_WIDTH; ++x) {
-		for (int32_t z = 0; z < CHUNK_WIDTH; ++z) {
+	for (uint8_t x = 0; x < CHUNK_WIDTH; ++x) {
+		for (uint8_t z = 0; z < CHUNK_WIDTH; ++z) {
 			// This is intentional, to match b1.7.3 behavior!
 			std::size_t bindex = size_t(x + z * CHUNK_WIDTH);
 			// Get values from noise maps
@@ -120,7 +120,7 @@ void OverworldGenerator::ReplaceBlocksForBiome(Chunk& _chunk) {
 			// Iterate over column top to bottom
 			for (int32_t y = CHUNK_HEIGHT - 1; y >= 0; --y) {
 				// This is intentional, to match b1.7.3 behavior!
-				const UInt8_3 bpos{ z, y, x };
+				const UInt8_3 bpos{ z, uint8_t(y), x };
 				// Place Bedrock at bottom with some randomness
 				if (y <= 0 + rand.NextInt(5)) {
 					_chunk.SetBlockRaw(bpos, BLOCK_BEDROCK);
@@ -192,8 +192,8 @@ void OverworldGenerator::GenerateTerrain(Chunk& _chunk) {
 	_chunk.FillSlices(0, WATER_LEVEL - 1, BLOCK_WATER_STILL);
 
 	// Write water surface
-	for (int32_t x = 0; x < CHUNK_WIDTH; ++x) {
-		for (int32_t z = 0; z < CHUNK_WIDTH; ++z) {
+	for (uint8_t x = 0; x < CHUNK_WIDTH; ++x) {
+		for (uint8_t z = 0; z < CHUNK_WIDTH; ++z) {
 			if (temperature[size_t(x * CHUNK_WIDTH + z)] < 0.5)
 				_chunk.SetBlockRaw(UInt8_3{ x, WATER_LEVEL - 1, z }, BLOCK_ICE);
 		}
@@ -241,7 +241,7 @@ void OverworldGenerator::GenerateTerrain(Chunk& _chunk) {
 					const double terrainStepX1 = (corner110 - corner010) * horizontalLerpStep;
 
 					for (int32_t subX = 0; subX < 4; ++subX) {
-						UInt8_3 bpos{ (subX + sampleX * 4), ((sampleY * 8) + subY), (sampleZ * 4) };
+						UInt8_3 bpos{ uint8_t(subX + sampleX * 4), uint8_t((sampleY * 8) + subY), uint8_t(sampleZ * 4) };
 						double terrainDensity = terrainX0;
 						const double densityStepZ = (terrainX1 - terrainX0) * horizontalLerpStep;
 
@@ -584,9 +584,9 @@ bool OverworldGenerator::PopulateChunk(Chunk& _chunk, WorldWrapper& _world) {
 	}
 
 	for (int32_t i = 0; i < treeCount; ++i) {
-		int32_t tx = blockX + rand.NextInt(CHUNK_WIDTH) + 8;
-		int32_t tz = blockZ + rand.NextInt(CHUNK_WIDTH) + 8;
-		int32_t ty = _world.GetHeightValue(tx, tz);
+		uint8_t tx = blockX + rand.NextInt(CHUNK_WIDTH) + 8;
+		uint8_t tz = blockZ + rand.NextInt(CHUNK_WIDTH) + 8;
+		uint8_t ty = _world.GetHeightValue({tx, tz});
 		coord = { tx, ty, tz };
 		GenerateTreeForBiome(_world, rand, coord, biome);
 	}
@@ -734,8 +734,8 @@ bool OverworldGenerator::PopulateChunk(Chunk& _chunk, WorldWrapper& _world) {
 	// Snow/ice placement for cold biomes
 	for (int32_t x = blockX + 8; x < blockX + 8 + CHUNK_WIDTH; ++x) {
 		for (int32_t z = blockZ + 8; z < blockZ + 8 + CHUNK_WIDTH; ++z) {
-			int32_t topY = _world.FindTopSolidBlock(x, z);
-			double temp = _world.GetTemperatureAt(x, z) - double(topY - 64) / 64.0 * 0.3;
+			uint8_t topY = _world.FindTopSolidBlock({x, z});
+			double temp = _world.GetTemperatureAt({x, z}) - double(topY - 64) / 64.0 * 0.3;
 			if (temp < 0.5 && topY > 0 && topY < CHUNK_HEIGHT) {
 				const auto topBlock = _world.GetBlockId({ x, topY, z });
 				if (topBlock != BLOCK_AIR)

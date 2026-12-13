@@ -38,7 +38,7 @@ bool AnyBlockInAabb(WorldManager& _world, const AABB& _box, Pred&& _pred) {
 			if (!WorldManager::IsChunkValid(chunk))
 				continue;
 			for (int y = b.minY; y < b.maxY; y++) {
-				if (_pred(*chunk, UInt8_3{ x & 15, y, z & 15 }))
+				if (_pred(*chunk, UInt8_3{ uint8_t(x & 15), uint8_t(y), uint8_t(z & 15) }))
 					return true;
 			}
 		}
@@ -134,14 +134,14 @@ std::vector<AABB> WorldManager::GetCollidingBoundingBoxes(const AABB& _area, Ent
 			if (!IsChunkValid(chunk))
 				continue;
 
-			int localX = x & 15;
-			int localZ = z & 15;
+			uint8_t localX = uint8_t(x & 15);
+			uint8_t localZ = uint8_t(z & 15);
 
 			for (int y = startY; y <= endY; ++y) {
-				BlockType blockId = chunk->GetBlock({ localX, y, localZ });
+				BlockType blockId = chunk->GetBlock({ localX, uint8_t(y), localZ });
 				if (blockId == BlockType::BLOCK_AIR || !Blocks::blockProperties[blockId].isCollidable)
 					continue;
-				uint8_t blockMeta = chunk->GetMeta({ localX, y, localZ });
+				uint8_t blockMeta = chunk->GetMeta({ localX, uint8_t(y), localZ });
 				if (blockId == BLOCK_PISTON_MOVING) {
 					// Moving pistons use a full block collider instead of the multi segment collider
 					auto* te = GetTileEntityAs<TileEntityPistonMoving>({ x, y, z });

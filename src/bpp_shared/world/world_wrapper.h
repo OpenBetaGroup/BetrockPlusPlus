@@ -45,16 +45,16 @@ public:
 	// Convert a world-space position to a region-local chunk offset (-1..1, -1..1)
 	Int2 GetRegionChunkPos(const Int3 _wPos) const;
 
-	int FindTopSolidBlock(const int _wx, const int _wz) override;
-	int GetHeightValue(const int _wx, const int _wz) override;
-	double GetTemperatureAt(const int _wx, const int _wz) override;
+	int FindTopSolidBlock(const Int2 _wpos) override;
+	uint8_t GetHeightValue(const Int2 _wpos) override;
+	double GetTemperatureAt(const Int2 _wpos) override;
 
-	double GetHumidityAt(const int _wx, const int _wz) override;
+	double GetHumidityAt(const Int2 _wpos) override;
 	BlockType GetBlockId(const Int3 _wpos) override;
 	void SetBlock(const Int3 _wpos, const BlockType _type, const uint8_t _meta = 0, const bool _keepTileEntity = false,
 	              const bool _updateNeighbors = true) override;
 	uint8_t GetSkyLight(const Int3 _wpos) override;
-	int GetBlockLightRaw(const Int3 _wpos) override;
+	uint8_t GetBlockLightRaw(const Int3 _wpos) override;
 
 	int64_t GetSeed() const;
 

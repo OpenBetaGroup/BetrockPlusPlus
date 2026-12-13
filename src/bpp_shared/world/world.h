@@ -181,8 +181,8 @@ public:
 		return GetBlockId(_wpos) == BlockType::BLOCK_AIR;
 	}
 	bool IsBlockNormalCube(Int3 _wpos);
-	int FindTopSolidBlock(int _wx, int _wz) override;
-	int GetHeightValue(const int _wx, const int _wz) override;
+	int FindTopSolidBlock(const Int2 _wpos) override;
+	uint8_t GetHeightValue(const Int2 _wpos) override;
 	// Writes to SetBlock that targeted a chunk that wasn't ready yet are held until it is
 	void ReplayBleedWrites(Int32_2 _cpos);
 	// Replays held writes for every chunk that is now valid and not in use by population
@@ -193,8 +193,8 @@ public:
 
 	// Max of sky light (minus the time-of-day offset) and block light. Slabs, farmland and stairs take the
 	// brightest neighbour when _offsetNonFullBlocks is set.
-	int GetBlockLightValue(Int3 _wpos, bool _offsetNonFullBlocks = true);
-	int GetBlockLightRaw(const Int3 _wpos) override;
+	uint8_t GetBlockLightValue(Int3 _wpos, bool _offsetNonFullBlocks = true);
+	uint8_t GetBlockLightRaw(const Int3 _wpos) override;
 	uint8_t GetSkyLight(const Int3 _pos) override;
 	uint8_t GetBlockLight(const Int3 _pos);
 	bool CanBlockSeeSky(const Int3 _pos) override;
@@ -212,8 +212,8 @@ public:
 	Biome GetBiome(Int2 _wpos);
 	// Bakes the chunk's temperature/humidity/biome maps if they haven't been yet
 	void EnsureClimate(Chunk& _chunk);
-	double GetTemperatureAt(const int _wx, const int _wz) override;
-	double GetHumidityAt(const int _wx, const int _wz) override;
+	double GetTemperatureAt(const Int2 _wpos) override;
+	double GetHumidityAt(const Int2 _wpos) override;
 
 	std::vector<AABB> GetCollidingBoundingBoxes(const AABB& _area, Entity* _mover = nullptr);
 	bool IsLiquidInAabb(const AABB& _collider);

@@ -55,12 +55,13 @@ Int2 WorldWrapper::GetRegionChunkPos(const Int3 _wPos) const {
 	return { (_wPos.x >> 4) - centerChunkPos.x, (_wPos.z >> 4) - centerChunkPos.z };
 }
 
-int WorldWrapper::FindTopSolidBlock(const int _wx, const int _wz) {
-	auto chunk = chunkRegion.GetChunk(GetRegionChunkPos({ _wx, 0, _wz }));
+int WorldWrapper::FindTopSolidBlock(const Int2 _wpos) {
+	auto chunk = chunkRegion.GetChunk(GetRegionChunkPos({ _wpos.x, 0, _wpos.z }));
 	if (!chunk || chunk->state.load() < ChunkState::Generated)
 		return -1;
-	int lx = _wx & 15, lz = _wz & 15;
-	for (int y = CHUNK_HEIGHT - 1; y > 0; --y) {
+	uint8_t lx = uint8_t(_wpos.x & 15);
+	uint8_t lz = uint8_t(_wpos.z & 15);
+	for (uint8_t y = CHUNK_HEIGHT - 1; y > 0; --y) {
 		BlockType block = chunk->GetBlock({ lx, y, lz });
 		if (block == BlockType::BLOCK_AIR)
 			continue;
@@ -71,27 +72,27 @@ int WorldWrapper::FindTopSolidBlock(const int _wx, const int _wz) {
 	return -1;
 }
 
-int WorldWrapper::GetHeightValue(const int _wx, const int _wz) {
-	auto chunk = chunkRegion.GetChunk(GetRegionChunkPos({ _wx, 0, _wz }));
+uint8_t WorldWrapper::GetHeightValue(const Int2 _wpos) {
+	auto chunk = chunkRegion.GetChunk(GetRegionChunkPos({ _wpos.x, 0, _wpos.z }));
 	if (!chunk || chunk->state.load() < ChunkState::Generated)
 		return 0;
-	return chunk->GetHeightValue({ _wx & 15, _wz & 15 });
+	return chunk->GetHeightValue({ uint8_t(_wpos.x & 15), uint8_t(_wpos.z & 15) });
 }
 
-double WorldWrapper::GetTemperatureAt(const int _wx, const int _wz) {
-	auto chunk = chunkRegion.GetChunk(GetRegionChunkPos({ _wx, 0, _wz }));
+double WorldWrapper::GetTemperatureAt(const Int2 _wpos) {
+	auto chunk = chunkRegion.GetChunk(GetRegionChunkPos({ _wpos.x, 0, _wpos.z }));
 	if (!chunk || chunk->state.load() < ChunkState::Generated)
 		return 0.5;
 	manager.EnsureClimate(*chunk);
-	return double(chunk->GetTemperature({ _wx & 15, _wz & 15 }));
+	return double(chunk->GetTemperature({ uint8_t(_wpos.x & 15), uint8_t(_wpos.z & 15) }));
 }
 
-double WorldWrapper::GetHumidityAt(const int _wx, const int _wz) {
-	auto chunk = chunkRegion.GetChunk(GetRegionChunkPos({ _wx, 0, _wz }));
+double WorldWrapper::GetHumidityAt(const Int2 _wpos) {
+	auto chunk = chunkRegion.GetChunk(GetRegionChunkPos({ _wpos.x, 0, _wpos.z }));
 	if (!chunk || chunk->state.load() < ChunkState::Generated)
 		return 0.5;
 	manager.EnsureClimate(*chunk);
-	return double(chunk->GetHumidity({ _wx & 15, _wz & 15 }));
+	return double(chunk->GetHumidity({ uint8_t(_wpos.x & 15), uint8_t(_wpos.z & 15) }));
 }
 
 BlockType WorldWrapper::GetBlockId(const Int3 _wpos) {
@@ -103,7 +104,7 @@ BlockType WorldWrapper::GetBlockId(const Int3 _wpos) {
 		return manager.GetBlockId(_wpos);
 	if (chunk->state.load() < ChunkState::Generated)
 		return BlockType::BLOCK_AIR;
-	return chunk->GetBlock({ _wpos.x & 15, _wpos.y, _wpos.z & 15 });
+	return chunk->GetBlock({ uint8_t(_wpos.x & 15), uint8_t(_wpos.y), uint8_t(_wpos.z & 15) });
 }
 
 void WorldWrapper::SetBlock(const Int3 _wpos, const BlockType _type, const uint8_t _meta,
@@ -126,8 +127,8 @@ void WorldWrapper::SetBlock(const Int3 _wpos, const BlockType _type, const uint8
 	}
 
 	// Get the local coordinates of this block within the chunk and set it
-	const UInt8_2 localXz{ _wpos.x & 15, _wpos.z & 15 };
-	const UInt8_3 local{ localXz.x, _wpos.y, localXz.z };
+	const UInt8_2 localXz{ uint8_t(_wpos.x & 15), uint8_t(_wpos.z & 15) };
+	const UInt8_3 local{ localXz.x, uint8_t(_wpos.y), localXz.z };
 	const auto oldBlock = chunk->GetBlock(local);
 	//auto oldMeta = chunk->GetMeta(local);
 
@@ -149,20 +150,20 @@ void WorldWrapper::SetBlock(const Int3 _wpos, const BlockType _type, const uint8
 	chunk->SetMetaRaw(local, _meta);
 	chunk->isModified = true;
 
-	const int oldHeight = chunk->GetHeightValue(localXz);
+	const uint8_t oldHeight = chunk->GetHeightValue(localXz);
 
 	// Placing opaque block; heightmap may rise
 	if (changesLighting) {
 		chunk->RelightColumn(localXz);
-		const int newHeight = chunk->GetHeightValue(localXz);
+		const uint8_t newHeight = chunk->GetHeightValue(localXz);
 		if (newHeight > oldHeight) {
 			// Notify the BFS that all blocks from y down to oldHeight need updating
-			for (int sy = oldHeight; sy <= newHeight; ++sy) {
+			for (uint8_t sy = oldHeight; sy <= newHeight; ++sy) {
 				manager.lightManager->UnlightAt(_wpos.x, sy, _wpos.z, LightType::Sky, manager);
 			}
 		} else if (newHeight < oldHeight) {
 			// Height fell
-			for (int sy = newHeight; sy < oldHeight; ++sy) {
+			for (uint8_t sy = newHeight; sy < oldHeight; ++sy) {
 				manager.lightManager->ScheduleLightUpdate({ _wpos.x, sy, _wpos.z }, LightType::Sky);
 			}
 		}
@@ -170,14 +171,14 @@ void WorldWrapper::SetBlock(const Int3 _wpos, const BlockType _type, const uint8
 		// Always re-evaluate the edited block and its 4 horizontal neighbours
 		manager.lightManager->ScheduleLightUpdate(_wpos, LightType::Sky);
 		manager.lightManager->ScheduleLightUpdate(_wpos, LightType::Block);
-		int extendedBottom = std::min<int>(newHeight, oldHeight);
+		uint8_t extendedBottom = std::min<uint8_t>(newHeight, oldHeight);
 		while (extendedBottom > 0 &&
-		       Blocks::blockProperties[chunk->GetBlock({ local.x, extendedBottom - 1, local.z })].lightOpacity == 0)
+		       Blocks::blockProperties[chunk->GetBlock({ local.x, uint8_t(extendedBottom - 1), local.z })].lightOpacity == 0)
 			--extendedBottom;
 
 		if (newHeight != oldHeight) {
 			manager.lightManager->ScheduleLightRegion({ _wpos.x - 1, extendedBottom, _wpos.z - 1 },
-			                                         { _wpos.x + 1, std::max<int>(newHeight, oldHeight), _wpos.z + 1 },
+			                                         { _wpos.x + 1, std::max<uint8_t>(newHeight, oldHeight), _wpos.z + 1 },
 			                                         LightType::Sky);
 		}
 	}
@@ -203,16 +204,16 @@ uint8_t WorldWrapper::GetSkyLight(const Int3 _wpos) {
 	auto chunk = chunkRegion.GetChunk(GetRegionChunkPos(_wpos));
 	if (!chunk || chunk->state.load() < ChunkState::Generated)
 		return 0;
-	return chunk->GetSkyLight({ _wpos.x & 15, _wpos.y, _wpos.z & 15 });
+	return chunk->GetSkyLight({ uint8_t(_wpos.x & 15), uint8_t(_wpos.y), uint8_t(_wpos.z & 15) });
 }
 
-int WorldWrapper::GetBlockLightRaw(const Int3 _wpos) {
+uint8_t WorldWrapper::GetBlockLightRaw(const Int3 _wpos) {
 	if (!InBounds(_wpos.y))
 		return 15;
 	auto chunk = chunkRegion.GetChunk(GetRegionChunkPos(_wpos));
 	if (!chunk || chunk->state.load() < ChunkState::Generated)
 		return 15;
-	UInt8_3 localPos = { _wpos.x & 15, _wpos.y, _wpos.z & 15 };
+	UInt8_3 localPos = { uint8_t(_wpos.x & 15), uint8_t(_wpos.y), uint8_t(_wpos.z & 15) };
 	uint8_t skylight = chunk->GetSkyLight(localPos);
 	uint8_t blockLight = chunk->GetBlockLight(localPos);
 	return blockLight > skylight ? blockLight : skylight;

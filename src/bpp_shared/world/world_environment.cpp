@@ -55,7 +55,7 @@ bool WorldManager::CanRainHitSpot(Int3 _pos) {
 		return false;
 	if (!CanBlockSeeSky(_pos))
 		return false;
-	if (FindTopSolidBlock(_pos.x, _pos.z) > _pos.y)
+	if (FindTopSolidBlock({_pos.x, _pos.z}) > _pos.y)
 		return false;
 	return dimension->biomeGetter->BiomeHasLightning(GetBiome({ _pos.x, _pos.z }));
 }
@@ -92,18 +92,18 @@ void WorldManager::EnsureClimate(Chunk& _chunk) {
 	_chunk.climateBaked = true;
 }
 
-double WorldManager::GetTemperatureAt(const int _wx, const int _wz) {
-	auto* chunk = GetChunkRaw({ _wx >> 4, _wz >> 4 });
+double WorldManager::GetTemperatureAt(const Int2 _wpos) {
+	auto* chunk = GetChunkRaw({ _wpos.x >> 4, _wpos.z >> 4 });
 	if (!IsChunkValid(chunk))
 		return 0.5;
 	EnsureClimate(*chunk);
-	return double(chunk->GetTemperature({ _wx & 15, _wz & 15 }));
+	return double(chunk->GetTemperature({ uint8_t(_wpos.x & 15), uint8_t(_wpos.z & 15) }));
 }
 
-double WorldManager::GetHumidityAt(const int _wx, const int _wz) {
-	auto* chunk = GetChunkRaw({ _wx >> 4, _wz >> 4 });
+double WorldManager::GetHumidityAt(const Int2 _wpos) {
+	auto* chunk = GetChunkRaw({ _wpos.x >> 4, _wpos.z >> 4 });
 	if (!IsChunkValid(chunk))
 		return 0.5;
 	EnsureClimate(*chunk);
-	return double(chunk->GetHumidity({ _wx & 15, _wz & 15 }));
+	return double(chunk->GetHumidity({ uint8_t(_wpos.x & 15), uint8_t(_wpos.z & 15) }));
 }

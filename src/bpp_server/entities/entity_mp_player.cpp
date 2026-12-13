@@ -278,7 +278,7 @@ void EntityMPPlayer::HandlePositionChecks() {
 		// If this is a 2d teleport, snap to the highest block
 		if (session->pending2dTeleport) {
 			session->pending2dTeleport.reset();
-			auto newY = world->GetHeightValue(MathHelper::FloorDouble(position.x), MathHelper::FloorDouble(position.z));
+			auto newY = world->GetHeightValue({MathHelper::FloorDouble(position.x), MathHelper::FloorDouble(position.z)});
 			Vec3 tpPos = { position.x, double(newY) + 0.01, position.z };
 			session->pendingTeleport = tpPos;
 

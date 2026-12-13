@@ -59,7 +59,7 @@ void HostileEntity::Tick() {
 		float brightness = GetEntityBrightnessValue();
 
 		Chunk* chunk = world->GetChunkRaw({ blockPos.x >> 4, blockPos.z >> 4 });
-		bool seesSky = chunk && chunk->CanBlockSeeSky({ blockPos.x & 15, blockPos.y, blockPos.z & 15 });
+		bool seesSky = chunk && chunk->CanBlockSeeSky({ uint8_t(blockPos.x & 15), uint8_t(blockPos.y), uint8_t(blockPos.z & 15) });
 
 		if (brightness > 0.5f && seesSky && rand.NextFloat() * 30.0f < (brightness - 0.4f) * 2.0f) {
 			fireTicks = 300;

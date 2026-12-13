@@ -39,7 +39,7 @@ void TeleportToSpawn(const strategos::CmdNode&, void* _userData) {
 
 	// We can do a generic tp since the chunk is guaranteed to be loaded
 	if (hasSpawnChunksEnabled) {
-		Vec3 dest{ double(ipos.x) + 0.5, double(overworld->GetHeightValue(ipos.x, ipos.z)) + 0.01,
+		Vec3 dest{ double(ipos.x) + 0.5, double(overworld->GetHeightValue({ipos.x, ipos.z})) + 0.01,
 				   double(ipos.z) + 0.5 };
 		if (ctx.world->dimension->id != Dimension::Overworld) {
 			ctx.server->SendPlayerToDimension(Dimension::Overworld, *ctx.session, dest);

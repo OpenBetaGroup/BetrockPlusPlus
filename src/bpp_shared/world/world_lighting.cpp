@@ -14,11 +14,11 @@
 #include <algorithm>
 
 // Brighter of the sky light (dimmed by _skyOffset) and the block light at a chunk-local position
-static int CombinedLight(const Chunk& _chunk, UInt8_3 _local, int _skyOffset) {
-	return std::max<int>(_chunk.GetSkyLight(_local) - _skyOffset, _chunk.GetBlockLight(_local));
+static uint8_t CombinedLight(const Chunk& _chunk, UInt8_3 _local, uint8_t _skyOffset) {
+	return std::max<uint8_t>(_chunk.GetSkyLight(_local) - _skyOffset, _chunk.GetBlockLight(_local));
 }
 
-int WorldManager::GetBlockLightValue(Int3 _wpos, bool _offsetNonFullBlocks) {
+uint8_t WorldManager::GetBlockLightValue(Int3 _wpos, bool _offsetNonFullBlocks) {
 	if (_offsetNonFullBlocks) {
 		auto blockId = GetBlockId(_wpos);
 		if (blockId == BLOCK_SLAB || blockId == BLOCK_FARMLAND || blockId == BLOCK_STAIRS_WOOD ||
@@ -38,14 +38,14 @@ int WorldManager::GetBlockLightValue(Int3 _wpos, bool _offsetNonFullBlocks) {
 	auto* chunk = GetChunkRaw({ _wpos.x >> 4, _wpos.z >> 4 });
 	if (!chunk)
 		return 15;
-	return CombinedLight(*chunk, { _wpos.x & 15, _wpos.y, _wpos.z & 15 }, skylightOffset);
+	return CombinedLight(*chunk, { uint8_t(_wpos.x & 15), uint8_t(_wpos.y), uint8_t(_wpos.z & 15) }, skylightOffset);
 }
 
-int WorldManager::GetBlockLightRaw(const Int3 _wpos) {
+uint8_t WorldManager::GetBlockLightRaw(const Int3 _wpos) {
 	auto* chunk = GetChunkRaw({ _wpos.x >> 4, _wpos.z >> 4 });
 	if (!chunk)
 		return 15;
-	return CombinedLight(*chunk, { _wpos.x & 15, _wpos.y, _wpos.z & 15 }, 0);
+	return CombinedLight(*chunk, { uint8_t(_wpos.x & 15), uint8_t(_wpos.y), uint8_t(_wpos.z & 15) }, 0);
 }
 
 uint8_t WorldManager::GetSkyLight(const Int3 _pos) {
@@ -54,7 +54,7 @@ uint8_t WorldManager::GetSkyLight(const Int3 _pos) {
 	auto* chunk = GetChunkRaw({ _pos.x >> 4, _pos.z >> 4 });
 	if (!IsChunkValid(chunk))
 		return 0;
-	return chunk->GetSkyLight({ _pos.x & 15, _pos.y, _pos.z & 15 });
+	return chunk->GetSkyLight({ uint8_t(_pos.x & 15), uint8_t(_pos.y), uint8_t(_pos.z & 15) });
 }
 
 uint8_t WorldManager::GetBlockLight(const Int3 _pos) {
@@ -63,14 +63,14 @@ uint8_t WorldManager::GetBlockLight(const Int3 _pos) {
 	auto* chunk = GetChunkRaw({ _pos.x >> 4, _pos.z >> 4 });
 	if (!IsChunkValid(chunk))
 		return 0;
-	return chunk->GetBlockLight({ _pos.x & 15, _pos.y, _pos.z & 15 });
+	return chunk->GetBlockLight({ uint8_t(_pos.x & 15), uint8_t(_pos.y), uint8_t(_pos.z & 15) });
 }
 
 bool WorldManager::CanBlockSeeSky(const Int3 _pos) {
 	auto* chunk = GetChunkRaw({ _pos.x >> 4, _pos.z >> 4 });
 	if (!chunk)
 		return false;
-	return chunk->CanBlockSeeSky({ _pos.x & 15, _pos.y, _pos.z & 15 });
+	return chunk->CanBlockSeeSky({ uint8_t(_pos.x & 15), uint8_t(_pos.y), uint8_t(_pos.z & 15) });
 }
 
 void WorldManager::SeedChunkLighting(Int32_2 _pos) {
@@ -84,15 +84,15 @@ void WorldManager::SeedChunkLighting(Int32_2 _pos) {
 	if (dimension->hasSky) {
 		int bx = _pos.x * CHUNK_WIDTH;
 		int bz = _pos.z * CHUNK_WIDTH;
-		for (int x = 0; x < CHUNK_WIDTH; ++x) {
-			for (int z = 0; z < CHUNK_WIDTH; ++z) {
+		for (uint8_t x = 0; x < CHUNK_WIDTH; ++x) {
+			for (uint8_t z = 0; z < CHUNK_WIDTH; ++z) {
 				int wx = bx + x, wz = bz + z;
 				int thisH = chunk->GetHeightValue({ x, z });
 				const int ndx[] = { -1, 1, 0, 0 };
 				const int ndz[] = { 0, 0, -1, 1 };
 				for (int i = 0; i < 4; ++i) {
 					int nx = wx + ndx[i], nz = wz + ndz[i];
-					int neighborH = GetHeightValue(nx, nz);
+					int neighborH = GetHeightValue({nx, nz});
 					if (neighborH == thisH)
 						continue;
 					int minY = std::min<int>(thisH, neighborH);
@@ -160,10 +160,10 @@ void WorldManager::PropagateChunkLightBorders(Int32_2 _cpos) {
 				break;
 			}
 
-			for (int y = 0; y < CHUNK_HEIGHT; ++y) {
+			for (uint8_t y = 0; y < CHUNK_HEIGHT; ++y) {
 				// Does our neighbor block have a block light > 0 or sky light > 0?
 				// If so, schedule a light update for the block on our side of the border.
-				const UInt8_3 lightUpdatePos = { nx, y, nz };
+				const UInt8_3 lightUpdatePos = { uint8_t(nx), y, uint8_t(nz) };
 				if (neighborChunk->GetBlockLight(lightUpdatePos))
 					lightManager->ScheduleLightUpdate({ bpos.x + lx, y, bpos.z + lz }, LightType::Block);
 				if (neighborChunk->GetSkyLight(lightUpdatePos) > 0 && dimension->hasSky)

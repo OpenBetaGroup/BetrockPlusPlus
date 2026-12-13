@@ -296,7 +296,7 @@ Int3 WorldManager::GetSpawnPoint(bool _adjust) {
 		sx += rand.NextInt(radius * 2) - radius;
 		sz += rand.NextInt(radius * 2) - radius;
 	}
-	int sy = FindTopSolidBlock(sx, sz);
+	int sy = FindTopSolidBlock({sx, sz});
 	return { sx, sy, sz };
 }
 

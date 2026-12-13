@@ -38,7 +38,6 @@ namespace ChunkSerializer {
 
 		const size_t blocks = sizeX * sizeY * sizeZ;
 		const size_t nibbles = (blocks + 1) / 2;
-		const size_t total = blocks + nibbles * 3;
 
 		// The order of the bytes is a little bit confusing..
 		// blocks bytes worth of block id's, followed by metadata which is length nibbles

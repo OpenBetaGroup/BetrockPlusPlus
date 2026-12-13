@@ -40,8 +40,8 @@ void RandomTicker::Tick(WorldManager& _world, const std::vector<std::shared_ptr<
 		// Lightning
 		if (rand.NextInt(100000) == 0 && weather && weather->IsRaining() && weather->IsThundering()) {
 			uint32_t r = NextHash();
-			Int2 column = { chunkOrigin.x + int(r & 15), chunkOrigin.z + int((r >> 8) & 15) };
-			int y = _world.FindTopSolidBlock(column.x, column.z);
+			const Int2 column = { chunkOrigin.x + int(r & 15), chunkOrigin.z + int((r >> 8) & 15) };
+			const int y = _world.FindTopSolidBlock(column);
 			if (_world.CanRainHitSpot({ column.x, y, column.z })) {
 				_world.entityManager->AddEntity(std::make_shared<LightningEntity>(
 				    &_world, Vec3{ double(column.x), double(y), double(column.z) }));
@@ -51,18 +51,18 @@ void RandomTicker::Tick(WorldManager& _world, const std::vector<std::shared_ptr<
 		// Snowfall and freezing
 		if (_world.dimension->hasWeather && rand.NextInt(16) == 0) {
 			uint32_t r = NextHash();
-			int lx = int(r & 15);
-			int lz = int((r >> 8) & 15);
+			uint8_t lx = uint8_t(r & 15);
+			uint8_t lz = uint8_t((r >> 8) & 15);
 			Int2 column = { chunkOrigin.x + lx, chunkOrigin.z + lz };
 
 			// y is the block above the top block
-			int y = _world.FindTopSolidBlock(column.x, column.z);
+			int y = _world.FindTopSolidBlock(column);
 			if (y >= 0 && y < CHUNK_HEIGHT && _world.dimension->biomeGetter->BiomeHasSnow(_world.GetBiome(column)) &&
-			    chunk->GetBlockLight({ lx, y, lz }) < 10) {
-				Int3 top = { column.x, y, column.z };
-				Int3 below = { column.x, y - 1, column.z };
-				BlockType atId = chunk->GetBlock({ lx, y, lz });
-				BlockType belowId = chunk->GetBlock({ lx, y - 1, lz });
+			    chunk->GetBlockLight({ lx, uint8_t(y), lz }) < 10) {
+				Int3 top = { column.x, uint8_t(y), column.z };
+				Int3 below = { column.x, uint8_t(y- 1), column.z };
+				BlockType atId = chunk->GetBlock({ lx, uint8_t(y), lz });
+				BlockType belowId = chunk->GetBlock({ lx, uint8_t(y- 1), lz });
 				const auto& belowProps = Blocks::blockProperties[belowId];
 				const bool raining = weather && weather->IsRaining();
 
@@ -70,7 +70,7 @@ void RandomTicker::Tick(WorldManager& _world, const std::vector<std::shared_ptr<
 				    belowProps.isOpaqueCube && belowProps.material.isSolid)
 					_world.SetBlock(top, BLOCK_SNOW_LAYER);
 
-				if (belowId == BLOCK_WATER_STILL && chunk->GetMeta({ lx, y - 1, lz }) == 0)
+				if (belowId == BLOCK_WATER_STILL && chunk->GetMeta({ lx, uint8_t(y - 1), lz }) == 0)
 					_world.SetBlock(below, BLOCK_ICE);
 			}
 		}
@@ -78,9 +78,9 @@ void RandomTicker::Tick(WorldManager& _world, const std::vector<std::shared_ptr<
 		// 80 random block ticks
 		for (int i = 0; i < 80; i++) {
 			uint32_t randomBlockPos = NextHash();
-			int posX = int(randomBlockPos & 15);
-			int posZ = int((randomBlockPos >> 8) & 15);
-			int posY = int((randomBlockPos >> 16) & 127);
+			uint8_t posX = uint8_t(randomBlockPos & 15);
+			uint8_t posZ = uint8_t((randomBlockPos >> 8) & 15);
+			uint8_t posY = uint8_t((randomBlockPos >> 16) & 127);
 			auto block = chunk->GetBlock({ posX, posY, posZ });
 			if (!Blocks::blockProperties[block].ticksOnLoad)
 				continue;

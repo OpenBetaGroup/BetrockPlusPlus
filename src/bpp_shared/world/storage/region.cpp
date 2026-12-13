@@ -309,8 +309,8 @@ std::vector<uint8_t> Region::SerializeNbtData(const std::shared_ptr<Chunk>& _chu
 		int8_t* const metadataOut = metadataVector.data();
 		int8_t* const skyLightOut = skyLightVector.data();
 		int8_t* const blockLightOut = blockLightVector.data();
-		for (int x = 0; x < CHUNK_WIDTH; x++) {
-			for (int z = 0; z < CHUNK_WIDTH; z++) {
+		for (uint8_t x = 0; x < CHUNK_WIDTH; x++) {
+			for (uint8_t z = 0; z < CHUNK_WIDTH; z++) {
 				for (int s = 0; s < SUB_CHUNK_COUNT; s++) {
 					const SubChunk& sub = _chunk->subChunks[size_t(s)];
 					const SubChunk::BlockLayer* bl = sub.blocks.get();
@@ -319,8 +319,8 @@ std::vector<uint8_t> Region::SerializeNbtData(const std::shared_ptr<Chunk>& _chu
 					const SubChunk::NibbleLayer* sl = sub.skyLight.get();
 					const int8_t blockFill = int8_t(sub.blockFill);
 					const uint8_t mf = sub.metaFill, blf = sub.blockLightFill, sf = sub.skyLightFill;
-					for (int ly = 0; ly < SUB_CHUNK_SIZE; ly++) {
-						const int y = s * SUB_CHUNK_SIZE + ly;
+					for (uint8_t ly = 0; ly < SUB_CHUNK_SIZE; ly++) {
+						const uint8_t y = s * SUB_CHUNK_SIZE + ly;
 						const size_t idx = size_t(y + (z * CHUNK_HEIGHT) + (x * CHUNK_HEIGHT * CHUNK_WIDTH));
 						const int li = SubChunk::LocalIndex({ x, y, z });
 						blocksOut[idx] = bl ? int8_t(bl->types[size_t(li)]) : blockFill;
@@ -416,11 +416,11 @@ std::shared_ptr<Chunk> Region::DecodeDecompressedNbtData(std::vector<uint8_t>& _
 	const int8_t* const dataIn = data.data();
 	const int8_t* const blightIn = blockLight.data();
 	const int8_t* const skyIn = skyLight.data();
-	for (int y = 0; y < CHUNK_HEIGHT; y++) {
+	for (uint8_t y = 0; y < CHUNK_HEIGHT; y++) {
 		SubChunk& sub = chunk->subChunks[size_t(y >> 4)];
 		const unsigned shift = (y & 1) ? 4u : 0u;
-		for (int x = 0; x < CHUNK_WIDTH; x++) {
-			for (int z = 0; z < CHUNK_WIDTH; z++) {
+		for (uint8_t x = 0; x < CHUNK_WIDTH; x++) {
+			for (uint8_t z = 0; z < CHUNK_WIDTH; z++) {
 				size_t idx = size_t(y + (z * CHUNK_HEIGHT) + (x * CHUNK_HEIGHT * CHUNK_WIDTH));
 				// Make sure this block is valid
 				BlockType thisBlock = BlockType(blocksIn[idx]);
