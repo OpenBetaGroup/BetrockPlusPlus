@@ -62,7 +62,11 @@ public:
 		auto chunk = chunkRegion.GetChunk(GetRegionChunkPos(_pos));
 		if (!chunk)
 			return false;
-		UInt8_3 localPos = { _pos.x & 15, _pos.y, _pos.z & 15 };
+		UInt8_3 localPos = {
+			static_cast<uint8_t>(_pos.x & 15),
+			static_cast<uint8_t>(_pos.y),
+			static_cast<uint8_t>(_pos.z & 15)
+		};
 
 		return chunk->CanBlockSeeSky(localPos);
 	}
