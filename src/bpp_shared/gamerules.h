@@ -141,7 +141,7 @@ bool Set(const std::string& _name, const T& _value) {
 	return SetRaw(_name, Type{ Stored(_value) });
 }
 // Add and remove for Addon system
-bool Add(const std::string& _name, const Type& _value);
+bool Add(const std::string& _name, const Type& _value, std::optional<Type> _min = std::nullopt, std::optional<Type> _max = std::nullopt);
 bool Remove(const std::string& _name);
 // Conversion to and from string/id (SLOW!)
 std::string ToString(const Gamerule::Id _id);

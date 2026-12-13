@@ -161,12 +161,12 @@ bool SetRaw(const std::string& _name, const Type& _value) {
 	return SetRaw(ToId(_name), _value);
 }
 
-bool Add(const std::string& _name, const std::string& _description, const Type& _value) {
+bool Add(const std::string& _name, const std::string& _description, const Type& _value, std::optional<Type> _min = std::nullopt, std::optional<Type> _max = std::nullopt) {
 	auto& r = R();
 	if (r.byName.contains(_name))
 		return false;
 	const Id id = static_cast<Id>(r.rules.size());
-	r.rules.push_back(Entry{ _name, _description, _value });
+	r.rules.push_back(Entry{ _name, _description, _value, _min, _max });
 	r.byName[_name] = id;
 	return true;
 }
