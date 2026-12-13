@@ -413,8 +413,8 @@ bool convertBetrockServerLevel(std::string& _dir, Server* _server) {
 		Logger::Warning << "No Betrock player files found!\n";
 	}
 
-	auto blockIndexToPosition = [](int32_t _index) -> Int3 {
-		Int3 pos;
+	auto blockIndexToPosition = [](size_t _index) -> UInt8_3 {
+		UInt8_3 pos;
 		pos.y = _index % CHUNK_HEIGHT;
 		_index /= CHUNK_HEIGHT;
 

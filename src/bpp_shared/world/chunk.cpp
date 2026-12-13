@@ -22,7 +22,7 @@ int Chunk::GetHighestPoint() const {
 	return highestPoint;
 }
 
-bool Chunk::CanBlockSeeSky(Int3 _pos) const {
+bool Chunk::CanBlockSeeSky(UInt8_3 _pos) const {
 	return _pos.y >= GetHeightValue({ _pos.x, _pos.z });
 }
 
@@ -32,7 +32,7 @@ void Chunk::GenerateHeightMap(bool _hasSky) {
 			GenerateHeightMapColumn({ x, z }, _hasSky);
 }
 
-void Chunk::GenerateHeightMapColumn(Int2 _pos, bool _hasSky) {
+void Chunk::GenerateHeightMapColumn(UInt8_2 _pos, bool _hasSky) {
 	if (!_hasSky) {
 		SetHeightValue(_pos, MAX_HEIGHT_VALUE);
 		return;
@@ -57,7 +57,7 @@ void Chunk::GenerateSkylightMap(bool _hasSky) {
 
 	for (int x = 0; x < CHUNK_WIDTH; x++) {
 		for (int z = 0; z < CHUNK_WIDTH; z++) {
-			int height = GetHeightValue({ x, z });
+			uint8_t height = GetHeightValue({ x, z });
 			for (int y = bulkStart - 1; y >= height; y--)
 				SetSkyLight({ x, y, z }, 15);
 			int skyLight = 15;
@@ -72,23 +72,23 @@ void Chunk::GenerateSkylightMap(bool _hasSky) {
 	Compact();
 }
 
-void Chunk::RelightColumn(Int2 _pos) {
+void Chunk::RelightColumn(UInt8_2 _pos) {
 	GenerateHeightMapColumn(_pos);
-	int height = GetHeightValue(_pos);
+	uint8_t height = GetHeightValue(_pos);
 
-	for (int y = CHUNK_HEIGHT - 1; y >= height; y--)
+	for (uint8_t y = CHUNK_HEIGHT - 1; y >= height; y--)
 		SetSkyLight({ _pos.x, y, _pos.z }, 15);
 }
 
-void Chunk::RecalculateSkyLightColumn(Int2 _pos) {
+void Chunk::RecalculateSkyLightColumn(UInt8_2 _pos) {
 	GenerateHeightMapColumn(_pos);
-	const int height = GetHeightValue(_pos);
+	const uint8_t height = GetHeightValue(_pos);
 
-	for (int y = CHUNK_HEIGHT - 1; y >= height; y--)
+	for (uint8_t y = CHUNK_HEIGHT - 1; y >= height; y--)
 		SetSkyLight({ _pos.x, y, _pos.z }, 15);
 
 	int skyLight = 15;
-	for (int y = height - 1; y >= 0; y--) {
+	for (uint8_t y = height - 1; y >= 0; y--) {
 		skyLight -= std::max<int>(1, int(Blocks::blockProperties[GetBlock({ _pos.x, y, _pos.z })].lightOpacity));
 		skyLight = std::max<int>(0, skyLight);
 		SetSkyLight({ _pos.x, y, _pos.z }, uint8_t(skyLight));

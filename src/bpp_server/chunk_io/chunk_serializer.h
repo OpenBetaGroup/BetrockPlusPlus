@@ -22,8 +22,8 @@
 namespace ChunkSerializer {
 	// Adds the data to the passed in chunk
 	// Call chunk.Clear() for a fresh chunk, or if you don't want overlapping data
-	inline void Deserialize(Chunk& _chunk, std::vector<uint8_t>* _data, size_t _xmin = 0, size_t _xmax = CHUNK_WIDTH,
-							size_t _ymin = 0, size_t _ymax = CHUNK_HEIGHT, size_t _zmin = 0, size_t _zmax = CHUNK_WIDTH) {
+	inline void Deserialize(Chunk& _chunk, std::vector<uint8_t>* _data, uint8_t _xmin = 0, uint8_t _xmax = CHUNK_WIDTH,
+							uint8_t _ymin = 0, uint8_t _ymax = CHUNK_HEIGHT, uint8_t _zmin = 0, uint8_t _zmax = CHUNK_WIDTH) {
 		auto decompressed = Deflate::Decompress(Deflate::Format::Zlib, *_data, _data->size() * 1.98);
 
 		if (!decompressed.has_value()) {
@@ -32,9 +32,9 @@ namespace ChunkSerializer {
 		}
 
 		// Get sizes
-		const size_t sizeX = _xmax - _xmin;
-		const size_t sizeY = _ymax - _ymin;
-		const size_t sizeZ = _zmax - _zmin;
+		const uint8_t sizeX = _xmax - _xmin;
+		const uint8_t sizeY = _ymax - _ymin;
+		const uint8_t sizeZ = _zmax - _zmin;
 
 		const size_t blocks = sizeX * sizeY * sizeZ;
 		const size_t nibbles = (blocks + 1) / 2;
@@ -59,10 +59,10 @@ namespace ChunkSerializer {
 		};
 
 		size_t i = 0;
-		for (int32_t x = _xmin; x < _xmax; x++) {
-			for (int32_t z = _zmin; z < _zmax; z++) {
-				for (int32_t y = _ymin; y < _ymax; y++) {
-					Int3 bpos = { x, y, z };
+		for (uint8_t x = _xmin; x < _xmax; x++) {
+			for (uint8_t z = _zmin; z < _zmax; z++) {
+				for (uint8_t y = _ymin; y < _ymax; y++) {
+					UInt8_3 bpos = { x, y, z };
 					size_t nibbleIndex = i / 2;
 					bool isHigh = nibbleIndex & 2;
 
@@ -81,12 +81,12 @@ namespace ChunkSerializer {
 		_chunk.Compact();
 	}
 
-	inline std::vector<uint8_t> Serialize(const Chunk& _chunk, size_t _xmin = 0, size_t _xmax = CHUNK_WIDTH,
-                                          size_t _ymin = 0, size_t _ymax = CHUNK_HEIGHT, size_t _zmin = 0,
-                                          size_t _zmax = CHUNK_WIDTH) {
-		const size_t sizeX = _xmax - _xmin;
-		const size_t sizeY = _ymax - _ymin;
-		const size_t sizeZ = _zmax - _zmin;
+	inline std::vector<uint8_t> Serialize(const Chunk& _chunk, uint8_t _xmin = 0, uint8_t _xmax = CHUNK_WIDTH,
+                                          uint8_t _ymin = 0, uint8_t _ymax = CHUNK_HEIGHT, uint8_t _zmin = 0,
+                                          uint8_t _zmax = CHUNK_WIDTH) {
+		const uint8_t sizeX = _xmax - _xmin;
+		const uint8_t sizeY = _ymax - _ymin;
+		const uint8_t sizeZ = _zmax - _zmin;
 
 		const size_t blocks = sizeX * sizeY * sizeZ;
 		const size_t nibbles = (blocks + 1) / 2;
@@ -112,9 +112,9 @@ namespace ChunkSerializer {
 		};
 
 		int32_t i = 0;
-		for (int32_t x = _xmin; x < _xmax; x++) {
-			for (int32_t z = _zmin; z < _zmax; z++) {
-				for (int32_t y = _ymin; y < _ymax;) {
+		for (uint8_t x = _xmin; x < _xmax; x++) {
+			for (uint8_t z = _zmin; z < _zmax; z++) {
+				for (uint8_t y = _ymin; y < _ymax;) {
 					const int32_t slabEnd = std::min<int>(_ymax, (y | (SUB_CHUNK_SIZE - 1)) + 1);
 					const SubChunk& sub = _chunk.subChunks[size_t(y >> 4)];
 

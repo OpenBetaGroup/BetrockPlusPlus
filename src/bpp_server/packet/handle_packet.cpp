@@ -255,7 +255,7 @@ void MineBlock(Packet::MineBlock& _pkt, PlayerSessionMP& _session, WorldManager&
 		auto* chunk = _world.GetChunkRaw({ _pos.x >> 4, _pos.z >> 4 });
 		if (!chunk)
 			return;
-		Int3 local{ _pos.x & 15, _pos.y, _pos.z & 15 };
+		UInt8_3 local{ _pos.x & 15, _pos.y, _pos.z & 15 };
 		_world.onBlockUpdate(PendingBlock{ .block{ chunk->GetBlock(local), chunk->GetMeta(local) },
 		                                   .blockPos{ _pos.x, _pos.y, _pos.z },
 		                                   .light{ chunk->GetBlockLight(local), chunk->GetSkyLight(local) } },
@@ -392,7 +392,7 @@ void PlaceBlock(Packet::PlaceBlock& _pkt, PlayerSessionMP& _session, WorldManage
 		auto* chunk = _world.GetChunkRaw({ _pos.x >> 4, _pos.z >> 4 });
 		if (!chunk)
 			return;
-		Int3 local{ _pos.x & 15, _pos.y, _pos.z & 15 };
+		UInt8_3 local{ _pos.x & 15, _pos.y, _pos.z & 15 };
 		_world.onBlockUpdate(PendingBlock{ .block{ chunk->GetBlock(local), chunk->GetMeta(local) },
 		                                   .blockPos{ _pos.x, _pos.y, _pos.z },
 		                                   .light{ chunk->GetBlockLight(local), chunk->GetSkyLight(local) } },

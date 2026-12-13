@@ -134,72 +134,72 @@ struct Chunk {
 	static inline uint8_t GetNibbleHigh(uint8_t _byte) {
 		return (_byte >> 4) & 0x0Fu;
 	}
-	inline float GetTemperature(Int2 _pos) const {
+	inline float GetTemperature(UInt8_2 _pos) const {
 		return temperature[(_pos.x << 4) | _pos.y];
 	}
-	inline float GetHumidity(Int2 _pos) const {
+	inline float GetHumidity(UInt8_2 _pos) const {
 		return humidity[(_pos.x << 4) | _pos.y];
 	}
-	inline uint8_t GetHeightValue(Int2 _pos) const {
+	inline uint8_t GetHeightValue(UInt8_2 _pos) const {
 		return heightMap[(_pos.y << 4) | _pos.x];
 	}
-	inline void SetHeightValue(Int2 _pos, uint8_t _val) {
+	inline void SetHeightValue(UInt8_2 _pos, uint8_t _val) {
 		heightMap[(_pos.y << 4) | _pos.x] = _val;
 	}
 	// Raw Setters: Doesn't flag as modified + no bounds check
-	inline void SetBlockRaw(Int3 _pos, BlockType _id) {
+	inline void SetBlockRaw(UInt8_3 _pos, BlockType _id) {
 		subChunks[size_t(_pos.y >> 4)].SetBlock(SubChunk::LocalIndex(_pos), _id);
 	}
-	inline void SetMetaRaw(Int3 _pos, uint8_t _meta) {
+	inline void SetMetaRaw(UInt8_3 _pos, uint8_t _meta) {
 		subChunks[size_t(_pos.y >> 4)].SetMeta(SubChunk::LocalIndex(_pos), _meta);
 	}
 	// Safe setters
-	inline void SetBlock(Int3 _pos, BlockType _id) {
+	inline void SetBlock(UInt8_3 _pos, BlockType _id) {
 		if (!InBounds(_pos.y))
 			return;
 		SetBlockRaw(_pos, _id);
 		isModified = true;
 	}
-	inline void SetMeta(Int3 _pos, uint8_t _meta) {
+	inline void SetMeta(UInt8_3 _pos, uint8_t _meta) {
 		if (!InBounds(_pos.y))
 			return;
 		SetMetaRaw(_pos, _meta);
 		isModified = true;
 	}
-	inline void SetBlockLight(Int3 _pos, uint8_t _val) {
+	inline void SetBlockLight(UInt8_3 _pos, uint8_t _val) {
 		if (!InBounds(_pos.y))
 			return;
 		subChunks[size_t(_pos.y >> 4)].SetBlockLight(SubChunk::LocalIndex(_pos), _val);
 		isModified = true;
 	}
-	inline void SetSkyLight(Int3 _pos, uint8_t _val) {
+	inline void SetSkyLight(UInt8_3 _pos, uint8_t _val) {
 		if (!InBounds(_pos.y))
 			return;
 		subChunks[size_t(_pos.y >> 4)].SetSkyLight(SubChunk::LocalIndex(_pos), _val);
 		isModified = true;
 	}
 	// Getters
-	inline BlockType GetBlock(Int3 _pos) const {
+	inline BlockType GetBlock(UInt8_3 _pos) const {
 		if (!InBounds(_pos.y))
 			return BLOCK_AIR;
 		return subChunks[size_t(_pos.y >> 4)].GetBlock(SubChunk::LocalIndex(_pos));
 	}
-	inline uint8_t GetMeta(Int3 _pos) const {
+	inline uint8_t GetMeta(UInt8_3 _pos) const {
 		if (!InBounds(_pos.y))
 			return 0;
 		return subChunks[size_t(_pos.y >> 4)].GetMeta(SubChunk::LocalIndex(_pos));
 	}
-	inline uint8_t GetBlockLight(Int3 _pos) const {
+	inline uint8_t GetBlockLight(UInt8_3 _pos) const {
 		if (!InBounds(_pos.y))
 			return 0;
 		return subChunks[size_t(_pos.y >> 4)].GetBlockLight(SubChunk::LocalIndex(_pos));
 	}
-	inline uint8_t GetSkyLight(Int3 _pos) const {
+	inline uint8_t GetSkyLight(UInt8_3 _pos) const {
 		if (!InBounds(_pos.y))
 			return 0;
 		return subChunks[size_t(_pos.y >> 4)].GetSkyLight(SubChunk::LocalIndex(_pos));
 	}
-	inline int GetBlockLightValue(Int3 _pos, int _skySubtracted) const {
+	inline int GetBlockLightValue(UInt8_3 _pos, int _skySubtracted) const {
 		int sky = std::max<int>(0, int(GetSkyLight(_pos)) - _skySubtracted);
 		int block = int(GetBlockLight(_pos));
 		return std::min<int>(15, std::max<int>(sky, block));
@@ -227,22 +227,22 @@ struct Chunk {
 		return positions;
 	}
 	void FillRegion(Int3 _a, Int3 _b, BlockType _type = BLOCK_AIR, uint8_t _meta = 0);
-	inline void FillColumn(int _ya, int _yb, Int2 xz, BlockType _type = BLOCK_AIR, uint8_t _meta = 0) {
-		FillRegion({ xz.x, _ya, xz.z }, { xz.x, _yb, xz.z }, _type, _meta);
+	inline void FillColumn(int _ya, int _yb, UInt8_2 _xz, BlockType _type = BLOCK_AIR, uint8_t _meta = 0) {
+		FillRegion({ _xz.x, _ya, _xz.z }, { _xz.x, _yb, _xz.z }, _type, _meta);
 	}
 	inline void FillSlices(int _ya, int _yb, BlockType _type = BLOCK_AIR, uint8_t _meta = 0) {
 		FillRegion({ 0, _ya, 0 }, { CHUNK_WIDTH - 1, _yb, CHUNK_WIDTH - 1 }, _type, _meta);
 	}
 
 	void FillBlockLightRegion(Int3 _a, Int3 _b, uint8_t _val);
-	void RecalculateSkyLightColumn(Int2 _pos);
+	void RecalculateSkyLightColumn(UInt8_2 _pos);
 
 	int GetHighestPoint() const;
-	bool CanBlockSeeSky(Int3 _pos) const;
+	bool CanBlockSeeSky(UInt8_3 _pos) const;
 	void GenerateHeightMap(bool _hasSky = true);
-	void GenerateHeightMapColumn(Int2 _pos, bool _hasSky = true);
+	void GenerateHeightMapColumn(UInt8_2 _pos, bool _hasSky = true);
 	void GenerateSkylightMap(bool _hasSky = true);
-	void RelightColumn(Int2 _pos);
+	void RelightColumn(UInt8_2 _pos);
 	void Clear();
 
 	// Compacts each layer of slice _index (blocks, meta, block light, sky light) on its own, freeing

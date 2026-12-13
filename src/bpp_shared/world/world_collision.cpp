@@ -38,7 +38,7 @@ bool AnyBlockInAabb(WorldManager& _world, const AABB& _box, Pred&& _pred) {
 			if (!WorldManager::IsChunkValid(chunk))
 				continue;
 			for (int y = b.minY; y < b.maxY; y++) {
-				if (_pred(*chunk, Int3{ x & 15, y, z & 15 }))
+				if (_pred(*chunk, UInt8_3{ x & 15, y, z & 15 }))
 					return true;
 			}
 		}
@@ -49,19 +49,19 @@ bool AnyBlockInAabb(WorldManager& _world, const AABB& _box, Pred&& _pred) {
 } // namespace
 
 bool WorldManager::IsLiquidInAabb(const AABB& _collider) {
-	return AnyBlockInAabb(*this, _collider, [](const Chunk& _chunk, Int3 _local) {
+	return AnyBlockInAabb(*this, _collider, [](const Chunk& _chunk, UInt8_3 _local) {
 		return Blocks::blockProperties[_chunk.GetBlock(_local)].material.isLiquid;
 	});
 }
 
 bool WorldManager::IsMaterialInAabb(const AABB& _collider, const Material& _material) {
-	return AnyBlockInAabb(*this, _collider, [&](const Chunk& _chunk, Int3 _local) {
+	return AnyBlockInAabb(*this, _collider, [&](const Chunk& _chunk, UInt8_3 _local) {
 		return Blocks::blockProperties[_chunk.GetBlock(_local)].material == _material;
 	});
 }
 
 bool WorldManager::IsAabbInFluidLevel(const AABB& _collider, const Material& _material) {
-	return AnyBlockInAabb(*this, _collider, [&](const Chunk& _chunk, Int3 _local) {
+	return AnyBlockInAabb(*this, _collider, [&](const Chunk& _chunk, UInt8_3 _local) {
 		if (!(Blocks::blockProperties[_chunk.GetBlock(_local)].material == _material))
 			return false;
 		// Fluid levels 0-7 sit below the top of the block; 8+ (falling) is full height

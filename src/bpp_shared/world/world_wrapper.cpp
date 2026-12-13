@@ -126,8 +126,8 @@ void WorldWrapper::SetBlock(const Int3 _wpos, const BlockType _type, const uint8
 	}
 
 	// Get the local coordinates of this block within the chunk and set it
-	const Int2 localXz{ _wpos.x & 15, _wpos.z & 15 };
-	const Int3 local{ localXz.x, _wpos.y, localXz.z };
+	const UInt8_2 localXz{ _wpos.x & 15, _wpos.z & 15 };
+	const UInt8_3 local{ localXz.x, _wpos.y, localXz.z };
 	const auto oldBlock = chunk->GetBlock(local);
 	//auto oldMeta = chunk->GetMeta(local);
 
@@ -212,8 +212,8 @@ int WorldWrapper::GetBlockLightRaw(const Int3 _wpos) {
 	auto chunk = chunkRegion.GetChunk(GetRegionChunkPos(_wpos));
 	if (!chunk || chunk->state.load() < ChunkState::Generated)
 		return 15;
-	Int3 localPos = { _wpos.x & 15, _wpos.y, _wpos.z & 15 };
-	int skylight = chunk->GetSkyLight(localPos);
-	int blockLight = chunk->GetBlockLight(localPos);
+	UInt8_3 localPos = { _wpos.x & 15, _wpos.y, _wpos.z & 15 };
+	uint8_t skylight = chunk->GetSkyLight(localPos);
+	uint8_t blockLight = chunk->GetBlockLight(localPos);
 	return blockLight > skylight ? blockLight : skylight;
 }

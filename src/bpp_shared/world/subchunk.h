@@ -43,7 +43,7 @@ struct SubChunk {
 	uint8_t skyLightFill : 4 = 15;
 
 	// Takes chunk-relative coordinates, only the low 4 bits of y are used.
-	static inline int LocalIndex(Int3 _pos) {
+	static inline int LocalIndex(UInt8_3 _pos) {
 		return ((_pos.y & (SIZE - 1)) * SIZE * SIZE) + (_pos.z * SIZE) + _pos.x;
 	}
 

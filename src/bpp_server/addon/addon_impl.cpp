@@ -177,7 +177,7 @@ void SendBlockUpdate(bp_world* _world, bp_block_pos _pos, bp_block _block) {
 	auto* chunk = world->GetChunkRaw({ _pos.x >> 4, _pos.z >> 4 });
 	if (!chunk)
 		return;
-	Int3 local{ _pos.x & 15, _pos.y, _pos.z & 15 };
+	UInt8_3 local{ _pos.x & 15, _pos.y, _pos.z & 15 };
 	world->onBlockUpdate(PendingBlock{ .block{ .type = static_cast<BlockType>(_block.id), .data = _block.meta },
 	                                   .blockPos{ _pos.x, _pos.y, _pos.z },
 	                                   .light{ chunk->GetBlockLight(local), chunk->GetSkyLight(local) } },

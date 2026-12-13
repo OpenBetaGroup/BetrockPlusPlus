@@ -120,7 +120,7 @@ void OverworldGenerator::ReplaceBlocksForBiome(Chunk& _chunk) {
 			// Iterate over column top to bottom
 			for (int32_t y = CHUNK_HEIGHT - 1; y >= 0; --y) {
 				// This is intentional, to match b1.7.3 behavior!
-				const Int3 bpos{ z, y, x };
+				const UInt8_3 bpos{ z, y, x };
 				// Place Bedrock at bottom with some randomness
 				if (y <= 0 + rand.NextInt(5)) {
 					_chunk.SetBlockRaw(bpos, BLOCK_BEDROCK);
@@ -195,7 +195,7 @@ void OverworldGenerator::GenerateTerrain(Chunk& _chunk) {
 	for (int32_t x = 0; x < CHUNK_WIDTH; ++x) {
 		for (int32_t z = 0; z < CHUNK_WIDTH; ++z) {
 			if (temperature[size_t(x * CHUNK_WIDTH + z)] < 0.5)
-				_chunk.SetBlockRaw(Int3{ x, WATER_LEVEL - 1, z }, BLOCK_ICE);
+				_chunk.SetBlockRaw(UInt8_3{ x, WATER_LEVEL - 1, z }, BLOCK_ICE);
 		}
 	}
 
@@ -241,7 +241,7 @@ void OverworldGenerator::GenerateTerrain(Chunk& _chunk) {
 					const double terrainStepX1 = (corner110 - corner010) * horizontalLerpStep;
 
 					for (int32_t subX = 0; subX < 4; ++subX) {
-						Int3 bpos{ (subX + sampleX * 4), ((sampleY * 8) + subY), (sampleZ * 4) };
+						UInt8_3 bpos{ (subX + sampleX * 4), ((sampleY * 8) + subY), (sampleZ * 4) };
 						double terrainDensity = terrainX0;
 						const double densityStepZ = (terrainX1 - terrainX0) * horizontalLerpStep;
 

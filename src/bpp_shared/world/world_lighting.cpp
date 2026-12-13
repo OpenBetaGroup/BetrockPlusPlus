@@ -14,7 +14,7 @@
 #include <algorithm>
 
 // Brighter of the sky light (dimmed by _skyOffset) and the block light at a chunk-local position
-static int CombinedLight(const Chunk& _chunk, Int3 _local, int _skyOffset) {
+static int CombinedLight(const Chunk& _chunk, UInt8_3 _local, int _skyOffset) {
 	return std::max<int>(_chunk.GetSkyLight(_local) - _skyOffset, _chunk.GetBlockLight(_local));
 }
 
@@ -163,7 +163,7 @@ void WorldManager::PropagateChunkLightBorders(Int32_2 _cpos) {
 			for (int y = 0; y < CHUNK_HEIGHT; ++y) {
 				// Does our neighbor block have a block light > 0 or sky light > 0?
 				// If so, schedule a light update for the block on our side of the border.
-				const Int3 lightUpdatePos = { nx, y, nz };
+				const UInt8_3 lightUpdatePos = { nx, y, nz };
 				if (neighborChunk->GetBlockLight(lightUpdatePos))
 					lightManager->ScheduleLightUpdate({ bpos.x + lx, y, bpos.z + lz }, LightType::Block);
 				if (neighborChunk->GetSkyLight(lightUpdatePos) > 0 && dimension->hasSky)

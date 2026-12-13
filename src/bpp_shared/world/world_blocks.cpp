@@ -83,7 +83,7 @@ void WorldManager::SetMeta(const Int3 _wpos, const uint8_t _metadata, const bool
 	auto* chunk = GetChunkRaw({ _wpos.x >> 4, _wpos.z >> 4 });
 	if (!IsChunkValid(chunk))
 		return;
-	Int3 local{ _wpos.x & 15, _wpos.y, _wpos.z & 15 };
+	UInt8_3 local{ _wpos.x & 15, _wpos.y, _wpos.z & 15 };
 	auto oldMeta = chunk->GetMeta(local);
 	auto blockId = chunk->GetBlock(local);
 	chunk->SetMeta(local, _metadata);
@@ -107,7 +107,7 @@ void WorldManager::SetBlockRaw(const Int3 _wpos, const BlockType _blockType, con
 	auto* chunk = GetChunkRaw({ _wpos.x >> 4, _wpos.z >> 4 });
 	if (!IsChunkValid(chunk))
 		return;
-	Int3 local{ _wpos.x & 15, _wpos.y, _wpos.z & 15 };
+	UInt8_3 local{ _wpos.x & 15, _wpos.y, _wpos.z & 15 };
 
 	chunk->SetBlockRaw(local, _blockType);
 	chunk->SetMetaRaw(local, _metadata);
@@ -127,8 +127,8 @@ void WorldManager::SetBlock(const Int3 _wpos, const BlockType _blockType, const 
 	}
 
 	// Get the local coordinates of this block within the chunk, and check what block we're replacing
-	const Int2 localXz{ _wpos.x & 15, _wpos.z & 15 };
-	const Int3 local{ localXz.x, _wpos.y, localXz.z };
+	const UInt8_2 localXz{ _wpos.x & 15, _wpos.z & 15 };
+	const UInt8_3 local{ localXz.x, _wpos.y, localXz.z };
 	const auto oldBlock = chunk->GetBlock(local);
 	const auto oldMeta = chunk->GetMeta(local);
 
@@ -282,7 +282,7 @@ void WorldManager::NotifyRegionChanged(Chunk& _chunk, Int3 _localMin, Int3 _loca
 				add(x, y, z);
 
 	for (const auto& p : picked) {
-		const Int3 local{ p.x, p.y, p.z };
+		const UInt8_3 local{ p.x, p.y, p.z };
 		onBlockUpdate(PendingBlock{ .block{ _chunk.GetBlock(local), _chunk.GetMeta(local) },
 		                            .blockPos{ _chunk.cpos.x * CHUNK_WIDTH + p.x, p.y,
 		                                       _chunk.cpos.z * CHUNK_WIDTH + p.z },
