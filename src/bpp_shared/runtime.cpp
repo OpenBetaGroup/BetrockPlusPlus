@@ -44,7 +44,7 @@ void Runtime::InitializeDimension(std::unique_ptr<DimensionBase> _dimension) {
 
 	// Set up our world
 	auto newWorld = std::make_unique<WorldManager>(server);
-	newWorld->entityManager.nextEntityId = &sharedEntityId;
+	newWorld->entityManager->nextEntityId = &sharedEntityId;
 	newWorld->dimension = std::move(_dimension);
 	newWorld->regionManager = std::make_unique<RegionManager>();
 	dimensions[id] = std::move(newWorld);
@@ -111,7 +111,6 @@ void Runtime::Tick(std::vector<std::shared_ptr<PlayerSession>>& _players, bool _
 		auto& thisPlayers = activePlayers[dimension];
 		const bool hasPlayers = !thisPlayers.empty();
 		world->Tick(thisPlayers, _advanceSimulation && hasPlayers, profiler);
-		world->Update(thisPlayers);
 	}
 }
 
@@ -196,8 +195,8 @@ void Runtime::InitializeWorld(WorldManager* _world, LevelData& _levelData, std::
 	_world->elapsedTicks = _levelData.time;
 
 	// Initialize weather
-	_world->weatherSystem.isRaining = _levelData.raining;
-	_world->weatherSystem.isThundering = _levelData.thundering;
-	_world->weatherSystem.thunderTimer = _levelData.thunderTime;
-	_world->weatherSystem.rainTimer = _levelData.rainTime;
+	_world->weatherSystem->isRaining = _levelData.raining;
+	_world->weatherSystem->isThundering = _levelData.thundering;
+	_world->weatherSystem->thunderTimer = _levelData.thunderTime;
+	_world->weatherSystem->rainTimer = _levelData.rainTime;
 }

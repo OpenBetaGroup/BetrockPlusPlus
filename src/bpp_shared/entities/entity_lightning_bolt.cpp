@@ -68,7 +68,7 @@ void LightningEntity::Tick() {
 		double hurtRadius = 3.0;
 		AABB hurtBox = { position.x - hurtRadius, position.y - hurtRadius,       position.z - hurtRadius,
 			             position.x + hurtRadius, position.y + (hurtRadius * 3), position.z + hurtRadius };
-		auto entities = world->entityManager.GetEntitiesWithinAabbExcluding(hurtBox, this->id);
+		auto entities = world->entityManager->GetEntitiesWithinAabbExcluding(hurtBox, this->id);
 
 		for (auto& entity : entities) {
 			entity->OnStruckByLightning(*this);

@@ -222,7 +222,7 @@ void PlayerConnStateManager::FinishLogin(PlayerSessionMP& _session, Server& _ser
 
 	if (auto entity = _session.GetEntityAsMPEntity())
     	entity->session = &_session;
-	_session.entity->id = sessionWorld->entityManager.GetNextEntityId();
+	_session.entity->id = sessionWorld->entityManager->GetNextEntityId();
 	_session.entity->dim = _session.dimension == Dimension::Nether ? Dimension::Nether : Dimension::Overworld;
 
 	{
@@ -413,7 +413,7 @@ void PlayerConnStateManager::WaitForSpawnChunks(PlayerSessionMP& _session, Serve
 	_session.pendingPortalPlacement = false;
 
 	// Send weather
-	PacketUtilities::SendWeatherToPlayer(_session, sessionWorld.weatherSystem.GetWeatherState());
+	PacketUtilities::SendWeatherToPlayer(_session, sessionWorld.weatherSystem->GetWeatherState());
 
 	// Send time
 	Packet::SetTime tPkt;
@@ -426,7 +426,7 @@ void PlayerConnStateManager::WaitForSpawnChunks(PlayerSessionMP& _session, Serve
 	// This variable should be called "isFirstJoin"...
 	// Oh well! 
 	if (!_session.entityRegistered)
-		sessionWorld.entityManager.AddEntity(_session.entity, _session.entity->id);
+		sessionWorld.entityManager->AddEntity(_session.entity, _session.entity->id);
 
 	// Give our player session a pointer to the entity tracker
 	_session.entityTracker = _server.GetEntityTrackerForDimension(_session.dimension);

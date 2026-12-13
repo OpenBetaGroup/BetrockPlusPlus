@@ -266,7 +266,7 @@ void ServerBlock::Initialize() {
 			}
 		}
 		// Is someone already sleeping in this bed?
-		for (auto& other : _world.entityManager.entities) {
+		for (auto& other : _world.entityManager->entities) {
 			auto* otherPlayer = dynamic_cast<EntityMPPlayer*>(other.get());
 			if (!otherPlayer || otherPlayer == _session.entity.get())
 				continue;

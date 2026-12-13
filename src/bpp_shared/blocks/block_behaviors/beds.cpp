@@ -98,7 +98,7 @@ bool TriggerNightmareSpawns(WorldManager& _world, PlayerEntity& _player, Int3 _h
 			break;
 		}
 		candidate->world = &_world;
-		candidate->entityManager = &_world.entityManager;
+		candidate->entityManager = _world.entityManager.get();
 
 		Vec3 spawnPosition = { pos.x + 0.5, double(pos.y), pos.z + 0.5 };
 		float rotationYaw = _world.rand.NextFloat() * 360.0f;
@@ -115,7 +115,7 @@ bool TriggerNightmareSpawns(WorldManager& _world, PlayerEntity& _player, Int3 _h
 		if (std::min(pathEnd.Distance(_headPos), pathEnd.Distance(_footPos)) > PATH_END_TOLERANCE)
 			continue;
 
-		_world.entityManager.AddEntity(candidate);
+		_world.entityManager->AddEntity(candidate);
 
 		Int3 teleportTarget = approachSpots.empty()
 		                          ? Int3{ pos.x, pos.y + 1, pos.z }

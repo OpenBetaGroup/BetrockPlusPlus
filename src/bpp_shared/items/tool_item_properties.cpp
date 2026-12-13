@@ -290,9 +290,9 @@ void RegisterAll() {
 
 		PaintingEntity painting(_pos, _face);
 		painting.world = &_world;
-		painting.entityManager = &_world.entityManager;
+		painting.entityManager = _world.entityManager.get();
 		if (painting.PickValidArt()) {
-			_world.entityManager.AddEntity(std::make_shared<PaintingEntity>(painting));
+			_world.entityManager->AddEntity(std::make_shared<PaintingEntity>(painting));
 			_stack->DecrementCount(1);
 		}
 	};

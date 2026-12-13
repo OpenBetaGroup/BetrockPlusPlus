@@ -34,7 +34,7 @@ void TileEntityMobSpawner::Deserialize(const Tag& _tag) {
 }
 
 bool TileEntityMobSpawner::PlayerInRange(WorldManager& _world) {
-	return _world.entityManager.GetClosestPlayerWithin(Vec3{ position.x + 0.5, position.y + 0.5, position.z + 0.5 },
+	return _world.entityManager->GetClosestPlayerWithin(Vec3{ position.x + 0.5, position.y + 0.5, position.z + 0.5 },
 	                                                   16) != nullptr;
 }
 
@@ -84,7 +84,7 @@ void TileEntityMobSpawner::Tick(WorldManager& _world) {
 			double(position.x) + 1.0, double(position.y) + 1.0, double(position.z) + 1.0,
 		};
 		auto numEntities =
-		    _world.entityManager.GetEntitiesWithinAabbOfType(searchBox.Expand(8.0, 4.0, 8.0), checkType).size();
+		    _world.entityManager->GetEntitiesWithinAabbOfType(searchBox.Expand(8.0, 4.0, 8.0), checkType).size();
 		if (numEntities >= 6) {
 			this->delay = static_cast<int16_t>(updateDelay(_world.rand));
 			return;
@@ -98,14 +98,14 @@ void TileEntityMobSpawner::Tick(WorldManager& _world) {
 		auto mobEntity = dynamic_cast<MobEntity*>(myEntity.get());
 
 		mobEntity->world = &_world;
-		mobEntity->entityManager = &_world.entityManager;
+		mobEntity->entityManager = _world.entityManager.get();
 		mobEntity->Teleport(spawn, { _world.rand.NextFloat() * 360.0f, 0 });
 
 		// Maybe not vanilla accurate?
 		// This seems to improve spawn rates, though
 		mobEntity->rand.SetSeed(_world.rand.NextLong());
 		if (mobEntity->CanSpawnAt()) {
-			_world.entityManager.AddEntity(std::move(myEntity));
+			_world.entityManager->AddEntity(std::move(myEntity));
 			this->delay = static_cast<int16_t>(updateDelay(_world.rand));
 		}
 	}

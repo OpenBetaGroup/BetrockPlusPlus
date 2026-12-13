@@ -66,7 +66,7 @@ struct ChunkSender {
 
 	size_t Enqueue(PlayerSessionMP& _session, WorldManager& _world, int _batchSize = -1) {
 		// Make sure we can't send invalid lighting
-		_world.lightManager.ProcessLightQueue(_world);
+		_world.lightManager->ProcessLightQueue(_world);
 		if (_batchSize < 0)
 			_batchSize = static_cast<int>(pool.get_thread_count()) * 2;
 		int cx = int(std::floor(_session.position.x)) >> 4;

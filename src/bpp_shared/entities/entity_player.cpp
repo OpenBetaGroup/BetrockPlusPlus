@@ -284,6 +284,6 @@ bool PlayerEntity::DropItem(ItemStack _stack) {
 	itemEntity->velocity.z += std::sin(angle) * initVelocity;
 
 	// Register our item with the world
-	this->world->entityManager.AddEntity(std::move(itemEntity));
+	this->world->entityManager->AddEntity(std::move(itemEntity));
 	return true;
 }

@@ -147,7 +147,7 @@ float HostileEntity::GetWanderWeight(Int3 _pos) {
 	if (!world)
 		return -99999.0f;
 
-	int combinedLight = world->GetBlockLightFull(_pos);
+	int combinedLight = world->GetBlockLightValue(_pos, false);
 	float brightness = float(combinedLight) / 15.0f;
 
 	// TODO: needs brightness curve!
@@ -169,13 +169,13 @@ bool HostileEntity::CanSpawnAt() {
 	// This checks the ACTUAL light level given the time of day
 	// Thunderstorms darken skylight
 	int combinedLight;
-	if (world->weatherSystem.IsThundering()) {
+	if (world->weatherSystem && world->weatherSystem->IsThundering()) {
 		int savedOffset = world->skylightOffset;
 		world->skylightOffset = 10;
-		combinedLight = world->GetBlockLightFull(footPos);
+		combinedLight = world->GetBlockLightValue(footPos, false);
 		world->skylightOffset = savedOffset;
 	} else {
-		combinedLight = world->GetBlockLightFull(footPos);
+		combinedLight = world->GetBlockLightValue(footPos, false);
 	}
 	if (combinedLight > rand.NextInt(8))
 		return false;

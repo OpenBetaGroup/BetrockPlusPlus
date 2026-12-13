@@ -40,7 +40,7 @@ namespace Blocks {
 static void IgniteTnt(WorldManager& _world, Int3 _pos, int _fuse = 80) {
 	auto tnt = std::make_shared<TntEntity>(Vec3{ _pos.x + 0.5, _pos.y + 0.5, _pos.z + 0.5 });
 	tnt->fuse = _fuse;
-	_world.entityManager.AddEntity(tnt);
+	_world.entityManager->AddEntity(tnt);
 }
 
 static int GetDirectionFromYaw(float _yaw, int _directionCount) {

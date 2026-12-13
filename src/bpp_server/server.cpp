@@ -118,11 +118,11 @@ void Server::SendEntityToDimension(Dimension _dim, std::shared_ptr<Entity> _enti
 	// Remove the entity from the world's entity managers
 	WorldManager* world = GetWorldForDimension(oldDim);
 	WorldManager* newWorld = GetWorldForDimension(_dim);
-	world->entityManager.RemoveEntity(_entity->id);
+	world->entityManager->RemoveEntity(_entity->id);
 
 	// Rebind entity
 	_entity->isDead = false;
-	newWorld->entityManager.AddEntity(_entity, oldId);
+	newWorld->entityManager->AddEntity(_entity, oldId);
 }
 
 void Server::ResetDimensionState(PlayerSessionMP& _session, Dimension _dim) {
@@ -286,14 +286,14 @@ void Server::InitializeWorldHooks() {
 		auto entityTracker = GetEntityTrackerForDimension(_world->dimension->id);
 
 		// Hook it all up
-		_world->entityManager.onEntitySpawn = [entityTracker](std::shared_ptr<Entity> _entity) {
+		_world->entityManager->onEntitySpawn = [entityTracker](std::shared_ptr<Entity> _entity) {
 			if (_entity->type == EntityType::PLAYER) {
 				entityTracker->AddPlayer(_entity.get());
 				return;
 			}
 			entityTracker->TrackEntity(_entity.get());
 		};
-		_world->entityManager.onEntityDespawn = [entityTracker](std::shared_ptr<Entity> _entity) {
+		_world->entityManager->onEntityDespawn = [entityTracker](std::shared_ptr<Entity> _entity) {
 			if (_entity->type == EntityType::PLAYER) {
 				entityTracker->RemovePlayer(_entity.get());
 				return;
@@ -345,13 +345,7 @@ void Server::PrepareSpawnChunks() {
 		while (true) {
 			loadedChunks = 0;
 			// Force gen these chunks AS FAST AS POSSIBLE
-			_world.PumpPipeline({});
-			_world.pool.wait();
-			_world.DrainGenQueue();
-			_world.regionManager->iopool.wait();
-			_world.DrainLoadQueue();
-			_world.PopulateReady(INT_MAX);
-			_world.lightManager.ProcessLightQueue(_world);
+			_world.chunkPipeline->RunBlockingPass();
 
 			for (int dx = -spawnChunkDistance; dx <= spawnChunkDistance; dx++) {
 				for (int dz = -spawnChunkDistance; dz <= spawnChunkDistance; dz++) {
@@ -405,10 +399,10 @@ void Server::SaveLevelFile() {
 	curLevelData.randomSeed = overworld->seed;
 	curLevelData.spawnPoint = overworld->spawnPoint;
 	curLevelData.time = overworld->elapsedTicks;
-	curLevelData.raining = overworld->weatherSystem.isRaining;
-	curLevelData.rainTime = overworld->weatherSystem.rainTimer;
-	curLevelData.thundering = overworld->weatherSystem.isThundering;
-	curLevelData.thunderTime = overworld->weatherSystem.thunderTimer;
+	curLevelData.raining = overworld->weatherSystem->isRaining;
+	curLevelData.rainTime = overworld->weatherSystem->rainTimer;
+	curLevelData.thundering = overworld->weatherSystem->isThundering;
+	curLevelData.thunderTime = overworld->weatherSystem->thunderTimer;
 	gameRuntime.saveManager.SaveLevelFile(curLevelData);
 }
 
@@ -488,7 +482,7 @@ bool Server::IsAutosaveTick(bool _advanceSimulation) {
 	auto overworld = gameRuntime.GetWorldForDimension(Dimension::Overworld);
 	const uint64_t autosaveIntervalTicks = std::max<uint64_t>(
 	    1, static_cast<uint64_t>(std::llround(GetTickRate() * Gamerule::Get<double>(Gamerule::Id::AutosaveInterval))));
-	return overworld->tickScheduler.currentTick % autosaveIntervalTicks == 0;
+	return overworld->tickScheduler->currentTick % autosaveIntervalTicks == 0;
 }
 
 std::chrono::nanoseconds Server::AutosavePlayers(TickProfiler* _profiler) {
@@ -549,7 +543,7 @@ void Server::TickNetworkOutput() {
 
 	// Send weather updates
 	auto overworld = gameRuntime.GetWorldForDimension(Dimension::Overworld);
-	bool raining = overworld->weatherSystem.IsRaining();
+	bool raining = overworld->weatherSystem->IsRaining();
 	if (raining != lastSentRaining) {
 		lastSentRaining = raining;
 		Packet::GameEvent pkt;
@@ -733,7 +727,7 @@ void Server::ProcessSleeping(Dimension _dimension) {
 
 	// Fast-forward to the next morning.
 	world->elapsedTicks = ((world->elapsedTicks / DAY_LENGTH) + 1) * DAY_LENGTH;
-	world->weatherSystem.ClearWeather();
+	world->weatherSystem->ClearWeather();
 
 	// Wake everyone up.
 	for (auto& session : sleepingSessions)

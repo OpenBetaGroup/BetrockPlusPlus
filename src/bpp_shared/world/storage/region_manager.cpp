@@ -255,7 +255,7 @@ void RegionManager::SaveChunk(const std::shared_ptr<Chunk> _chunk, bool _unloadE
 	std::shared_ptr<const std::vector<Tag>> entities = {};
 	if (world)
 		entities = std::make_shared<const std::vector<Tag>>(
-		    world->entityManager.CollectEntitiesForSave(snapshot->cpos, _unloadEntities));
+		    world->entityManager->CollectEntitiesForSave(snapshot->cpos, _unloadEntities));
 	SnapshotContainer container{ std::move(snapshot), std::move(entities), ++nextSaveSeq };
 
 	std::lock_guard lk(saveQueueMutex);
@@ -380,8 +380,8 @@ void RegionManager::PumpPipeline() {
 			continue;
 		}
 		auto currentTime = 0;
-		if (world)
-			currentTime = world->tickScheduler.currentTick;
+		if (world && world->tickScheduler)
+			currentTime = world->tickScheduler->currentTick;
 		const uint64_t seq = snapshot.seq;
 		{
 			std::lock_guard lk(inFlightMutex);

@@ -64,7 +64,7 @@ void ItemEntity::OnCollideWithPlayer(PlayerEntity& _entity) {
 		item->health = this->health;
 		item->velocity = this->velocity;
 		item->ticksExisted = this->ticksExisted;
-		this->world->entityManager.AddEntity(item);
+		this->world->entityManager->AddEntity(item);
 	}
 	itemStack = {};
 	this->isDead = true;

@@ -74,7 +74,7 @@ Int3 CanPlace(WorldManager& _world, Int3 _pos, Entity& /*_placer*/, Cardinal::Va
 		auto blockCollider = Blocks::blockBehaviors[_blockId].getCollider(_meta).Offset(
 		    targetPos.x, targetPos.y,
 		    targetPos.z); // Block colliders are at the origin so shift to world space
-		auto entitiesInBlock = _world.entityManager.GetEntitiesWithinAabb(
+		auto entitiesInBlock = _world.entityManager->GetEntitiesWithinAabb(
 		    { double(targetPos.x), double(targetPos.y), double(targetPos.z), double(targetPos.x) + 1.0,
 		      double(targetPos.y) + 1.0, double(targetPos.z) + 1.0 });
 		for (auto& entity : entitiesInBlock) {

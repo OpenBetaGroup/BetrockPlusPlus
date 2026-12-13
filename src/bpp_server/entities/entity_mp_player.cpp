@@ -156,7 +156,7 @@ bool EntityMPPlayer::DropItem(ItemStack _stack) {
 	itemEntity->velocity.z += double(std::sin(angle) * initVelocity);
 
 	// Register our item with the world
-	this->world->entityManager.AddEntity(std::move(itemEntity));
+	this->world->entityManager->AddEntity(std::move(itemEntity));
 	return true;
 }
 
@@ -492,7 +492,7 @@ void EntityMPPlayer::DropInventory() {
 			itemEntity->velocity.y = 0.2;
 
 			// Register our item with the world
-			this->world->entityManager.AddEntity(std::move(itemEntity));
+			this->world->entityManager->AddEntity(std::move(itemEntity));
 
 			// Erase this item from the inventory
 			stack->count = 0;

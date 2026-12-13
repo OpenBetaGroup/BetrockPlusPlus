@@ -112,7 +112,7 @@ static void TryCatchBlockOnFire(WorldManager& _world, Int3 _pos, int _chance, ui
 	if (isTnt) {
 		_world.SetBlock(_pos, BLOCK_AIR);
 		auto tnt = std::make_shared<TntEntity>(Vec3{ _pos.x + 0.5, _pos.y + 0.5, _pos.z + 0.5 });
-		_world.entityManager.AddEntity(tnt);
+		_world.entityManager->AddEntity(tnt);
 	}
 }
 
@@ -135,7 +135,9 @@ void RegisterFireBehaviors() {
 			return;
 		}
 
-		_world.tickScheduler.ScheduleUpdateTick(_pos, BLOCK_FIRE, 40);
+		if (_world.tickScheduler)
+
+			_world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_FIRE, 40);
 	};
 
 	// Update
@@ -178,7 +180,9 @@ void RegisterFireBehaviors() {
 		if (meta < 15)
 			_world.SetMeta(_pos, meta + _random.NextInt(3) / 2, /*updateNeighbors*/ false);
 
-		_world.tickScheduler.ScheduleUpdateTick(_pos, BLOCK_FIRE, 40);
+		if (_world.tickScheduler)
+
+			_world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_FIRE, 40);
 
 		// Die out if none of our neighbors can burn
 		if (!onNetherrack && !CanNeighborBurn(_world, _pos)) {

@@ -415,7 +415,7 @@ std::expected<std::vector<CommandTarget>, std::string> ResolveCmdTargets(std::st
 			eligible.push_back({ session->entity.get(), session.get() });
 		}
 	} else if (selector == "@e" || selector == "@n") {
-		for (const auto& entity : _ctx.world->entityManager.entities)
+		for (const auto& entity : _ctx.world->entityManager->entities)
 			if (entity && !entity->isDead)
 				eligible.push_back(fromEntity(entity.get()));
 	} else if (selector == "@s" && _ctx.executionEntity && !_ctx.executionEntity->isDead &&

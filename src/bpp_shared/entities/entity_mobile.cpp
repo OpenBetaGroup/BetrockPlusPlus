@@ -260,7 +260,7 @@ void MobileEntity::TickPhysics() {
 }
 
 void MobileEntity::ResolveEntityPushes() {
-	auto collidingEntities = world->entityManager.GetEntitiesWithinAabbExcluding(collider.Expand(0.2, 0.0, 0.2), id);
+	auto collidingEntities = world->entityManager->GetEntitiesWithinAabbExcluding(collider.Expand(0.2, 0.0, 0.2), id);
 
 	for (const auto& entity : collidingEntities) {
 		if (!entity->CanBePushed())

@@ -88,7 +88,7 @@ void TileEntityPistonMoving::NudgePushedObjects(WorldManager& _world, float _pro
 	if (!bounds)
 		return;
 
-	auto entities = _world.entityManager.GetEntitiesWithinAabb(*bounds);
+	auto entities = _world.entityManager->GetEntitiesWithinAabb(*bounds);
 	for (auto& pEntity : entities) {
 		// We need a new copy each time since entities mutate this vector
 		Vec3 pushVel = { PISTON_DX[orientation] * double(_pushDist), PISTON_DY[orientation] * double(_pushDist),

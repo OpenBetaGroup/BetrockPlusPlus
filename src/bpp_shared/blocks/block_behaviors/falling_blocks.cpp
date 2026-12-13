@@ -27,10 +27,12 @@ void RegisterFallingBlockBehaviors() {
 	blockBehaviors[BLOCK_GRAVEL].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
 	                                                        BlockType /*_blockId*/) -> void {
 		// Schedule a check to see if we can fall
-		_world.tickScheduler.ScheduleUpdateTick(_pos, BLOCK_GRAVEL, 3);
+		if (_world.tickScheduler)
+			_world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_GRAVEL, 3);
 	};
 	blockBehaviors[BLOCK_GRAVEL].onBlockAdded = [](WorldManager& _world, Int3 _pos) -> void {
-		_world.tickScheduler.ScheduleUpdateTick(_pos, BLOCK_GRAVEL, 3);
+		if (_world.tickScheduler)
+			_world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_GRAVEL, 3);
 	};
 	blockBehaviors[BLOCK_GRAVEL].onTick = [](WorldManager& _world, Int3 _pos, uint8_t /*_meta*/,
 	                                         Java::Random& /*_random*/) -> void {
@@ -47,7 +49,7 @@ void RegisterFallingBlockBehaviors() {
 		if (areaLoaded) {
 			Vec3 spawnPos = { _pos.x + 0.5, _pos.y + 0.5, _pos.z + 0.5 };
 			auto entity = std::make_shared<FallingBlockEntity>(spawnPos, BLOCK_GRAVEL);
-			_world.entityManager.AddEntity(std::move(entity));
+			_world.entityManager->AddEntity(std::move(entity));
 		} else {
 			_world.SetBlock(_pos, BLOCK_AIR, 0);
 
@@ -62,10 +64,12 @@ void RegisterFallingBlockBehaviors() {
 	blockBehaviors[BLOCK_SAND].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
 	                                                      BlockType /*_blockId*/) -> void {
 		// Schedule a check to see if we can fall
-		_world.tickScheduler.ScheduleUpdateTick(_pos, BLOCK_SAND, 3);
+		if (_world.tickScheduler)
+			_world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_SAND, 3);
 	};
 	blockBehaviors[BLOCK_SAND].onBlockAdded = [](WorldManager& _world, Int3 _pos) -> void {
-		_world.tickScheduler.ScheduleUpdateTick(_pos, BLOCK_SAND, 3);
+		if (_world.tickScheduler)
+			_world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_SAND, 3);
 	};
 	blockBehaviors[BLOCK_SAND].onTick = [](WorldManager& _world, Int3 _pos, uint8_t /*_meta*/,
 	                                       Java::Random& /*_random*/) -> void {
@@ -82,7 +86,7 @@ void RegisterFallingBlockBehaviors() {
 		if (areaLoaded) {
 			Vec3 spawnPos = { _pos.x + 0.5, _pos.y + 0.5, _pos.z + 0.5 };
 			auto entity = std::make_shared<FallingBlockEntity>(spawnPos, BLOCK_SAND);
-			_world.entityManager.AddEntity(std::move(entity));
+			_world.entityManager->AddEntity(std::move(entity));
 		} else {
 			_world.SetBlock(_pos, BLOCK_AIR, 0);
 

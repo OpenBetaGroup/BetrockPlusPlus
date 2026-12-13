@@ -130,7 +130,7 @@ int EntitySpawner::GetCategoryCount(WorldManager& _world, SpawnCategory& _catego
 		types.insert(spawnType.entityPtrShared->type);
 	}
 	for (auto& type : types)
-		count += _world.entityManager.CountEntitiesOfType(type);
+		count += _world.entityManager->CountEntitiesOfType(type);
 	return count;
 }
 
@@ -174,7 +174,7 @@ void EntitySpawner::TrySpawnEntities(WorldManager& _world, const std::vector<std
 
 					if (!IsValidSpawnBlock(_world, pos, category.spawnMaterial))
 						continue;
-					if (_world.entityManager.GetClosestPlayerWithin(pos, 24.0) != nullptr)
+					if (_world.entityManager->GetClosestPlayerWithin(pos, 24.0) != nullptr)
 						continue;
 					if (pos.Distance(_world.GetSpawnPoint(false)) < 24.0)
 						continue;
@@ -182,7 +182,7 @@ void EntitySpawner::TrySpawnEntities(WorldManager& _world, const std::vector<std
 					// Reused template instance
 					auto& candidate = picked.value().entityPtrShared;
 					candidate->world = &_world;
-					candidate->entityManager = &_world.entityManager;
+					candidate->entityManager = _world.entityManager.get();
 
 					Vec3 position = { pos.x + 0.5, double(pos.y), pos.z + 0.5 };
 					float rotationYaw = _world.rand.NextFloat() * 360.0f;
@@ -194,10 +194,10 @@ void EntitySpawner::TrySpawnEntities(WorldManager& _world, const std::vector<std
 					// Once we confirm a spawn we actually make the new entity
 					std::shared_ptr<Entity> newMob = picked.value().factory();
 					newMob->world = &_world;
-					newMob->entityManager = &_world.entityManager;
+					newMob->entityManager = _world.entityManager.get();
 					newMob->Teleport(position, { rotationYaw, 0.0 });
 
-					_world.entityManager.AddEntity(newMob);
+					_world.entityManager->AddEntity(newMob);
 					spawnedThisCluster++;
 
 					if (spawnedThisCluster >= maxCluster)

@@ -100,7 +100,7 @@ std::unordered_set<Int3> DoExplosion(WorldManager& _world, Entity* _exploder, Ve
 	double maxY = MathHelper::FloorDouble(_position.y + double(expandedExplosionSize) + 1.0);
 	double minZ = MathHelper::FloorDouble(_position.z - double(expandedExplosionSize) - 1.0);
 	double maxZ = MathHelper::FloorDouble(_position.z + double(expandedExplosionSize) + 1.0);
-	auto affectedEntities = _world.entityManager.GetEntitiesWithinAabbExcluding({ minX, minY, minZ, maxX, maxY, maxZ },
+	auto affectedEntities = _world.entityManager->GetEntitiesWithinAabbExcluding({ minX, minY, minZ, maxX, maxY, maxZ },
 	                                                                            _exploder ? _exploder->id
 	                                                                                      : EntityId(-1));
 	auto getBlockDensity = [&_world](Vec3 _explosionCenter, const AABB& _entityBox) -> double {

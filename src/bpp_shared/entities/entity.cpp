@@ -63,7 +63,7 @@ void Entity::DropItemAtEntity(ItemId _itemId, ItemAmount _count, ItemDamage _dat
 	itemEntity->pickupCooldown = _pickupTime;
 
 	// Register our item with the world
-	this->world->entityManager.AddEntity(std::move(itemEntity));
+	this->world->entityManager->AddEntity(std::move(itemEntity));
 }
 
 bool Entity::PushOutOfBlocks(Vec3 _pos) {

@@ -1,0 +1,174 @@
+/*
+ * Copyright (c) 2026, Aidan <JcbbcEnjoyer>
+ * Copyright (c) 2026, Pixel Brush <pixelbrush.dev>
+ * Copyright (c) 2026, Anya Rihtarshich <vesui@proton.me>
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+*/
+
+// WorldManager: light queries and seeding light for newly arrived chunks.
+// Propagation itself is done by the Lighter module (lighter.h).
+
+#include "world.h"
+#include <algorithm>
+
+// Brighter of the sky light (dimmed by _skyOffset) and the block light at a chunk-local position
+static int CombinedLight(const Chunk& _chunk, Int3 _local, int _skyOffset) {
+	return std::max<int>(_chunk.GetSkyLight(_local) - _skyOffset, _chunk.GetBlockLight(_local));
+}
+
+int WorldManager::GetBlockLightValue(Int3 _wpos, bool _offsetNonFullBlocks) {
+	if (_offsetNonFullBlocks) {
+		auto blockId = GetBlockId(_wpos);
+		if (blockId == BLOCK_SLAB || blockId == BLOCK_FARMLAND || blockId == BLOCK_STAIRS_WOOD ||
+		    blockId == BLOCK_STAIRS_COBBLESTONE) {
+			return std::max({ GetBlockLightValue(_wpos.WithOffset(Cardinal::Value::Up), false),
+			                  GetBlockLightValue(_wpos.WithOffset(Cardinal::Value::East), false),
+			                  GetBlockLightValue(_wpos.WithOffset(Cardinal::Value::West), false),
+			                  GetBlockLightValue(_wpos.WithOffset(Cardinal::Value::South), false),
+			                  GetBlockLightValue(_wpos.WithOffset(Cardinal::Value::North), false) });
+		}
+	}
+
+	if (_wpos.y < 0)
+		return 0;
+	if (_wpos.y >= CHUNK_HEIGHT)
+		_wpos.y = CHUNK_HEIGHT - 1;
+	auto* chunk = GetChunkRaw({ _wpos.x >> 4, _wpos.z >> 4 });
+	if (!chunk)
+		return 15;
+	return CombinedLight(*chunk, { _wpos.x & 15, _wpos.y, _wpos.z & 15 }, skylightOffset);
+}
+
+int WorldManager::GetBlockLightRaw(const Int3 _wpos) {
+	auto* chunk = GetChunkRaw({ _wpos.x >> 4, _wpos.z >> 4 });
+	if (!chunk)
+		return 15;
+	return CombinedLight(*chunk, { _wpos.x & 15, _wpos.y, _wpos.z & 15 }, 0);
+}
+
+uint8_t WorldManager::GetSkyLight(const Int3 _pos) {
+	if (!InBounds(_pos.y))
+		return 0;
+	auto* chunk = GetChunkRaw({ _pos.x >> 4, _pos.z >> 4 });
+	if (!IsChunkValid(chunk))
+		return 0;
+	return chunk->GetSkyLight({ _pos.x & 15, _pos.y, _pos.z & 15 });
+}
+
+uint8_t WorldManager::GetBlockLight(const Int3 _pos) {
+	if (!InBounds(_pos.y))
+		return 0;
+	auto* chunk = GetChunkRaw({ _pos.x >> 4, _pos.z >> 4 });
+	if (!IsChunkValid(chunk))
+		return 0;
+	return chunk->GetBlockLight({ _pos.x & 15, _pos.y, _pos.z & 15 });
+}
+
+bool WorldManager::CanBlockSeeSky(const Int3 _pos) {
+	auto* chunk = GetChunkRaw({ _pos.x >> 4, _pos.z >> 4 });
+	if (!chunk)
+		return false;
+	return chunk->CanBlockSeeSky({ _pos.x & 15, _pos.y, _pos.z & 15 });
+}
+
+void WorldManager::SeedChunkLighting(Int32_2 _pos) {
+	auto* chunk = GetChunkRaw(_pos);
+	if (!chunk)
+		return;
+
+	// We check each column in the chunk's height against its neighbors, if they differ then we schedule light
+	// updates for the vertical column between them.
+	// This works like 99% of the time but can miss some edge cases; its fast though!
+	if (dimension->hasSky) {
+		int bx = _pos.x * CHUNK_WIDTH;
+		int bz = _pos.z * CHUNK_WIDTH;
+		for (int x = 0; x < CHUNK_WIDTH; ++x) {
+			for (int z = 0; z < CHUNK_WIDTH; ++z) {
+				int wx = bx + x, wz = bz + z;
+				int thisH = chunk->GetHeightValue({ x, z });
+				const int ndx[] = { -1, 1, 0, 0 };
+				const int ndz[] = { 0, 0, -1, 1 };
+				for (int i = 0; i < 4; ++i) {
+					int nx = wx + ndx[i], nz = wz + ndz[i];
+					int neighborH = GetHeightValue(nx, nz);
+					if (neighborH == thisH)
+						continue;
+					int minY = std::min<int>(thisH, neighborH);
+					int maxY = std::max<int>(thisH, neighborH);
+					lightManager->ScheduleLightRegion({ nx, minY, nz }, { nx, maxY, nz }, LightType::Sky);
+				}
+			}
+		}
+	}
+
+	// Determine Block light emitters
+	const int bx = _pos.x * CHUNK_WIDTH;
+	const int bz = _pos.z * CHUNK_WIDTH;
+	for (int8_t i = BLOCK_AIR; i < BLOCK_MAX; ++i) {
+		if (Blocks::blockProperties[i].lightEmission <= 0)
+			continue;
+		if (!chunk->HasBlock(BlockType(i)))
+			continue;
+		// Schedule light updates for all of those
+		for (const auto& pos : chunk->FindBlocks(BlockType(i)))
+			lightManager->ScheduleLightUpdate({ bx + pos.x, pos.y, bz + pos.z }, LightType::Block);
+	}
+	PropagateChunkLightBorders(_pos);
+}
+
+void WorldManager::PropagateChunkLightBorders(Int32_2 _cpos) {
+	// Iterate through our chunk borders
+	const Cardinal::Value dirs[4] = { Cardinal::Value::West, Cardinal::Value::East, Cardinal::Value::North,
+		                              Cardinal::Value::South };
+	const Int32_2 bpos = _cpos * CHUNK_WIDTH;
+	for (auto dir : dirs) {
+		Chunk* neighborChunk = GetChunkRaw(_cpos.WithOffset(dir));
+		if (!neighborChunk)
+			continue;
+
+		// Walk the border edge of this chunk that faces the neighbor
+		for (int t = 0; t < CHUNK_WIDTH; ++t) {
+			// Pick the border column of this chunk (l) and the touching column of the neighbour (n)
+			int lx, lz, nx, nz;
+			switch (dir) {
+			case Cardinal::Value::West:
+				lx = 0;
+				lz = t;
+				nx = CHUNK_WIDTH - 1;
+				nz = t;
+				break;
+			case Cardinal::Value::East:
+				lx = CHUNK_WIDTH - 1;
+				lz = t;
+				nx = 0;
+				nz = t;
+				break;
+			case Cardinal::Value::North:
+				lx = t;
+				lz = 0;
+				nx = t;
+				nz = CHUNK_WIDTH - 1;
+				break;
+			case Cardinal::Value::South:
+			default:
+				lx = t;
+				lz = CHUNK_WIDTH - 1;
+				nx = t;
+				nz = 0;
+				break;
+			}
+
+			for (int y = 0; y < CHUNK_HEIGHT; ++y) {
+				// Does our neighbor block have a block light > 0 or sky light > 0?
+				// If so, schedule a light update for the block on our side of the border.
+				const Int3 lightUpdatePos = { nx, y, nz };
+				if (neighborChunk->GetBlockLight(lightUpdatePos))
+					lightManager->ScheduleLightUpdate({ bpos.x + lx, y, bpos.z + lz }, LightType::Block);
+				if (neighborChunk->GetSkyLight(lightUpdatePos) > 0 && dimension->hasSky)
+					lightManager->ScheduleLightUpdate({ bpos.x + lx, y, bpos.z + lz }, LightType::Sky);
+			}
+		}
+	}
+}

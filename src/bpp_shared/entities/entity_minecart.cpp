@@ -125,7 +125,7 @@ void MinecartEntity::ResolveEntityCollision(Entity& _other) {
 
 void MinecartEntity::ResolveEntityPushes() {
 	auto rider = passenger.lock();
-	auto nearby = world->entityManager.GetEntitiesWithinAabbExcluding(collider.Expand(double(0.2f), 0.0, double(0.2f)),
+	auto nearby = world->entityManager->GetEntitiesWithinAabbExcluding(collider.Expand(double(0.2f), 0.0, double(0.2f)),
 	                                                                  id);
 
 	for (Entity* other : nearby) {

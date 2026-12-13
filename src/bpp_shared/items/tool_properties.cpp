@@ -364,7 +364,7 @@ void UseBow(PlayerSession& _session, ItemStack* /*_stack*/, Entity& /*_target*/)
 
 	inv.slots[slot].DecrementCount(1);
 	inv.OnInventoryChanged();
-	_session.entity->world->entityManager.AddEntity(std::make_shared<ArrowEntity>(_session.entity));
+	_session.entity->world->entityManager->AddEntity(std::make_shared<ArrowEntity>(_session.entity));
 }
 
 void UseThrowable(PlayerSession& _session, ItemStack* _stack, Entity& /*_target*/) {
@@ -375,10 +375,10 @@ void UseThrowable(PlayerSession& _session, ItemStack* _stack, Entity& /*_target*
 	_stack->DecrementCount(1);
 
 	if (type == Items::EGG) {
-		_session.entity->world->entityManager.AddEntity(std::make_shared<EggEntity>(_session.entity));
+		_session.entity->world->entityManager->AddEntity(std::make_shared<EggEntity>(_session.entity));
 		return;
 	}
-	_session.entity->world->entityManager.AddEntity(std::make_shared<SnowballEntity>(_session.entity));
+	_session.entity->world->entityManager->AddEntity(std::make_shared<SnowballEntity>(_session.entity));
 }
 
 void UseFishingRod(PlayerSession& _session, ItemStack* _stack, Entity& /*_target*/) {
@@ -394,7 +394,7 @@ void UseFishingRod(PlayerSession& _session, ItemStack* _stack, Entity& /*_target
 		Vec3 direction = player->GetLookVector(player->rotationYaw, player->rotationPitch);
 		auto cast = std::make_shared<FishingBobberEntity>(player, direction);
 		player->fishingBobber = cast;
-		player->world->entityManager.AddEntity(cast);
+		player->world->entityManager->AddEntity(cast);
 		return;
 	}
 
@@ -417,7 +417,7 @@ void UseFishingRod(PlayerSession& _session, ItemStack* _stack, Entity& /*_target
 		fish->velocity = { delta.x * PULL_STRENGTH, delta.y * PULL_STRENGTH + MathHelper::SqrtDouble(length) * 0.08,
 		                   delta.z * PULL_STRENGTH };
 
-		player->world->entityManager.AddEntity(fish);
+		player->world->entityManager->AddEntity(fish);
 		duraCost = 1;
 	} else if (bobber->IsInGround()) {
 		duraCost = 2;
@@ -460,7 +460,7 @@ void UseBoat(WorldManager& _world, ItemStack* _stack, Int3 /*_pos*/, Entity& _us
 
 	boat.Teleport(
 	    { result.blockPosition.x + 0.5f, result.blockPosition.y + 1.0f + boat.yOffset, result.blockPosition.z + 0.5f });
-	_world.entityManager.AddEntity(std::make_shared<BoatEntity>(boat));
+	_world.entityManager->AddEntity(std::make_shared<BoatEntity>(boat));
 	_stack->DecrementCount(1);
 }
 
@@ -478,7 +478,7 @@ void UseMinecart(WorldManager& _world, ItemStack* _stack, Int3 _pos, Entity& /*_
 	                  double(float(_pos.z) + 0.5f) };
 	cart->Teleport(spawnPos);
 	cart->prevPosition = { spawnPos.x, double(float(_pos.y) + 0.5f), spawnPos.z }; // vanilla prevPos skips yOffset
-	_world.entityManager.AddEntity(cart);
+	_world.entityManager->AddEntity(cart);
 
 	_stack->DecrementCount(1);
 }
@@ -632,7 +632,7 @@ void TestSetGoal(WorldManager& _world, ItemStack* /*_stack*/, Int3 _pos, Cardina
 	topPos.y += 1;
 	_world.SetBlock(topPos, BLOCK_AIR);
 	std::cout << "lol!!" << std::endl;
-	for (auto& entity : _world.entityManager.entities) {
+	for (auto& entity : _world.entityManager->entities) {
 		std::cout << int(entity->type) << std::endl;
 		if (entity->type == EntityType::PIG) {
 			auto finder = std::static_pointer_cast<MobileEntity>(entity);

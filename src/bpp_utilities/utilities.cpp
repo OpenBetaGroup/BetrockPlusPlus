@@ -155,7 +155,7 @@ bool convertAlphaLevel(std::string& _dir, Server* _server) {
 
 		// Register our entities
 		for (auto& entityTag : _chunk->entityTags) {
-			_world.entityManager.CreateEntityFromNbt(entityTag);
+			_world.entityManager->CreateEntityFromNbt(entityTag);
 		}
 		_chunk->entityTags.clear();
 		_chunk->entityTags.shrink_to_fit();
@@ -295,7 +295,7 @@ bool convertAlphaLevel(std::string& _dir, Server* _server) {
 			Logger::Info << "Processed " << chunksProcessed << "/" << result.size() << "\n";
 		}
 	}
-	world.DrainLoadQueue();
+	world.chunkPipeline->DrainLoadQueue();
 	world.SaveChunks(/*saveIfEntities=*/true);
 
 	// Convert nether
@@ -325,7 +325,7 @@ bool convertAlphaLevel(std::string& _dir, Server* _server) {
 			Logger::Info << "Processed " << chunksProcessed << "/" << netherResult.size() << "\n";
 		}
 	}
-	hellWorld.DrainLoadQueue();
+	hellWorld.chunkPipeline->DrainLoadQueue();
 	hellWorld.SaveChunks(/*saveIfEntities=*/true);
 
 	// Save everything

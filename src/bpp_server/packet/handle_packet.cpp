@@ -725,8 +725,8 @@ void InteractWithEntity(Packet::InteractWithEntity& _pkt, PlayerSessionMP& _sess
 		return;
 
 	// Check if target entity exists
-	auto entity = _world.entityManager.GetEntityByIdShared(_pkt.targetEntityId);
-	auto sourceEntity = _world.entityManager.GetEntityByIdShared(_pkt.sourceEntityId);
+	auto entity = _world.entityManager->GetEntityByIdShared(_pkt.targetEntityId);
+	auto sourceEntity = _world.entityManager->GetEntityByIdShared(_pkt.sourceEntityId);
 	if (!entity || !sourceEntity)
 		return;
 
@@ -814,7 +814,7 @@ void Respawn(Packet::Respawn& /*_pkt*/, PlayerSessionMP& _session, Server& _serv
 
 	// Unregister the dead entity from the world it died in
 	auto oldWorld = _server.GetWorldForDimension(_session.dimension);
-	oldWorld->entityManager.RemoveEntity(_session.entity->id);
+	oldWorld->entityManager->RemoveEntity(_session.entity->id);
 	if (auto entity = _session.GetEntityAsMPEntity())
     	entity->session = &_session;
 
@@ -847,7 +847,7 @@ void Respawn(Packet::Respawn& /*_pkt*/, PlayerSessionMP& _session, Server& _serv
 	_session.pendingRespawn = true;
 
 	newEntity->Teleport(spawnLocation);
-	world->entityManager.AddEntity(newEntity, newEntity->id);
+	world->entityManager->AddEntity(newEntity, newEntity->id);
 
 	_session.position = spawnLocation;
 	_session.pendingTeleport = spawnLocation;

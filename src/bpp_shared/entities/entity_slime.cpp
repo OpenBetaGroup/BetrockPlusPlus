@@ -30,7 +30,7 @@ void SlimeEntity::SplitSlime() {
 		Vec3 newPos = { position.x + xOffset, position.y + 0.5, position.z + zOffset };
 		slime->Teleport(newPos, { rand.NextFloat() * 360.0f, 0.0f });
 		if (this->world)
-			world->entityManager.AddEntity(slime);
+			world->entityManager->AddEntity(slime);
 	}
 }
 

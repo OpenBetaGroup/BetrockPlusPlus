@@ -140,8 +140,8 @@ void WorldWrapper::SetBlock(const Int3 _wpos, const BlockType _type, const uint8
 
 	// Unlight before changing the block
 	if (changesLighting) {
-		manager.lightManager.UnlightAt(_wpos.x, _wpos.y, _wpos.z, LightType::Block, manager);
-		manager.lightManager.UnlightAt(_wpos.x, _wpos.y, _wpos.z, LightType::Sky, manager);
+		manager.lightManager->UnlightAt(_wpos.x, _wpos.y, _wpos.z, LightType::Block, manager);
+		manager.lightManager->UnlightAt(_wpos.x, _wpos.y, _wpos.z, LightType::Sky, manager);
 	}
 
 	// Then finally set the new block
@@ -158,25 +158,25 @@ void WorldWrapper::SetBlock(const Int3 _wpos, const BlockType _type, const uint8
 		if (newHeight > oldHeight) {
 			// Notify the BFS that all blocks from y down to oldHeight need updating
 			for (int sy = oldHeight; sy <= newHeight; ++sy) {
-				manager.lightManager.UnlightAt(_wpos.x, sy, _wpos.z, LightType::Sky, manager);
+				manager.lightManager->UnlightAt(_wpos.x, sy, _wpos.z, LightType::Sky, manager);
 			}
 		} else if (newHeight < oldHeight) {
 			// Height fell
 			for (int sy = newHeight; sy < oldHeight; ++sy) {
-				manager.lightManager.ScheduleLightUpdate({ _wpos.x, sy, _wpos.z }, LightType::Sky);
+				manager.lightManager->ScheduleLightUpdate({ _wpos.x, sy, _wpos.z }, LightType::Sky);
 			}
 		}
 
 		// Always re-evaluate the edited block and its 4 horizontal neighbours
-		manager.lightManager.ScheduleLightUpdate(_wpos, LightType::Sky);
-		manager.lightManager.ScheduleLightUpdate(_wpos, LightType::Block);
+		manager.lightManager->ScheduleLightUpdate(_wpos, LightType::Sky);
+		manager.lightManager->ScheduleLightUpdate(_wpos, LightType::Block);
 		int extendedBottom = std::min<int>(newHeight, oldHeight);
 		while (extendedBottom > 0 &&
 		       Blocks::blockProperties[chunk->GetBlock({ local.x, extendedBottom - 1, local.z })].lightOpacity == 0)
 			--extendedBottom;
 
 		if (newHeight != oldHeight) {
-			manager.lightManager.ScheduleLightRegion({ _wpos.x - 1, extendedBottom, _wpos.z - 1 },
+			manager.lightManager->ScheduleLightRegion({ _wpos.x - 1, extendedBottom, _wpos.z - 1 },
 			                                         { _wpos.x + 1, std::max<int>(newHeight, oldHeight), _wpos.z + 1 },
 			                                         LightType::Sky);
 		}

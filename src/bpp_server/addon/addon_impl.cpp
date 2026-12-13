@@ -167,7 +167,7 @@ bp_block GetBlock(bp_world* _world, bp_block_pos _pos) {
 void SetBlock(bp_world* _world, bp_block_pos _pos, bp_block _block) {
 	auto world = reinterpret_cast<WorldManager*>(_world);
 	Int3 blockPos{ _pos.x, _pos.y, _pos.z };
-	world->SetBlock(blockPos, Block{ .type = static_cast<BlockType>(_block.id), .data = _block.meta });
+	world->SetBlock(blockPos, static_cast<BlockType>(_block.id), _block.meta);
 }
 
 void SendBlockUpdate(bp_world* _world, bp_block_pos _pos, bp_block _block) {
