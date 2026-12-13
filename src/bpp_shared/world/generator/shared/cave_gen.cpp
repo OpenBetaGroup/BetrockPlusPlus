@@ -151,7 +151,7 @@ void CaveGenerator::CarveCave(Chunk& _chunk, Vec3 _offset, float _tunnelRadius, 
 					for (int32_t blockZ = zMin; !fluidIsPresent && blockZ < zMax; ++blockZ) {
 						for (int32_t blockY = yMax + 1; !fluidIsPresent && blockY >= yMin - 1; --blockY) {
 							if (blockY >= 0 && blockY < CHUNK_HEIGHT) {
-								BlockType blockType = _chunk.GetBlock({ blockX, blockY, blockZ });
+								BlockType blockType = _chunk.GetBlock({ uint8_t(blockX), uint8_t(blockY), uint8_t(blockZ) });
 								if (!isNetherCave &&
 								    (blockType == BLOCK_WATER_FLOWING || blockType == BLOCK_WATER_STILL))
 									fluidIsPresent = true;
@@ -181,7 +181,7 @@ void CaveGenerator::CarveCave(Chunk& _chunk, Vec3 _offset, float _tunnelRadius, 
 								for (uint8_t blockY = yMax - 1; blockY >= yMin; --blockY) {
 									double centerDy = (double(blockY) + 0.5 - _offset.y) / radiusY;
 									if (centerDy > -0.7 && dx2 + centerDy * centerDy + centerDz * centerDz < 1.0) {
-										const UInt8_3 blockPos{ blockX, blockY + 1, blockZ };
+										const UInt8_3 blockPos{ blockX, uint8_t(blockY + 1), blockZ };
 										BlockType blockType = _chunk.GetBlock(blockPos);
 										if (isNetherCave && (blockType == BLOCK_NETHERRACK || blockType == BLOCK_DIRT ||
 										                     blockType == BLOCK_GRASS)) {

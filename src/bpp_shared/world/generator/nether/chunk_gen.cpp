@@ -102,7 +102,7 @@ void NetherGenerator::ReplaceBlocksForBiome(Chunk& _chunk) {
 			// Iterate over column top to bottom
 			for (int32_t y = CHUNK_HEIGHT - 1; y >= 0; --y) {
 				// This is intentional, to match b1.7.3 behavior!
-				UInt8_3 bpos{ z, y, x };
+				UInt8_3 bpos{ uint8_t(z), uint8_t(y), uint8_t(x) };
 				// Place Bedrock at bottom and top with some randomness
 				if (y >= (CHUNK_HEIGHT - 1) - rand.NextInt(5)) {
 					_chunk.SetBlockRaw(bpos, BLOCK_BEDROCK);
@@ -205,7 +205,7 @@ void NetherGenerator::GenerateTerrain(Chunk& _chunk) {
 					const double terrainStepX1 = (corner110 - corner010) * horizontalLerpStep;
 
 					for (int32_t subX = 0; subX < 4; ++subX) {
-						UInt8_3 bpos{ (subX + sampleX * 4), ((sampleY * 8) + subY), (sampleZ * 4) };
+						UInt8_3 bpos{ uint8_t(subX + sampleX * 4), uint8_t((sampleY * 8) + subY), uint8_t(sampleZ * 4) };
 						double terrainDensity = terrainX0;
 						const double densityStepZ = (terrainX1 - terrainX0) * horizontalLerpStep;
 
