@@ -7,16 +7,6 @@
  *
 */
 
-// The world manager owns the loaded chunks and the modules that act on them.
-// It handles block/light access and tick orchestration; the heavier subsystems live in their own modules:
-//   generator/chunk_pipeline.h   loading, generation and population of chunks
-//   managers/random_ticker.h     random block ticks, snowfall and lightning
-//   managers/tick_scheduler.h    scheduled block updates
-//   managers/weather_system.h    rain and thunder
-//   spawner.h                    natural mob spawning
-//   lighter.h                    light propagation
-// The implementation is split by concern across world.cpp, world_blocks.cpp, world_lighting.cpp,
-// world_environment.cpp and world_collision.cpp.
 #pragma once
 #include "base_structs.h"
 #include "base_types.h"
