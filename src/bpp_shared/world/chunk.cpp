@@ -57,13 +57,13 @@ void Chunk::GenerateSkylightMap(bool _hasSky) {
 
 	for (uint8_t x = 0; x < CHUNK_WIDTH; x++) {
 		for (uint8_t z = 0; z < CHUNK_WIDTH; z++) {
-			uint8_t height = GetHeightValue({ x, z });
-			for (uint8_t y = bulkStart - 1; y >= height; y--)
-				SetSkyLight({ x, y, z }, 15);
-			uint8_t skyLight = 15;
+			int height = GetHeightValue({ x, z });
+			for (int y = bulkStart - 1; y >= height; y--)
+				SetSkyLight({ x, uint8_t(y), z }, 15);
+			int skyLight = 15;
 			for (int y = height - 1; y >= 0; y--) {
-				skyLight -= std::max<uint8_t>(1, uint8_t(Blocks::blockProperties[GetBlock({ x, uint8_t(y), z })].lightOpacity));
-				skyLight = std::max<uint8_t>(0, skyLight);
+				skyLight -= std::max<int>(1, int(Blocks::blockProperties[GetBlock({ x, uint8_t(y), z })].lightOpacity));
+				skyLight = std::max<int>(0, skyLight);
 				SetSkyLight({ x, uint8_t(y), z }, uint8_t(skyLight));
 			}
 		}
@@ -74,23 +74,24 @@ void Chunk::GenerateSkylightMap(bool _hasSky) {
 
 void Chunk::RelightColumn(UInt8_2 _pos) {
 	GenerateHeightMapColumn(_pos);
-	uint8_t height = GetHeightValue(_pos);
+	int height = GetHeightValue(_pos);
 
-	for (uint8_t y = CHUNK_HEIGHT - 1; y >= height; y--)
-		SetSkyLight({ _pos.x, y, _pos.z }, 15);
+	for (int y = CHUNK_HEIGHT - 1; y >= height; y--)
+		SetSkyLight({ _pos.x, uint8_t(y), _pos.z }, 15);
 }
 
 void Chunk::RecalculateSkyLightColumn(UInt8_2 _pos) {
 	GenerateHeightMapColumn(_pos);
-	const uint8_t height = GetHeightValue(_pos);
+	const int height = GetHeightValue(_pos);
 
-	for (uint8_t y = CHUNK_HEIGHT - 1; y >= height; y--)
-		SetSkyLight({ _pos.x, y, _pos.z }, 15);
+	for (int y = CHUNK_HEIGHT - 1; y >= height; y--)
+		SetSkyLight({ _pos.x, uint8_t(y), _pos.z }, 15);
 
-	uint8_t skyLight = 15;
+	int skyLight = 15;
 	for (int y = height - 1; y >= 0; y--) {
-		skyLight -= std::max<uint8_t>(1, uint8_t(Blocks::blockProperties[GetBlock({ _pos.x, uint8_t(y), _pos.z })].lightOpacity));
-		skyLight = std::max<uint8_t>(0, skyLight);
+		skyLight -= std::max<int>(1,
+		                          int(Blocks::blockProperties[GetBlock({ _pos.x, uint8_t(y), _pos.z })].lightOpacity));
+		skyLight = std::max<int>(0, skyLight);
 		SetSkyLight({ _pos.x, uint8_t(y), _pos.z }, uint8_t(skyLight));
 	}
 }
@@ -174,7 +175,8 @@ void SubChunk::FillRegion(Int3 _a, Int3 _b, BlockType _type, uint8_t _meta) {
 		} else {
 			for (int y = _a.y; y <= _b.y; y++)
 				for (int z = _a.z; z <= _b.z; z++)
-					FillBlockSpan(size_t(LocalIndex({ uint8_t(_a.x), uint8_t(y), uint8_t(z) })), size_t(_b.x - _a.x + 1), _type);
+					FillBlockSpan(size_t(LocalIndex({ uint8_t(_a.x), uint8_t(y), uint8_t(z) })),
+					              size_t(_b.x - _a.x + 1), _type);
 		}
 	}
 

@@ -27,6 +27,7 @@
 #include "entities/entity_zombie.h"
 #include "entities/entity_zombie_pig.h"
 #include "java_random.h"
+#include "occupancy.h"
 #include "world.h"
 
 #include "player/player_session.h"
@@ -134,9 +135,14 @@ int EntitySpawner::GetCategoryCount(WorldManager& _world, SpawnCategory& _catego
 	return count;
 }
 
-void EntitySpawner::TrySpawnEntities(WorldManager& _world, const std::vector<std::shared_ptr<PlayerSession>>& _players) {
-	BuildActiveSet(_world, _players);
-
+void EntitySpawner::TrySpawnEntities(WorldManager& _world, OccupancyHandler* _occ) {
+	// Only populated chunks can spawn mobs or count towards the cap
+	std::vector<Int32_2> chunksToSpawnIn;
+	for (auto& cpos : _occ->GetSpawnable()) {
+		auto* chunk = _world.GetChunkRaw(cpos);
+		if (chunk && chunk->state.load() == ChunkState::Populated)
+			chunksToSpawnIn.push_back(cpos);
+	}
 	if (chunksToSpawnIn.empty())
 		return;
 
@@ -203,23 +209,6 @@ void EntitySpawner::TrySpawnEntities(WorldManager& _world, const std::vector<std
 					if (spawnedThisCluster >= maxCluster)
 						break;
 				}
-			}
-		}
-	}
-}
-
-void EntitySpawner::BuildActiveSet(WorldManager& _world, const std::vector<std::shared_ptr<PlayerSession>>& _players) {
-	int range = std::min(8, _world.GetSimulationDistance());
-	chunksToSpawnIn.clear();
-
-	for (auto& player : _players) {
-		Int2 playerChunkPos = { int(std::floor(player->position.x)) >> 4, int(std::floor(player->position.z)) >> 4 };
-		for (int dx = -range; dx <= range; dx++) {
-			for (int dz = -range; dz <= range; dz++) {
-				Int2 chunkPos = { playerChunkPos.x + dx, playerChunkPos.z + dz };
-				auto* chunk = _world.GetChunkRaw(chunkPos);
-				if (chunk && chunk->state.load() == ChunkState::Populated)
-					chunksToSpawnIn.insert(chunkPos);
 			}
 		}
 	}

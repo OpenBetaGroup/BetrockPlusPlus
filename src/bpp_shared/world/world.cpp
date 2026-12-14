@@ -71,6 +71,9 @@ void WorldManager::Tick(const std::vector<std::shared_ptr<PlayerSession>>& _play
 		});
 	}
 
+	// Update our occupancy map
+	occupancyHandler.Update(_players);
+
 	// Integrate finished generation and loads before anything reads chunks
 	if (chunkPipeline) {
 		timed(TickTask::ChunkLoading, [&] {
@@ -86,9 +89,9 @@ void WorldManager::Tick(const std::vector<std::shared_ptr<PlayerSession>>& _play
 				tickScheduler->Tick();
 		});
 		if (entitySpawner)
-			timed(TickTask::MobSpawning, [&] { entitySpawner->TrySpawnEntities(*this, _players); });
+			timed(TickTask::MobSpawning, [&] { entitySpawner->TrySpawnEntities(*this, &occupancyHandler); });
 		if (randomTicker)
-			timed(TickTask::RandomTicks, [&] { randomTicker->Tick(*this, _players); });
+			timed(TickTask::RandomTicks, [&] { randomTicker->Tick(*this, &occupancyHandler); });
 		timed(TickTask::EntityTicks, [&] {
 			entityManager->Tick(_profiler && _profiler->EntityProfilingEnabled() ? _profiler : nullptr);
 		});
@@ -284,6 +287,7 @@ void WorldManager::SetViewRadius(int _viewRadius) {
 	int newViewRadius = std::max(3, _viewRadius);
 	viewRadius = newViewRadius;
 	simulationRadius = std::min(9, newViewRadius);
+	occupancyHandler.SetOccupancyDistance(simulationRadius);
 }
 
 Int3 WorldManager::GetSpawnPoint(bool _adjust) {

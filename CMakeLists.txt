@@ -261,6 +261,7 @@ set(SHARED_SOURCES
     src/bpp_shared/world/world_lighting.cpp
     src/bpp_shared/world/generator/chunk_pipeline.cpp
     src/bpp_shared/world/managers/random_ticker.cpp
+    src/bpp_shared/world/occupancy.cpp
 
     # Dimensions
     src/bpp_shared/world/dimension/nether/dimension_nether.cpp

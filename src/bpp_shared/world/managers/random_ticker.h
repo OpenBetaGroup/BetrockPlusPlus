@@ -12,13 +12,14 @@
 
 class WorldManager;
 struct PlayerSession;
+struct OccupancyHandler;
 
 // Random per-chunk events in the simulation distance around players: 80 random block ticks per chunk
 // (crops, leaves, fire, ...), snowfall and freezing, and lightning strikes during thunderstorms.
 struct RandomTicker {
 	explicit RandomTicker(uint32_t _seed) : hashCounter(_seed) {}
 
-	void Tick(WorldManager& _world, const std::vector<std::shared_ptr<PlayerSession>>& _players);
+	void Tick(WorldManager& _world, OccupancyHandler* _occ);
 
 private:
 	// Cheap LCG used to pick positions inside a chunk

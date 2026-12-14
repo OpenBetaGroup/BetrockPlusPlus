@@ -43,6 +43,7 @@
 #include "world/storage/region_manager.h"
 #include "world_access.h"
 #include "world_modules.h"
+#include "occupancy.h"
 #include <algorithm>
 #include <atomic>
 #include <cstddef>
@@ -282,6 +283,7 @@ private:
 	std::shared_ptr<Chunk>* lastChunkSlot = nullptr;
 
 	std::unordered_map<Int32_2, std::vector<std::pair<Int3, Block>>> pendingBleedWrites;
+	OccupancyHandler occupancyHandler;
 
 	// While frozen, neighbour and redstone updates are queued and replayed on the next simulated tick
 	enum class DeferredUpdateType : uint8_t {

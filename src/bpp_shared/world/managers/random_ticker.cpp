@@ -10,25 +10,19 @@
 #include "entities/entity_lightning_bolt.h"
 #include "player/player_session.h"
 #include "world/world.h"
+#include "occupancy.h"
 #include <cmath>
 #include <unordered_map>
 
-void RandomTicker::Tick(WorldManager& _world, const std::vector<std::shared_ptr<PlayerSession>>& _players) {
+void RandomTicker::Tick(WorldManager& _world, OccupancyHandler* _occ) {
 	// Build our active set, sized by the simulation distance
 	const int simulationDist = _world.GetSimulationDistance();
 	const int simulationWidth = (simulationDist * 2) + 1;
 	std::unordered_map<Int2, Chunk*> wanted;
-	wanted.reserve(_players.size() * int64_t(simulationWidth * simulationWidth));
-	for (auto& player : _players) {
-		Int2 anchor = { int(std::floor(player->position.x)) >> 4, int(std::floor(player->position.z)) >> 4 };
-		for (int dx = -simulationDist; dx <= simulationDist; dx++) {
-			for (int dz = -simulationDist; dz <= simulationDist; dz++) {
-				Int2 chunkPos = { dx + anchor.x, dz + anchor.z };
-				auto chunk = _world.GetChunkRaw(chunkPos);
-				if (chunk && chunk->state.load() == ChunkState::Populated)
-					wanted[chunkPos] = chunk;
-			}
-		}
+	for (auto& chunkPos : _occ->GetOccupied()) {
+		auto chunk = _world.GetChunkRaw(chunkPos);
+		if (chunk && chunk->state.load() == ChunkState::Populated)
+			wanted[chunkPos] = chunk;
 	}
 
 	const WeatherSystem* weather = _world.weatherSystem.get();
