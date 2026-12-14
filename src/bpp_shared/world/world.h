@@ -260,6 +260,32 @@ public:
 	void DoExplosion(Entity* _exploder, Vec3 _position, float _size, bool _doFire);
 	void DropInventory(Inventory& _inventory, Int3 _wpos);
 
+	// Allocates a chunk at a slot if it doesn't already exist
+	// Allocating a chunk at state Unloaded will have the chunk pipeline pick it up and begin loading / generating
+	void AllocateChunk(Int32_2 _cpos, ChunkState _state = ChunkState::Unloaded, bool _overrideExisting = false) {
+		// Make sure this chunk doesn't already exist
+		Chunk* exists = GetChunkRaw(_cpos);
+		if (exists && !_overrideExisting) {
+			Logger::Warning << "Tried to allocate an already existing chunk! Ignoring.\n";
+			return;
+		}
+		DeallocateChunk(_cpos);
+		std::shared_ptr<Chunk> newChunk = std::make_shared<Chunk>();
+		newChunk->state = _state;
+		newChunk->cpos = _cpos;
+		this->chunks[_cpos] = std::move(newChunk);
+		InvalidateChunkCache();
+	}
+
+	// Removes a chunk at a slot
+	void DeallocateChunk(Int32_2 _cpos) {
+		auto it = this->chunks.find(_cpos);
+		if (it == this->chunks.end()) {
+			return;
+		}
+		this->chunks.erase(_cpos);
+		InvalidateChunkCache();
+	}
 private:
 	// Single-entry cache in front of `chunks`, invalidated whenever the map is modified
 	Int32_2 lastChunkPos = { 0, 0 };
