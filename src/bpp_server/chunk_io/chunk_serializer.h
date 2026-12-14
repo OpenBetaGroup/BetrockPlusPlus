@@ -58,7 +58,7 @@ inline bool Deserialize(Chunk& _chunk, const std::vector<uint8_t>* _data, size_t
 	for (size_t x = _xmin; x < _xmax; x++) {
 		for (size_t z = _zmin; z < _zmax; z++) {
 			for (size_t y = _ymin; y < _ymax; y++, i++) {
-				const Int3 bpos{ int32_t(x), int32_t(y), int32_t(z) };
+				const UInt8_3 bpos{ uint8_t(x), uint8_t(y), uint8_t(z) };
 				const size_t byte = i >> 1;
 				const unsigned shift = (i & 1) ? 4u : 0u;
 
@@ -123,7 +123,7 @@ inline std::vector<uint8_t> Serialize(const Chunk& _chunk, size_t _xmin = 0, siz
 				const uint8_t skyLightFill = sub.skyLightFill;
 
 				for (; y < slabEnd; y++, i++) {
-					const int32_t idx = SubChunk::LocalIndex({ x, y, z });
+					const int32_t idx = SubChunk::LocalIndex({ uint8_t(x), uint8_t(y), uint8_t(z) });
 					blockData[i] = blockLayer ? uint8_t(blockLayer->types[size_t(idx)]) : blockFill;
 					// The buffer is zero-initialised, so a zero meta fill needs no write
 					if (metaLayer)
