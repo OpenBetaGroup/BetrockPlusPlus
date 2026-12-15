@@ -128,4 +128,46 @@ inline int CreateClientSocket(int _socket = -1, std::string* _outIp = nullptr) {
 
 	return clientSocket;
 }
+inline int ConnectToServer(const std::string& _host, int _port) {
+#if defined(_WIN32) || defined(_WIN64)
+	WSADATA wsaData;
+	if (WSAStartup(MAKEWORD(2, 2), &wsaData) != 0) {
+		Logger::Error << "**** FAILED TO INITIALIZE WINSOCK! ****\n";
+		return -1;
+	}
+#endif
+	int sock = static_cast<int>(socket(AF_INET, SOCK_STREAM, 0));
+	if (sock < 0) {
+		Logger::Error << "**** FAILED TO CREATE SOCKET! ****\n";
+		return -1;
+	}
+
+	sockaddr_in addr{};
+	addr.sin_family = AF_INET;
+	addr.sin_port = htons(static_cast<uint16_t>(_port));
+	if (inet_pton(AF_INET, _host.c_str(), &addr.sin_addr) != 1) {
+		Logger::Error << "**** INVALID SERVER ADDRESS: " << _host << " ****\n";
+		CloseSocket(sock);
+		return -1;
+	}
+
+	// Blocking connect first; switch to non-blocking afterwards
+	if (connect(sock, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) != 0) {
+		Logger::Error << "**** FAILED TO CONNECT TO " << _host << ":" << _port << " ****\n";
+		CloseSocket(sock);
+		return -1;
+	}
+
+#ifdef BPP_HAS_TCP_NODELAY
+	int nodelay = 1;
+	setsockopt(sock, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&nodelay), sizeof(nodelay));
+#endif
+#if defined(_WIN32) || defined(_WIN64)
+	u_long mode = 1;
+	ioctlsocket(sock, FIONBIO, &mode);
+#else
+	fcntl(sock, F_SETFL, O_NONBLOCK);
+#endif
+	return sock;
+}
 } // namespace ServerSocketManager
