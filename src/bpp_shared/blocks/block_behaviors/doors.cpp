@@ -100,9 +100,22 @@ static void NeighborUpdateDoor(WorldManager& _world, Int3 _pos, BlockType _block
 
 	if (!fromPower)
 		return;
+	if (Gamerule::Get<bool>(Gamerule::Id::DoubleDoorFix)) {
+		const Cardinal::Value dir = GetDirectionFromMeta(myType, meta);
+		const Int3 rightDoorPos = _pos.WithOffset(Cardinal::ToRight(dir));
+		const bool isRightDoor = (_world.GetBlockId(rightDoorPos) == myType);
+		if (isRightDoor) {
+			const uint8_t rightMeta = _world.GetMetadata(rightDoorPos);
+			const bool isOpen = (rightMeta >> 2) & 1;
+			const bool powered = RedstoneManager::IsPositionPowered(_world, rightDoorPos) ||
+								RedstoneManager::IsPositionPowered(_world, rightDoorPos.WithOffset(Cardinal::Value::Up));
+			if (powered == isOpen)
+				ToggleDoor(_world, rightDoorPos, nullptr, myType);
+		}
+	}
 	const bool isOpen = (meta >> 2) & 1;
 	const bool powered = RedstoneManager::IsPositionPowered(_world, _pos) ||
-	                     RedstoneManager::IsPositionPowered(_world, above);
+						RedstoneManager::IsPositionPowered(_world, above);
 	if (powered != isOpen)
 		ToggleDoor(_world, _pos, nullptr, myType);
 }
