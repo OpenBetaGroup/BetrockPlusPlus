@@ -363,4 +363,5 @@ protected:
 	std::thread::id commandThreadId{};
 	bool tickFrozen = false;
 	int pendingTickSteps = 0;
+	uint64_t autosaveCounter = 0;
 };

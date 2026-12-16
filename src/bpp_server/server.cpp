@@ -479,10 +479,9 @@ void Server::ProcessSessions() {
 bool Server::IsAutosaveTick(bool _advanceSimulation) {
 	if (!_advanceSimulation)
 		return false;
-	auto overworld = gameRuntime.GetWorldForDimension(Dimension::Overworld);
 	const uint64_t autosaveIntervalTicks = std::max<uint64_t>(
 	    1, static_cast<uint64_t>(std::llround(GetTickRate() * Gamerule::Get<double>(Gamerule::Id::AutosaveInterval))));
-	return overworld->tickScheduler->currentTick % autosaveIntervalTicks == 0;
+	return autosaveCounter % autosaveIntervalTicks == 0;
 }
 
 std::chrono::nanoseconds Server::AutosavePlayers(TickProfiler* _profiler) {
@@ -519,6 +518,9 @@ void Server::TickGameplay(bool _advanceSimulation, TickProfiler* _profiler) {
 
 	if (_advanceSimulation && pendingTickSteps > 0)
 		--pendingTickSteps;
+	if (_advanceSimulation) {
+		++autosaveCounter;
+	}
 	if (_advanceSimulation) {
 		// If everyone in a dimension is asleep, skip the night.
 		// (Beds can currently only be used in the Overworld, but this stays generic.)
