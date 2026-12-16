@@ -40,6 +40,7 @@ enum class Id {
 	AutosaveInterval,
 	ZeroDamageKnockback,
 	BoatDropFix,
+	DoubleDoorFix,
 	// Mobs
 	ForgiveDeadPlayers,
 	MobGriefing,

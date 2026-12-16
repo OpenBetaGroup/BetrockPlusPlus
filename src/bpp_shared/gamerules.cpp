@@ -48,9 +48,6 @@ struct Registry {
 		
 		// Misc
 		//Register(Id::MaxMinecartSpeed, "max_minecart_speed", "The limit of how fast a minecart can move per tick", 8);
-		Register(Id::BoatDropFix, "boat_drop_fix",
-		         "Whether boats drop themself as an item (true), or break into sticks and planks (false)",
-		         false);                                                                              // Vanilla: false
 		Register(Id::TntExplodes, "tnt_explodes", "If TNT can explode", true);                        // Vanilla: true
 		Register(Id::Nightmares, "nightmares", "If monsters can spawn near a sleeping player", true); // Vanilla: true
 		Register(Id::NetherBedsExplode, "nether_beds_explode", "If beds should explode in the nether",
@@ -61,6 +58,12 @@ struct Registry {
 		         "Whether 0 damage attack (snowballs, eggs) do knockback", false); // Vanilla: false
 		Register(Id::OverwriteDataCorruption, "overwrite_data_corruption",
 		         "Whether to regenerate chunks instead of crashing on FatalIO", false);
+		Register(Id::BoatDropFix, "boat_drop_fix",
+		         "Whether boats drop themself as an item (true), or break into sticks and planks (false)",
+		         false);                                                                              // Vanilla: false
+		Register(Id::DoubleDoorFix, "double_door_fix",
+		         "Whether double doors should be handled like in later versions",
+		         false);                                                                              // Vanilla: false
 		
 		// Mobs
 		//Register(Id::ForgiveDeadPlayers, "forgive_dead_players", "If aggro'd mobs forgive a player after dying", true);

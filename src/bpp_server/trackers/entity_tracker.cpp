@@ -31,8 +31,8 @@
 #include <vector>
 
 double DistanceBetweenPlayerAndEntity(Entity* _entity, Entity* _player) {
-	auto dx = _entity->position.x - _player->position.x;
-	auto dz = _entity->position.z - _player->position.z;
+	double dx = _entity->position.x - _player->position.x;
+	double dz = _entity->position.z - _player->position.z;
 	return dx * dx + dz * dz;
 }
 
@@ -257,7 +257,7 @@ void EntityTracker::SpawnEntityForPlayer(EntityId _playerId, TrackedEntry& _enti
 			              int8_t(QuantizeRotation(_entityEntry.entity->rotationPitch)) };
 
 		// To prevent bad behavior when we share a name with another entity
-		auto username = server->GetUsernameByEntityId(_entityEntry.entity->id);
+		std::string username = server->GetUsernameByEntityId(_entityEntry.entity->id);
 		if (username.empty()) {
 			// Fallback
 			auto& playerEntity = static_cast<EntityMPPlayer&>(*_entityEntry.entity);
