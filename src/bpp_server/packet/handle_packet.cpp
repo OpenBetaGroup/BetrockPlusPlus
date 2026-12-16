@@ -95,7 +95,7 @@ void ChatMessage(Packet::ChatMessage& _pkt, PlayerSessionMP& _session,
 	}
 	// Control characters and the colour-code character (U+00A7, UTF-8 C2 A7) are not allowed from players
 	for (size_t i = 0; i < _pkt.message.size(); ++i) {
-		const auto c = static_cast<unsigned char>(_pkt.message[i]);
+		const unsigned char c = static_cast<unsigned char>(_pkt.message[i]);
 		const bool colorCode = c == 0xC2 && i + 1 < _pkt.message.size() &&
 		                       static_cast<unsigned char>(_pkt.message[i + 1]) == 0xA7;
 		if (c < 32 || c == 127 || colorCode) {

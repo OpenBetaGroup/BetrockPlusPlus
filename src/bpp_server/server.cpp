@@ -583,8 +583,8 @@ void Server::OnPlayerBlockBreak(PlayerSessionMP& _session, WorldManager& _world)
 			it->second.onBlockFinishMining(_held, _block);
 	};
 
-	auto blockId = _session.pendingBlockBreak->lastBlock;
-	auto blockPos = _session.pendingBlockBreak->lastBlockPos;
+	BlockType blockId = _session.pendingBlockBreak->lastBlock;
+	Int3 blockPos = _session.pendingBlockBreak->lastBlockPos;
 	ItemStack* heldItem = _session.inventory.GetHeldItem();
 
 	_session.pendingBlockBreak.reset();
@@ -645,11 +645,11 @@ void Server::UpdateBlockBreaking(PlayerSessionMP& _session, WorldManager& _world
 	};
 
 	auto [inWater, onGround] = miningConditions();
-	auto blockId = _session.pendingBlockBreak->lastBlock;
-	auto blockPos = _session.pendingBlockBreak->lastBlockPos;
+	BlockType blockId = _session.pendingBlockBreak->lastBlock;
+	Int3 blockPos = _session.pendingBlockBreak->lastBlockPos;
 	ItemStack* heldItem = _session.inventory.GetHeldItem();
 
-	auto damagePerTick = Items::BlockDamagePerTick(heldItem, blockId, inWater, onGround);
+	float damagePerTick = Items::BlockDamagePerTick(heldItem, blockId, inWater, onGround);
 
 	// Client breaks immediately when blockStrength >= 1
 	if (damagePerTick >= 1.0f) {

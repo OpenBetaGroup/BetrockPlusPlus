@@ -124,10 +124,10 @@ void ServerBlock::Initialize() {
 		auto chest = _world.GetTileEntityShared<TileEntityChest>(_position);
 
 		// Are we a double chest?
-		auto l = _world.GetBlockId({ _position.x - 1, _position.y, _position.z });
-		auto r = _world.GetBlockId({ _position.x + 1, _position.y, _position.z });
-		auto f = _world.GetBlockId({ _position.x, _position.y, _position.z - 1 });
-		auto b = _world.GetBlockId({ _position.x, _position.y, _position.z + 1 });
+		BlockType l = _world.GetBlockId({ _position.x - 1, _position.y, _position.z });
+		BlockType r = _world.GetBlockId({ _position.x + 1, _position.y, _position.z });
+		BlockType f = _world.GetBlockId({ _position.x, _position.y, _position.z - 1 });
+		BlockType b = _world.GetBlockId({ _position.x, _position.y, _position.z + 1 });
 		bool doubleChest = (l == BLOCK_CHEST || r == BLOCK_CHEST || f == BLOCK_CHEST || b == BLOCK_CHEST);
 
 		if (doubleChest) {
@@ -232,13 +232,13 @@ void ServerBlock::Initialize() {
 		if (_world.dimension->id != Dimension::Overworld && Gamerule::Get<bool>(Gamerule::Id::NetherBedsExplode)) {
 			// TODO: Probably deduplicate this via blockBehaviors[BLOCK_BED].onBlockDestroyedByPlayer
 			Int3 headPos = _position;
-			auto meta = _world.GetMetadata(headPos);
+			uint8_t meta = _world.GetMetadata(headPos);
 			if (!(meta & 0b1000)) {
-				auto dir = GetDirectionFromMeta(BLOCK_BED, meta);
+				Cardinal::Value dir = GetDirectionFromMeta(BLOCK_BED, meta);
 				headPos.Offset(dir);
 				meta = _world.GetMetadata(headPos);
 			}
-			auto bedDir = GetDirectionFromMeta(BLOCK_BED, meta);
+			Cardinal::Value bedDir = GetDirectionFromMeta(BLOCK_BED, meta);
 			Int3 footPos = headPos.WithOffset(Cardinal::Opposite(bedDir));
 
 			Vec3 explosionCenter = {
@@ -259,9 +259,9 @@ void ServerBlock::Initialize() {
 		}
 		// If not head, but foot, move to headboard
 		{
-			auto meta = _world.GetMetadata(_position);
+			uint8_t meta = _world.GetMetadata(_position);
 			if (!(meta & 0b1000)) {
-				auto dir = GetDirectionFromMeta(BLOCK_BED, meta);
+				Cardinal::Value dir = GetDirectionFromMeta(BLOCK_BED, meta);
 				_position.Offset(dir);
 			}
 		}

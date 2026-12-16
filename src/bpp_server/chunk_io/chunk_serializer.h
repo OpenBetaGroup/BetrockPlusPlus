@@ -106,12 +106,12 @@ inline std::vector<uint8_t> Serialize(const Chunk& _chunk, size_t _xmin = 0, siz
 			_byte = uint8_t((_byte & 0xF0) | (_val & 0x0F));
 	};
 
-	int32_t i = 0;
-	for (int32_t x = _xmin; x < _xmax; x++) {
-		for (int32_t z = _zmin; z < _zmax; z++) {
-			for (int32_t y = _ymin; y < _ymax;) {
-				const int32_t slabEnd = std::min<int>(_ymax, (y | (SUB_CHUNK_SIZE - 1)) + 1);
-				const SubChunk& sub = _chunk.subChunks[size_t(y >> 4)];
+	size_t i = 0;
+	for (size_t x = _xmin; x < _xmax; x++) {
+		for (size_t z = _zmin; z < _zmax; z++) {
+			for (size_t y = _ymin; y < _ymax;) {
+				const size_t slabEnd = std::min<int>(_ymax, (y | (SUB_CHUNK_SIZE - 1)) + 1);
+				const SubChunk& sub = _chunk.subChunks[y >> 4];
 
 				const SubChunk::BlockLayer* blockLayer = sub.blocks.get();
 				const SubChunk::NibbleLayer* metaLayer = sub.meta.get();

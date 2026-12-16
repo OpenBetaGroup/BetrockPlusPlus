@@ -253,8 +253,8 @@ void EntityMPPlayer::HandlePositionChecks() {
 		// Reset fall state
 		fallDistance = 0;
 		onGround = true;
-		Vec3 delta = *session->pendingPosition - *session->pendingTeleport;
-		auto dist = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+		const Vec3 delta = *session->pendingPosition - *session->pendingTeleport;
+		const double dist = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
 		const int checkRange = 32;
 
 		if (dist > 0.0625 || !world->AABBinValidChunks(this->collider.Expand(checkRange, checkRange, checkRange))) {
@@ -278,7 +278,7 @@ void EntityMPPlayer::HandlePositionChecks() {
 		// If this is a 2d teleport, snap to the highest block
 		if (session->pending2dTeleport) {
 			session->pending2dTeleport.reset();
-			auto newY = world->GetHeightValue({MathHelper::FloorDouble(position.x), MathHelper::FloorDouble(position.z)});
+			uint8_t newY = world->GetHeightValue(MathHelper::FloorDouble(position.x), MathHelper::FloorDouble(position.z));
 			Vec3 tpPos = { position.x, double(newY) + 0.01, position.z };
 			session->pendingTeleport = tpPos;
 
@@ -389,7 +389,7 @@ void EntityMPPlayer::HandlePositionChecks() {
 			}
 		}
 
-		auto resolvedDelta = delta;
+		Vec3 resolvedDelta = delta;
 
 		// How far is our simulated move vs what the client says?
 		// Vanilla ignores Y here
