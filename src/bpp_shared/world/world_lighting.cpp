@@ -15,7 +15,7 @@
 
 // Brighter of the sky light (dimmed by _skyOffset) and the block light at a chunk-local position
 static uint8_t CombinedLight(const Chunk& _chunk, UInt8_3 _local, uint8_t _skyOffset) {
-	return std::max<uint8_t>(_chunk.GetSkyLight(_local) - _skyOffset, _chunk.GetBlockLight(_local));
+	return uint8_t(std::max(int(_chunk.GetSkyLight(_local)) - int(_skyOffset), int(_chunk.GetBlockLight(_local))));
 }
 
 uint8_t WorldManager::GetBlockLightValue(Int3 _wpos, bool _offsetNonFullBlocks) {

@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <cmath>
 
-PlayerDiff OccupancyHandler::DiffPlayers(std::span<const std::shared_ptr<PlayerSession>> _current) {
+OccupancyHandler::PlayerDiff OccupancyHandler::DiffPlayers(std::span<const std::shared_ptr<PlayerSession>> _current) {
 	PlayerDiff diff;
 
 	// Build lookup sets
