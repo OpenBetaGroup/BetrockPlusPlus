@@ -16,8 +16,9 @@
 
 void RandomTicker::Tick(WorldManager& _world, OccupancyHandler* _occ) {
 	// Build our active set, sized by the simulation distance
-	const int simulationDist = _world.GetSimulationDistance();
-	const int simulationWidth = (simulationDist * 2) + 1;
+	// TODO: These are currently unused? As a result, we may be doing random ticks for EVERY loaded chunk!
+	//const int simulationDist = _world.GetSimulationDistance();
+	//const int simulationWidth = (simulationDist * 2) + 1;
 	std::unordered_map<Int2, Chunk*> wanted;
 	for (auto& chunkPos : _occ->GetOccupied()) {
 		auto chunk = _world.GetChunkRaw(chunkPos);

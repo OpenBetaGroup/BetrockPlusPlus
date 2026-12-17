@@ -218,8 +218,10 @@ void WorldManager::UpdateLoadRadius(const std::vector<std::shared_ptr<PlayerSess
 			if (regionManager)
 				regionManager->DiscardChunk(it->first);
 			entityManager->PruneEmptyContainer(it->first);
-			InvalidateChunkCache();
+			if (chunkPipeline)
+				chunkPipeline->Forget(it->first);
 			it = chunks.erase(it);
+			InvalidateChunkCache();
 			continue;
 		}
 
@@ -230,13 +232,15 @@ void WorldManager::UpdateLoadRadius(const std::vector<std::shared_ptr<PlayerSess
 		}
 
 		entityManager->EraseContainer(it->first);
-		InvalidateChunkCache();
+		if (chunkPipeline)
+			chunkPipeline->Forget(it->first);
 		if (server) {
 			bp_world_chunk_unloaded_event event{ .world = reinterpret_cast<bp_world*>(this),
 				                                 .chunkPos = bp_vec2i{ it->first.x, it->first.z } };
 			server->GetAddonManager().Broadcast(&bp_addon_events::worldChunkUnloaded, event);
 		}
 		it = chunks.erase(it);
+		InvalidateChunkCache();
 	}
 }
 

@@ -43,6 +43,9 @@ public:
 	// Populate up to _maxPopulates chunks whose neighbours are ready, in request order
 	void PopulateReady(int _maxPopulates);
 	void RunBlockingPass(bool _populateAndLight = true);
+	void Forget(const Int32_2 _pos) {
+		committed.erase(_pos);
+	}
 
 	// Whether the chunk at _pos is generated but not populated and its +X, +Z and +X+Z neighbours are generated
 	bool CanPopulate(Int32_2 _pos) const;
