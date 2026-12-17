@@ -102,7 +102,9 @@ ItemStack ParseItemStack(const std::string& _itemArg, std::optional<int> _count)
 		}
 	}
 
-	item.count = _count ? static_cast<int8_t>(*_count) : Items::GetMaxStack(item.id);
+	// TODO: Maybe allow arbitrary sizes here, and just put excess items into other slots?
+	// Limit count to 127 max (to avoid overflowing into negatives)
+	item.count = _count ? static_cast<int8_t>(std::min(INT8_MAX, *_count)) : Items::GetMaxStack(item.id);
 	return item;
 }
 
