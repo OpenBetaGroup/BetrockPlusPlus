@@ -102,7 +102,7 @@ struct Registry {
 		         true); // Vanilla: true
 		
 		// World Updates
-		//Register(Id::AdvanceTime, "advance_time", "If the time of day should advance", true); // Vanilla: true
+		Register(Id::AdvanceTime, "advance_time", "If the time of day should advance", true); // Vanilla: true
 		Register(Id::AdvanceWeather, "advance_weather", "If the weather ticks should advance", true); // Vanilla: true
 		Register(Id::FireSpread, "fire_spread", "If fire should spread", true);                       // Vanilla: true
 		//Register(Id::LavaSourceConversion, "lava_source_conversion", "If lava should be able to form new source blocks", false); // Vanilla: false

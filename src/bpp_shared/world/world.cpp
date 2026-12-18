@@ -64,7 +64,7 @@ void WorldManager::Tick(const std::vector<std::shared_ptr<PlayerSession>>& _play
 		_profiler->Record(_task, std::chrono::steady_clock::now() - start);
 	};
 
-	if (_advanceSimulation) {
+	if (_advanceSimulation && Gamerule::Get<bool>(Gamerule::Id::AdvanceTime)) {
 		timed(TickTask::Environment, [&] {
 			++elapsedTicks;
 			UpdateSkylightOffset();
