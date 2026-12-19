@@ -32,6 +32,7 @@ public:
 
 	// Worker threads for terrain generation
 	BS::thread_pool<> pool{ ThreadAmount::WORLD_GEN };
+	BS::thread_pool<> populatorPool{ ThreadAmount::POPULATOR };
 
 	// Start loading/generating Unloaded chunks around each player, up to a fixed budget per player.
 	// With no players, every Unloaded chunk in the map is a candidate (spawn preparation).

@@ -342,7 +342,7 @@ void ChunkPipeline::PopulateReady(int _maxPopulates) {
 			continue;
 		}
 
-		// Still generating/loading: wait. Later chunks must not jump ahead of it.
+		// Still generating/loading
 		if (it->second->state.load(std::memory_order_acquire) < ChunkState::Generated)
 			break;
 

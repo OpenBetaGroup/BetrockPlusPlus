@@ -512,7 +512,7 @@ void PublicServer::Tick() {
 			                        }));
 			if (connected) {
 				if (activeSampleMode == SampleMode::Health) {
-					const std::array<std::pair<TickTask, const char*>, 12> tasks = {
+					const std::array<std::pair<TickTask, const char*>, 13> tasks = {
 						{ { TickTask::TotalTick, "Total Tick" },
 						  { TickTask::Network, "Network" },
 						  { TickTask::Autosave, "Autosave" },
@@ -524,7 +524,8 @@ void PublicServer::Tick() {
 						  { TickTask::RandomTicks, "Random Ticks" },
 						  { TickTask::EntityTicks, "Entity Ticks" },
 						  { TickTask::BlockEntityTicks, "Block Entity Ticks" },
-						  { TickTask::Environment, "Environment" } }
+						  { TickTask::Environment, "Environment" },
+						  { TickTask::Occupancy, "Occupancy" } }
 					};
 					for (const auto& [task, name] : tasks) {
 						const double mean = std::chrono::duration<double, std::milli>(tickProfiler.Get(task)).count() /

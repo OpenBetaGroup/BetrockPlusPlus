@@ -72,7 +72,9 @@ void WorldManager::Tick(const std::vector<std::shared_ptr<PlayerSession>>& _play
 	}
 
 	// Update our occupancy map
-	occupancyHandler.Update(_players);
+	timed(TickTask::Occupancy, [&] {
+		occupancyHandler.Update(_players);
+	});
 
 	// Integrate finished generation and loads before anything reads chunks
 	if (chunkPipeline) {
@@ -238,8 +240,8 @@ void WorldManager::UpdateLoadRadius() {
 			server->GetAddonManager().Broadcast(&bp_addon_events::worldChunkUnloaded, event);
 		}
 		it = chunks.erase(it);
-		InvalidateChunkCache();
 	}
+	InvalidateChunkCache();
 }
 
 void WorldManager::InitSpawn() {
