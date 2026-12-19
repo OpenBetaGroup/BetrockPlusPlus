@@ -10,6 +10,7 @@
 #include "blocks/block_properties.h"
 #include "helpers/packed_array.h"
 #include "numeric_structs.h"
+#include "subchunk.h"
 #include <algorithm>
 #include <cassert>
 
@@ -27,8 +28,8 @@ bool Chunk::CanBlockSeeSky(UInt8_3 _pos) const {
 }
 
 void Chunk::GenerateHeightMap(bool _hasSky) {
-	for (uint8_t x = 0; x < CHUNK_WIDTH; x++)
-		for (uint8_t z = 0; z < CHUNK_WIDTH; z++)
+	for (uint8_t z = 0; z < CHUNK_WIDTH; z++)
+		for (uint8_t x = 0; x < CHUNK_WIDTH; x++)
 			GenerateHeightMapColumn({ x, z }, _hasSky);
 }
 
@@ -38,7 +39,13 @@ void Chunk::GenerateHeightMapColumn(UInt8_2 _pos, bool _hasSky) {
 		return;
 	}
 	for (int y = MAX_HEIGHT_VALUE - 1; y >= 0; y--) {
-		if (Blocks::blockProperties[GetBlock({ _pos.x, uint8_t(y), _pos.z })].lightOpacity > 0) {
+		const SubChunk& sub = subChunks[size_t(y >> 4)];
+		if (!sub.blocks && sub.blockFill == BLOCK_AIR) {
+			// Skips this set of 16 blocks
+			y &= ~(SUB_CHUNK_SIZE - 1);
+			continue;
+		}
+		if (Blocks::blockProperties[sub.GetBlock(SubChunk::LocalIndex({ _pos.x, uint8_t(y), _pos.z }))].lightOpacity > 0) {
 			SetHeightValue(_pos, uint8_t(y + 1));
 			return;
 		}

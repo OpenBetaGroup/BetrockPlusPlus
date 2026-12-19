@@ -54,22 +54,25 @@ inline bool Deserialize(Chunk& _chunk, const std::vector<uint8_t>* _data, size_t
 	const uint8_t* blockLight = metaData + nibbles;
 	const uint8_t* skyLight = blockLight + nibbles;
 
-	size_t i = 0;
-	for (size_t x = _xmin; x < _xmax; x++) {
-		for (size_t z = _zmin; z < _zmax; z++) {
-			for (size_t y = _ymin; y < _ymax; y++, i++) {
-				const UInt8_3 bpos{ uint8_t(x), uint8_t(y), uint8_t(z) };
-				const size_t byte = i >> 1;
-				const unsigned shift = (i & 1) ? 4u : 0u;
+	for (size_t slabStart = _ymin; slabStart < _ymax;) {
+		const size_t slabEnd = std::min<size_t>(_ymax, (slabStart | (SUB_CHUNK_SIZE - 1)) + 1);
+		SubChunk& sub = _chunk.subChunks[slabStart >> 4];
+		for (size_t x = _xmin; x < _xmax; x++) {
+			for (size_t z = _zmin; z < _zmax; z++) {
+				size_t i = ((x - _xmin) * sizeZ + (z - _zmin)) * sizeY + (slabStart - _ymin);
+				for (size_t y = slabStart; y < slabEnd; y++, i++) {
+					const size_t byte = i >> 1;
+					const unsigned shift = (i & 1) ? 4u : 0u;
+					const int local = SubChunk::LocalIndex({ uint8_t(x), uint8_t(y), uint8_t(z) });
 
-				_chunk.SetBlockRaw(bpos, static_cast<BlockType>(blockData[i]));
-				_chunk.SetMetaRaw(bpos, uint8_t((metaData[byte] >> shift) & 0x0Fu));
-				SubChunk& sub = _chunk.subChunks[y >> 4];
-				const int local = SubChunk::LocalIndex(bpos);
-				sub.SetBlockLight(local, uint8_t((blockLight[byte] >> shift) & 0x0Fu));
-				sub.SetSkyLight(local, uint8_t((skyLight[byte] >> shift) & 0x0Fu));
+					sub.SetBlock(local, static_cast<BlockType>(blockData[i]));
+					sub.SetMeta(local, uint8_t((metaData[byte] >> shift) & 0x0Fu));
+					sub.SetBlockLight(local, uint8_t((blockLight[byte] >> shift) & 0x0Fu));
+					sub.SetSkyLight(local, uint8_t((skyLight[byte] >> shift) & 0x0Fu));
+				}
 			}
 		}
+		slabStart = slabEnd;
 	}
 	_chunk.isModified = true;
 	_chunk.Compact();
@@ -106,23 +109,23 @@ inline std::vector<uint8_t> Serialize(const Chunk& _chunk, size_t _xmin = 0, siz
 			_byte = uint8_t((_byte & 0xF0) | (_val & 0x0F));
 	};
 
-	size_t i = 0;
-	for (size_t x = _xmin; x < _xmax; x++) {
-		for (size_t z = _zmin; z < _zmax; z++) {
-			for (size_t y = _ymin; y < _ymax;) {
-				const size_t slabEnd = std::min<int>(_ymax, (y | (SUB_CHUNK_SIZE - 1)) + 1);
-				const SubChunk& sub = _chunk.subChunks[y >> 4];
+	for (size_t slabStart = _ymin; slabStart < _ymax;) {
+		const size_t slabEnd = std::min<size_t>(_ymax, (slabStart | (SUB_CHUNK_SIZE - 1)) + 1);
+		const SubChunk& sub = _chunk.subChunks[slabStart >> 4];
 
-				const SubChunk::BlockLayer* blockLayer = sub.blocks.get();
-				const SubChunk::NibbleLayer* metaLayer = sub.meta.get();
-				const SubChunk::NibbleLayer* blockLightLayer = sub.blockLight.get();
-				const SubChunk::NibbleLayer* skyLightLayer = sub.skyLight.get();
-				const uint8_t blockFill = uint8_t(sub.blockFill);
-				const uint8_t metaFill = sub.metaFill;
-				const uint8_t blockLightFill = sub.blockLightFill;
-				const uint8_t skyLightFill = sub.skyLightFill;
+		const SubChunk::BlockLayer* blockLayer = sub.blocks.get();
+		const SubChunk::NibbleLayer* metaLayer = sub.meta.get();
+		const SubChunk::NibbleLayer* blockLightLayer = sub.blockLight.get();
+		const SubChunk::NibbleLayer* skyLightLayer = sub.skyLight.get();
+		const uint8_t blockFill = uint8_t(sub.blockFill);
+		const uint8_t metaFill = sub.metaFill;
+		const uint8_t blockLightFill = sub.blockLightFill;
+		const uint8_t skyLightFill = sub.skyLightFill;
 
-				for (; y < slabEnd; y++, i++) {
+		for (size_t x = _xmin; x < _xmax; x++) {
+			for (size_t z = _zmin; z < _zmax; z++) {
+				size_t i = ((x - _xmin) * sizeZ + (z - _zmin)) * sizeY + (slabStart - _ymin);
+				for (size_t y = slabStart; y < slabEnd; y++, i++) {
 					const int32_t idx = SubChunk::LocalIndex({ uint8_t(x), uint8_t(y), uint8_t(z) });
 					blockData[i] = blockLayer ? uint8_t(blockLayer->types[size_t(idx)]) : blockFill;
 					// The buffer is zero-initialised, so a zero meta fill needs no write
@@ -135,6 +138,7 @@ inline std::vector<uint8_t> Serialize(const Chunk& _chunk, size_t _xmin = 0, siz
 				}
 			}
 		}
+		slabStart = slabEnd;
 	}
 
 	return Deflate::Compress(Deflate::Format::Zlib, raw, 1);

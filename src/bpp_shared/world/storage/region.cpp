@@ -309,28 +309,26 @@ std::vector<uint8_t> Region::SerializeNbtData(const std::shared_ptr<Chunk>& _chu
 		int8_t* const metadataOut = metadataVector.data();
 		int8_t* const skyLightOut = skyLightVector.data();
 		int8_t* const blockLightOut = blockLightVector.data();
-		for (uint8_t x = 0; x < CHUNK_WIDTH; x++) {
-			for (uint8_t z = 0; z < CHUNK_WIDTH; z++) {
-				for (int s = 0; s < SUB_CHUNK_COUNT; s++) {
-					const SubChunk& sub = _chunk->subChunks[size_t(s)];
-					const SubChunk::BlockLayer* bl = sub.blocks.get();
-					const SubChunk::NibbleLayer* ml = sub.meta.get();
-					const SubChunk::NibbleLayer* bll = sub.blockLight.get();
-					const SubChunk::NibbleLayer* sl = sub.skyLight.get();
-					const int8_t blockFill = int8_t(sub.blockFill);
-					const uint8_t mf = sub.metaFill, blf = sub.blockLightFill, sf = sub.skyLightFill;
-					for (uint8_t ly = 0; ly < SUB_CHUNK_SIZE; ly++) {
-						const uint8_t y = s * SUB_CHUNK_SIZE + ly;
-						const size_t idx = size_t(y + (z * CHUNK_HEIGHT) + (x * CHUNK_HEIGHT * CHUNK_WIDTH));
-						const int li = SubChunk::LocalIndex({ x, y, z });
-						blocksOut[idx] = bl ? int8_t(bl->types[size_t(li)]) : blockFill;
-						const uint8_t meta = ml ? ml->Get(li) : mf;
-						const uint8_t skyLight = sl ? sl->Get(li) : sf;
-						const uint8_t blockLight = bll ? bll->Get(li) : blf;
-						const uint8_t shift = (y & 1) ? 4u : 0u;
-						metadataOut[idx / 2] = int8_t(metadataOut[idx / 2] | (meta << shift));
-						skyLightOut[idx / 2] = int8_t(skyLightOut[idx / 2] | (skyLight << shift));
-						blockLightOut[idx / 2] = int8_t(blockLightOut[idx / 2] | (blockLight << shift));
+		for (int s = 0; s < SUB_CHUNK_COUNT; s++) {
+			const SubChunk& sub = _chunk->subChunks[size_t(s)];
+			const SubChunk::BlockLayer* bl = sub.blocks.get();
+			const SubChunk::NibbleLayer* ml = sub.meta.get();
+			const SubChunk::NibbleLayer* bll = sub.blockLight.get();
+			const SubChunk::NibbleLayer* sl = sub.skyLight.get();
+			const int8_t blockFill = int8_t(sub.blockFill);
+			const uint8_t mf = sub.metaFill, blf = sub.blockLightFill, sf = sub.skyLightFill;
+			for (uint8_t x = 0; x < CHUNK_WIDTH; x++) {
+				for (uint8_t z = 0; z < CHUNK_WIDTH; z++) {
+					const size_t colBase = size_t(s * SUB_CHUNK_SIZE + (z * CHUNK_HEIGHT) + (x * CHUNK_HEIGHT * CHUNK_WIDTH));
+					for (uint8_t ly = 0; ly < SUB_CHUNK_SIZE; ly += 2) {
+						const size_t idx = colBase + ly;
+						const int li0 = ly * SUB_CHUNK_SIZE * SUB_CHUNK_SIZE + z * SUB_CHUNK_SIZE + x;
+						const int li1 = li0 + SUB_CHUNK_SIZE * SUB_CHUNK_SIZE;
+						blocksOut[idx] = bl ? int8_t(bl->types[size_t(li0)]) : blockFill;
+						blocksOut[idx + 1] = bl ? int8_t(bl->types[size_t(li1)]) : blockFill;
+						metadataOut[idx / 2] = int8_t((ml ? ml->Get(li0) : mf) | ((ml ? ml->Get(li1) : mf) << 4));
+						skyLightOut[idx / 2] = int8_t((sl ? sl->Get(li0) : sf) | ((sl ? sl->Get(li1) : sf) << 4));
+						blockLightOut[idx / 2] = int8_t((bll ? bll->Get(li0) : blf) | ((bll ? bll->Get(li1) : blf) << 4));
 					}
 				}
 			}
