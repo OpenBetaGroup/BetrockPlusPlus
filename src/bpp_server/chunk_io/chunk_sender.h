@@ -72,9 +72,7 @@ struct ChunkSender {
 		int cx = int(std::floor(_session.position.x)) >> 4;
 		int cz = int(std::floor(_session.position.z)) >> 4;
 
-		int radius = _session.viewDistanceOverride
-		                 ? std::min(_session.viewDistanceOverride, _world.GetViewRadius())
-		                 : _world.GetViewRadius();
+		int radius = _world.GetViewRadius();
 
 		std::vector<Int32_2> toSend;
 		const bool limitCoords = Gamerule::Get<bool>(Gamerule::Id::BlockCoordinateLimit);

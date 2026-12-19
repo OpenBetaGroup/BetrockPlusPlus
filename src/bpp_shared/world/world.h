@@ -318,7 +318,7 @@ private:
 	std::shared_ptr<TileEntity>* FindTileEntity(Int3 _pos);
 
 	void ReplayDeferredUpdates();
-	void UpdateLoadRadius(const std::vector<std::shared_ptr<PlayerSession>>& _players);
+	void UpdateLoadRadius();
 	void UpdateSkylightOffset();
 	void NotifyRegionChanged(Chunk& _chunk, Int3 _localMin, Int3 _localMax);
 	void PropagateChunkLightBorders(Int32_2 _cpos);

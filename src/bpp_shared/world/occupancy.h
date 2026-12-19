@@ -19,12 +19,15 @@ struct OccupancyHandler {
 	void AddOccupancy(std::shared_ptr<PlayerSession> _session);
 	void RemoveOccupancy(std::shared_ptr<PlayerSession> _session);
 	void RefreshOccupancy(Int32_2 _cpos);
-	void SetOccupancyDistance(int _distance);
+	void SetOccupancyDistance(int _simulationDistance, int _renderDistance);
 	const std::unordered_set<Int32_2>& GetOccupied() const {
 		return occupied;
 	}
 	const std::unordered_set<Int32_2>& GetSpawnable() const {
 		return spawnable;
+	}
+	const std::unordered_set<Int32_2>& GetRender() const {
+		return render;
 	}
 
 private:
@@ -32,6 +35,7 @@ private:
 		std::vector<std::shared_ptr<PlayerSession>> playersInChunk;
 		std::unordered_set<Int32_2> occupiedChunks;
 		std::unordered_set<Int32_2> spawnChunks;
+		std::unordered_set<Int32_2> render;
 	};
 
 	struct PlayerDiff {
@@ -44,7 +48,9 @@ private:
 	PlayerDiff DiffPlayers(std::span<const std::shared_ptr<PlayerSession>> _current);
 	int occupancyDistance = 0;
 	int spawnDistance = 0;
+	int renderDistance = 0;
 	std::unordered_set<Int32_2> occupied;
 	std::unordered_set<Int32_2> spawnable;
+	std::unordered_set<Int32_2> render;
 	bool dirty = true;
 };

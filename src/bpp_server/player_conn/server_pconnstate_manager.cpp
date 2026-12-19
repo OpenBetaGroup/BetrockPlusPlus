@@ -311,12 +311,14 @@ void PlayerConnStateManager::DisconnectPlayer(PlayerSessionMP& _session, const s
 	Logger::Info << "Player " << _session.username << " disconnected: " << _reason << "\n";
 }
 
-static constexpr int PORTAL_SEARCH_CHUNK_RADIUS = 8; // 128 blocks
+static int PORTAL_SEARCH_CHUNK_RADIUS = 8; // 128 blocks
 static constexpr int PORTAL_BUILD_CHUNK_RADIUS = 2;
 
 static bool PortalAreaReady(WorldManager& _world, const Vec3& _pos) {
 	int cx = MathHelper::FloorDouble(_pos.x) >> 4;
 	int cz = MathHelper::FloorDouble(_pos.z) >> 4;
+
+	PORTAL_SEARCH_CHUNK_RADIUS = std::min(8, _world.GetViewRadius());
 
 	for (int dx = -PORTAL_SEARCH_CHUNK_RADIUS; dx <= PORTAL_SEARCH_CHUNK_RADIUS; dx++) {
 		for (int dz = -PORTAL_SEARCH_CHUNK_RADIUS; dz <= PORTAL_SEARCH_CHUNK_RADIUS; dz++) {
@@ -337,11 +339,6 @@ void PlayerConnStateManager::WaitForSpawnChunks(PlayerSessionMP& _session, Serve
 
 	if (!_session.entity->world)
 		_session.entity->world = &sessionWorld;
-
-	_session.RebuildChunkList();
-
-	_session.viewDistanceOverride = _session.pendingPortalPlacement ? PORTAL_SEARCH_CHUNK_RADIUS + 1
-	                                                                         : (_session.portalAreaLoaded ? 0 : 3);
 	_server.chunkSender.Enqueue(_session, sessionWorld, _server.flushChunkCount);
 	_server.chunkSender.Flush(_session);
 
@@ -408,7 +405,6 @@ void PlayerConnStateManager::WaitForSpawnChunks(PlayerSessionMP& _session, Serve
 	pkt.Serialize(*_session.stream);
 
 	// Set view distance to server default
-	_session.viewDistanceOverride = 0;
 	_session.portalAreaLoaded = false;
 	_session.pendingPortalPlacement = false;
 

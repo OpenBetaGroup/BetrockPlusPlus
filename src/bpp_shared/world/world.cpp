@@ -104,7 +104,7 @@ void WorldManager::Tick(const std::vector<std::shared_ptr<PlayerSession>>& _play
 
 	timed(TickTask::ChunkUnloading, [&] { 
 		if (manageChunks)
-			UpdateLoadRadius(_players); 
+			UpdateLoadRadius(); 
 	});
 
 	timed(TickTask::ChunkLoading, [&] {
@@ -192,10 +192,8 @@ void WorldManager::Shutdown() {
 	regionManager->FlushAll();
 }
 
-void WorldManager::UpdateLoadRadius(const std::vector<std::shared_ptr<PlayerSession>>& _players) {
-	std::unordered_set<Int32_2> wanted;
-	for (const auto& player : _players)
-		wanted.insert(player->chunks.begin(), player->chunks.end());
+void WorldManager::UpdateLoadRadius() {
+	auto& wanted = this->occupancyHandler.GetRender();
 
 	// Add placeholders for chunks we want
 	for (const auto& pos : wanted) {
@@ -291,7 +289,7 @@ void WorldManager::SetViewRadius(int _viewRadius) {
 	int newViewRadius = std::max(3, _viewRadius);
 	viewRadius = newViewRadius;
 	simulationRadius = std::min(9, newViewRadius);
-	occupancyHandler.SetOccupancyDistance(simulationRadius);
+	occupancyHandler.SetOccupancyDistance(simulationRadius, viewRadius);
 }
 
 Int3 WorldManager::GetSpawnPoint(bool _adjust) {

@@ -196,7 +196,7 @@ void ChunkPipeline::Pump(const std::vector<std::shared_ptr<PlayerSession>>& _pla
 			const auto& pl = _players[size_t(i)];
 			const int cx = int(std::floor(pl->position.x)) >> 4;
 			const int cz = int(std::floor(pl->position.z)) >> 4;
-			const int r = pl->viewDistanceOverride ? pl->viewDistanceOverride : world.GetViewRadius();
+			const int r = world.GetViewRadius();
 			for (const Int2& o : SpiralOffsets(r)) {
 				Int32_2 p{ cx + o.x, cz + o.z };
 				if (isUnloaded(p))

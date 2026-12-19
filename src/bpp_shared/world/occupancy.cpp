@@ -92,9 +92,11 @@ void OccupancyHandler::Update(std::span<const std::shared_ptr<PlayerSession>> _c
 	// Add everything together
 	occupied.clear();
 	spawnable.clear();
+	render.clear();
 	for (const auto& [cpos, occ] : occupantMap) {
 		occupied.insert(occ.occupiedChunks.begin(), occ.occupiedChunks.end());
 		spawnable.insert(occ.spawnChunks.begin(), occ.spawnChunks.end());
+		render.insert(occ.render.begin(), occ.render.end());
 	}
 }
 
@@ -137,6 +139,14 @@ void OccupancyHandler::RefreshOccupancy(Int32_2 _cpos) {
 	auto& it = occupantMap[_cpos];
 	it.occupiedChunks.clear();
 	it.spawnChunks.clear();
+	it.render.clear();
+
+	// Render distance
+	for (int x = -renderDistance; x <= renderDistance; x++) {
+		for (int z = -renderDistance; z <= renderDistance; z++) {
+			it.render.insert({ x + _cpos.x, z + _cpos.z });
+		}
+	}
 
 	// Add our distance
 	for (int x = -occupancyDistance; x <= occupancyDistance; x++) {
@@ -153,9 +163,10 @@ void OccupancyHandler::RefreshOccupancy(Int32_2 _cpos) {
 	}
 }
 
-void OccupancyHandler::SetOccupancyDistance(int _distance) {
-	occupancyDistance = _distance;
-	spawnDistance = std::min(8, _distance);
+void OccupancyHandler::SetOccupancyDistance(int _simulationDistance, int _renderDistance) {
+	occupancyDistance = _simulationDistance;
+	renderDistance = _renderDistance;
+	spawnDistance = std::min(8, _simulationDistance);
 	for (auto& element : occupantMap) {
 		RefreshOccupancy(element.first);
 	}

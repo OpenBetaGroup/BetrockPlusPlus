@@ -11,14 +11,22 @@
 #include "player/player_session.h"
 #include "world/world.h"
 #include "occupancy.h"
+#include "helpers/prefetch.h"
+#include <array>
 #include <cmath>
 #include <unordered_map>
 
+static std::array<bool, 256> BuildTickFlags() {
+	std::array<bool, 256> flags{};
+	for (int i = 0; i < BLOCK_MAX; i++)
+		flags[size_t(uint8_t(i))] = Blocks::blockProperties[i].ticksOnLoad;
+	return flags;
+}
+
 void RandomTicker::Tick(WorldManager& _world, OccupancyHandler* _occ) {
-	// Build our active set, sized by the simulation distance
-	// TODO: These are currently unused? As a result, we may be doing random ticks for EVERY loaded chunk!
-	//const int simulationDist = _world.GetSimulationDistance();
-	//const int simulationWidth = (simulationDist * 2) + 1;
+	static const std::array<bool, 256> tickFlags = BuildTickFlags();
+
+	// Build our wanted set, sized by the simulation distance
 	std::unordered_map<Int2, Chunk*> wanted;
 	for (auto& chunkPos : _occ->GetOccupied()) {
 		auto chunk = _world.GetChunkRaw(chunkPos);
@@ -70,14 +78,26 @@ void RandomTicker::Tick(WorldManager& _world, OccupancyHandler* _occ) {
 			}
 		}
 
-		// 80 random block ticks
-		for (int i = 0; i < 80; i++) {
+		constexpr int TICKS_PER_CHUNK = 80;
+		uint8_t picksX[TICKS_PER_CHUNK] = {}, picksY[TICKS_PER_CHUNK] = {}, picksZ[TICKS_PER_CHUNK] = {};
+
+		// Start loading things into the cpu cache
+		// And pick our block positions
+		for (int i = 0; i < TICKS_PER_CHUNK; i++) {
 			uint32_t randomBlockPos = NextHash();
-			uint8_t posX = uint8_t(randomBlockPos & 15);
-			uint8_t posZ = uint8_t((randomBlockPos >> 8) & 15);
-			uint8_t posY = uint8_t((randomBlockPos >> 16) & 127);
+			picksX[i] = uint8_t(randomBlockPos & 15);
+			picksZ[i] = uint8_t((randomBlockPos >> 8) & 15);
+			picksY[i] = uint8_t((randomBlockPos >> 16) & 127);
+			const SubChunk& section = chunk->subChunks[size_t(picksY[i] >> 4)];
+			if (section.blocks)
+				Prefetch(&section.blocks->types[size_t(SubChunk::LocalIndex({ picksX[i], picksY[i], picksZ[i] }))]);
+		}
+
+		// Tick our picks
+		for (int i = 0; i < TICKS_PER_CHUNK; i++) {
+			const uint8_t posX = picksX[i], posY = picksY[i], posZ = picksZ[i];
 			auto block = chunk->GetBlock({ posX, posY, posZ });
-			if (!Blocks::blockProperties[block].ticksOnLoad)
+			if (!tickFlags[uint8_t(block)])
 				continue;
 			if (auto func = Blocks::blockBehaviors[block].onTick) {
 				Int3 worldPos = { chunkOrigin.x + posX, posY, chunkOrigin.z + posZ };

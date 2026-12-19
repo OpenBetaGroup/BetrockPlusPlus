@@ -528,14 +528,12 @@ void EntityMPPlayer::Move(Vec3& _velocity) {
 	//If we are in a different chunk, we tell the world to update
 	if (oldCenterPos != newCenterPos) {
 		oldCenterPos = newCenterPos;
-		session->RebuildChunkList();
 	}
 }
 
 void EntityMPPlayer::Teleport(Vec3 _newpos, Vec2 _newrot)
 {
 	Entity::Teleport(_newpos, _newrot);
-	session->RebuildChunkList();
 }
 
 void EntityMPPlayer::OnEnterPortal() {

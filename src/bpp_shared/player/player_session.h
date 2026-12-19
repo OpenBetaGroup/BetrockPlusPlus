@@ -55,9 +55,6 @@ struct PlayerSession {
 	// rotation.x = yaw, rotation.y = pitch
 	Float2 rotation = { 0.0f, 0.0f };
 
-	// Override
-	int viewDistanceOverride = 0;
-
 	// Nether spawn finding
 	bool pendingPortalPlacement = false;
 	bool portalAreaLoaded = false;
@@ -178,23 +175,6 @@ struct PlayerSession {
 			rootTag.Set("SpawnZ", Tag(entity->spawnPosition.z));
 		}
 		return rootTag;
-	}
-
-	void RebuildChunkList() {
-		//If we don't have world, don't do it.
-		if (!entity->world)
-			return;
-
-		//First off, we clear the list.
-		chunks.clear();
-
-		//We get the chunks we want.
-		Int2 center = { int(std::floor(entity->position.x)) >> 4, int(std::floor(entity->position.z)) >> 4 };
-		int viewDist = (viewDistanceOverride) ? viewDistanceOverride : entity->world->GetViewRadius();
-		for (int dx = -viewDist; dx <= viewDist; dx++)
-			for (int dz = -viewDist; dz <= viewDist; dz++)
-				chunks.insert({ center.x + dx, center.z + dz });
-
 	}
 
 	// I love polymorphism!!
