@@ -151,7 +151,7 @@ void PublicServer::LoadConfig() {
 		    //{"server-ip", ""},
 		    //{"motd", "A Betrock++ Server"},
 		    //{"pvp", "true"},
-		    { "level-seed", std::to_string(std::mt19937(std::random_device()())()) },
+		    { "level-seed", std::to_string(std::mt19937_64(std::random_device()())()) },
 		    { "spawn-animals", "true" },
 		    { "spawn-monsters", "true" },
 		    { "server-port", "25565" },
