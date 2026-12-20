@@ -414,25 +414,26 @@ std::shared_ptr<Chunk> Region::DecodeDecompressedNbtData(std::vector<uint8_t>& _
 	const int8_t* const dataIn = data.data();
 	const int8_t* const blightIn = blockLight.data();
 	const int8_t* const skyIn = skyLight.data();
-	for (uint8_t y = 0; y < CHUNK_HEIGHT; y++) {
-		SubChunk& sub = chunk->subChunks[size_t(y >> 4)];
-		const unsigned shift = (y & 1) ? 4u : 0u;
+	for (int s = 0; s < SUB_CHUNK_COUNT; s++) {
+		SubChunk& sub = chunk->subChunks[size_t(s)];
 		for (uint8_t x = 0; x < CHUNK_WIDTH; x++) {
 			for (uint8_t z = 0; z < CHUNK_WIDTH; z++) {
-				size_t idx = size_t(y + (z * CHUNK_HEIGHT) + (x * CHUNK_HEIGHT * CHUNK_WIDTH));
-				// Make sure this block is valid
-				BlockType thisBlock = BlockType(blocksIn[idx]);
-				if (!Items::IsBlock(thisBlock))
-					continue;
-				const int li = SubChunk::LocalIndex({ x, y, z });
-				sub.SetBlock(li, thisBlock);
-				sub.SetMeta(li, uint8_t((uint8_t(dataIn[idx / 2]) >> shift) & 0xF));
-				sub.SetBlockLight(li, uint8_t((uint8_t(blightIn[idx / 2]) >> shift) & 0xF));
-				sub.SetSkyLight(li, uint8_t((uint8_t(skyIn[idx / 2]) >> shift) & 0xF));
+				size_t idx = size_t(s * SUB_CHUNK_SIZE + (z * CHUNK_HEIGHT) + (x * CHUNK_HEIGHT * CHUNK_WIDTH));
+				int li = z * SUB_CHUNK_SIZE + x;
+				for (uint8_t ly = 0; ly < SUB_CHUNK_SIZE; ly++, idx++, li += SUB_CHUNK_SIZE * SUB_CHUNK_SIZE) {
+					// Make sure this block is valid
+					BlockType thisBlock = BlockType(blocksIn[idx]);
+					if (!Items::IsBlock(thisBlock))
+						continue;
+					const unsigned shift = (ly & 1) ? 4u : 0u;
+					sub.SetBlock(li, thisBlock);
+					sub.SetMeta(li, uint8_t((uint8_t(dataIn[idx / 2]) >> shift) & 0xF));
+					sub.SetBlockLight(li, uint8_t((uint8_t(blightIn[idx / 2]) >> shift) & 0xF));
+					sub.SetSkyLight(li, uint8_t((uint8_t(skyIn[idx / 2]) >> shift) & 0xF));
+				}
 			}
 		}
-		if ((y & (SUB_CHUNK_SIZE - 1)) == SUB_CHUNK_SIZE - 1)
-			chunk->TryToCompactSubChunk(y / SUB_CHUNK_SIZE);
+		chunk->TryToCompactSubChunk(s);
 	}
 
 	// Load our entities

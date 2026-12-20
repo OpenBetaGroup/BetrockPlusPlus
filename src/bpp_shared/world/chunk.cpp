@@ -10,7 +10,6 @@
 #include "blocks/block_properties.h"
 #include "helpers/packed_array.h"
 #include "numeric_structs.h"
-#include "subchunk.h"
 #include <algorithm>
 #include <cassert>
 
@@ -62,16 +61,25 @@ void Chunk::GenerateSkylightMap(bool _hasSky) {
 	for (int i = bulkStart / SUB_CHUNK_SIZE; i < SUB_CHUNK_COUNT; i++)
 		subChunks[size_t(i)].FillSkyLight(15);
 
-	for (uint8_t x = 0; x < CHUNK_WIDTH; x++) {
-		for (uint8_t z = 0; z < CHUNK_WIDTH; z++) {
-			int height = GetHeightValue({ x, z });
-			for (int y = bulkStart - 1; y >= height; y--)
-				SetSkyLight({ x, uint8_t(y), z }, 15);
-			int skyLight = 15;
-			for (int y = height - 1; y >= 0; y--) {
-				skyLight -= std::max<int>(1, int(Blocks::blockProperties[GetBlock({ x, uint8_t(y), z })].lightOpacity));
-				skyLight = std::max<int>(0, skyLight);
-				SetSkyLight({ x, uint8_t(y), z }, uint8_t(skyLight));
+	constexpr int LAYER = CHUNK_WIDTH * CHUNK_WIDTH;
+	std::array<uint8_t, LAYER> level;
+	level.fill(0xF);
+
+	for (int s = bulkStart / SUB_CHUNK_SIZE - 1; s >= 0; s--) {
+		SubChunk& sub = subChunks[size_t(s)];
+		const BlockType* types = sub.blocks ? sub.blocks->types.data() : nullptr;
+		for (int ly = SUB_CHUNK_SIZE - 1; ly >= 0; ly--) {
+			const int y = s * SUB_CHUNK_SIZE + ly;
+			const int layer = ly * LAYER;
+			for (int i = 0; i < LAYER; i++) {
+				if (y < heightMap[i]) {
+					const BlockType block = types ? types[layer + i] : sub.blockFill;
+					const int opacity = std::max<int>(1, int(Blocks::blockProperties[block].lightOpacity));
+					level[size_t(i)] = uint8_t(std::max<int>(0, int(level[size_t(i)]) - opacity));
+					sub.SetSkyLight(layer + i, level[size_t(i)]);
+				} else {
+					sub.SetSkyLight(layer + i, 0xF);
+				}
 			}
 		}
 	}
