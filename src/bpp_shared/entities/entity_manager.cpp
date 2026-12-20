@@ -181,9 +181,14 @@ void EntityManager::UpdateEntityBucket(Entity* _entity) {
 
 	if (newBucketPos != _entity->bucketPos) {
 		Int2 oldCpos{ _entity->bucketPos.x, _entity->bucketPos.y };
-		// Remove from the old bucket and mark the old chunk as modified
-		if (auto chunk = world->GetChunkRaw(oldCpos))
-			chunk->isModified = true;
+		Int2 newCpos = { newBucketPos.x, newBucketPos.y };
+		// Mark both chunks dirty if we changed chunk
+		if (newCpos != oldCpos) {
+			if (auto chunk = world->GetChunkRaw(oldCpos))
+				chunk->isModified = true;
+			if (auto chunkNew = world->GetChunkRaw(newCpos))
+				chunkNew->isModified = true;
+		}
 		auto& oldContainer = entityContainers[oldCpos];
 		auto& b = oldContainer.buckets[_entity->bucketPos.z];
 		b.entities.erase(std::remove_if(b.entities.begin(), b.entities.end(),
@@ -196,7 +201,7 @@ void EntityManager::UpdateEntityBucket(Entity* _entity) {
 		PruneEmptyContainer(oldCpos);
 
 		// Put in the new bucket
-		auto& newContainer = entityContainers[{ newBucketPos.x, newBucketPos.y }];
+		auto& newContainer = entityContainers[newCpos];
 		auto& newB = newContainer.buckets[newBucketPos.z];
 		newB.entities.push_back(_entity);
 		if (_entity->actsAsWorldCollider)
