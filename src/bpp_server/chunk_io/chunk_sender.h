@@ -64,6 +64,16 @@ struct ChunkSender {
 		tickPackets.clear();
 	}
 
+	void Cancel(PlayerSessionMP& _session, Int32_2 _p) {
+		auto it = inFlight.find(&_session);
+		if (it != inFlight.end())
+			std::erase_if(it->second, [&](const PendingChunk& _pc) { return _pc.pos == _p; });
+	}
+
+	void Invalidate(const Chunk* _chunk) {
+		tickPackets.erase(_chunk);
+	}
+
 	size_t Enqueue(PlayerSessionMP& _session, WorldManager& _world, int _batchSize = -1) {
 		// Make sure we can't send invalid lighting
 		_world.lightManager->ProcessLightQueue(_world);
@@ -85,7 +95,7 @@ struct ChunkSender {
 					continue;
 				if (_session.sentChunks.contains(p))
 					continue;
-				if (_world.chunks[p]->state.load() < ChunkState::Generated)
+				if (_world.chunks[p]->state.load() < ChunkState::Populated)
 					continue;
 				toSend.push_back(p);
 			}

@@ -21,9 +21,11 @@
 class WorldManager;
 struct Chunk;
 struct PlayerSession;
+struct WorldWrapper;
 
 class ChunkPipeline {
 public:
+	bool orderAccuratePopulation = false;
 	explicit ChunkPipeline(WorldManager& _world) : world(_world) {}
 	~ChunkPipeline();
 
@@ -41,7 +43,8 @@ public:
 	void DrainGenQueue();
 	// Integrate chunks the region manager has finished loading. Does nothing without a region manager.
 	void DrainLoadQueue();
-	// Populate up to _maxPopulates chunks whose neighbours are ready, in request order
+	// Request populations in the correct order
+	void TryPopulate();
 	void PopulateReady(int _maxPopulates);
 	void RunBlockingPass(bool _populateAndLight = true);
 	void Forget(const Int32_2 _pos) {
@@ -62,10 +65,22 @@ private:
 	std::deque<Int32_2> requestOrder;
 	// Chunks that have reached the front of requestOrder and are eligible to take part in population
 	std::unordered_set<Int32_2> committed;
-	size_t populatedCounter = 0;
+	// Chunks to populate this tick
+	std::deque<Int32_2> requestedPopulation;
+	std::unordered_set<Int32_2> busy;    // chunks claimed by running jobs (main thread only)
+	std::unordered_set<Int32_2> blocked; // scratch, reused every tick
+	std::mutex popDoneMutex;
+	struct PopResult {
+		Int32_2 pos;
+		std::shared_ptr<WorldWrapper> wrapper;
+	};
+	std::vector<PopResult> popDone;
+
+	int popInFlight = 0;
 
 	// Called from worker threads
 	void PostGenResult(std::shared_ptr<Chunk> _chunk);
+	void PostPopResult(const Int32_2& _pos);
 	void CommitChunk(Int32_2 _pos);
-	void PopulateSingle(Int32_2 _pos);
+	void PopulateOnWorker(Int32_2 _pos, WorldWrapper& _wrapper, Chunk& _chunk);
 };

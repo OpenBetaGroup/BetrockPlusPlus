@@ -32,18 +32,6 @@ void WorldWrapper::GetChunkRegion() {
 			}
 		}
 	}
-	// Mark all successfully acquired chunks as inUse
-	for (auto& row : chunkRegion.chunks)
-		for (auto& c : row)
-			if (c)
-				c->inUse.store(true);
-}
-
-void WorldWrapper::FreeChunkRegion() {
-	for (auto& row : chunkRegion.chunks)
-		for (auto& c : row)
-			if (c)
-				c->inUse.store(false);
 }
 
 int64_t WorldWrapper::GetSeed() const {
@@ -99,9 +87,8 @@ BlockType WorldWrapper::GetBlockId(const Int3 _wpos) {
 	if (!InBounds(_wpos.y))
 		return BlockType::BLOCK_AIR;
 	auto chunk = chunkRegion.GetChunk(GetRegionChunkPos(_wpos));
-	// Falls outside our grabbed region -> ask the manager directly (read-only, safe)
 	if (!chunk)
-		return manager.GetBlockId(_wpos);
+		return BLOCK_AIR;
 	if (chunk->state.load() < ChunkState::Generated)
 		return BlockType::BLOCK_AIR;
 	return chunk->GetBlock({ uint8_t(_wpos.x & 15), uint8_t(_wpos.y), uint8_t(_wpos.z & 15) });
@@ -114,88 +101,40 @@ void WorldWrapper::SetBlock(const Int3 _wpos, const BlockType _type, const uint8
 	auto chunk = chunkRegion.GetChunk(GetRegionChunkPos(_wpos));
 	if (!chunk || chunk->state.load() < ChunkState::Generated) {
 		// Outside our locked region
-		manager.SetBlock(_wpos, _type, _meta);
+		bleedWrites.push_back({ _type, _wpos, _meta });
 		return;
-	}
-
-	// Remove any tile entities that exist at this spot
-	auto& tes = chunk->tileEntities;
-	if (!tes.empty()) {
-		tes.erase(std::remove_if(tes.begin(), tes.end(),
-		                         [&](const std::shared_ptr<TileEntity>& _te) { return _te && _te->position == _wpos; }),
-		          tes.end());
 	}
 
 	// Get the local coordinates of this block within the chunk and set it
 	const UInt8_2 localXz{ uint8_t(_wpos.x & 15), uint8_t(_wpos.z & 15) };
 	const UInt8_3 local{ localXz.x, uint8_t(_wpos.y), localXz.z };
 	const auto oldBlock = chunk->GetBlock(local);
-	//auto oldMeta = chunk->GetMeta(local);
-
-	// Making the assumption here that certain metadatas of
-	// blocks don't have differing light properties
-	const bool changesLighting = (Blocks::blockProperties[_type].lightOpacity !=
-	                              Blocks::blockProperties[oldBlock].lightOpacity) ||
-	                             (Blocks::blockProperties[_type].lightEmission !=
-	                              Blocks::blockProperties[oldBlock].lightEmission);
-
-	// Unlight before changing the block
-	if (changesLighting) {
-		manager.lightManager->UnlightAt(_wpos.x, _wpos.y, _wpos.z, LightType::Block, manager);
-		manager.lightManager->UnlightAt(_wpos.x, _wpos.y, _wpos.z, LightType::Sky, manager);
-	}
 
 	// Then finally set the new block
 	chunk->SetBlockRaw(local, _type);
 	chunk->SetMetaRaw(local, _meta);
 	chunk->isModified = true;
+	chunk->RelightColumn(localXz);
 
-	const uint8_t oldHeight = chunk->GetHeightValue(localXz);
+	// Mark the touched chunk dirty
+	auto rp = GetRegionChunkPos(_wpos);
+	dirty[rp.x + 1][rp.z + 1] = true;
 
-	// Placing opaque block; heightmap may rise
-	if (changesLighting) {
-		chunk->RelightColumn(localXz);
-		const uint8_t newHeight = chunk->GetHeightValue(localXz);
-		if (newHeight > oldHeight) {
-			// Notify the BFS that all blocks from y down to oldHeight need updating
-			for (uint8_t sy = oldHeight; sy <= newHeight; ++sy) {
-				manager.lightManager->UnlightAt(_wpos.x, sy, _wpos.z, LightType::Sky, manager);
-			}
-		} else if (newHeight < oldHeight) {
-			// Height fell
-			for (uint8_t sy = newHeight; sy < oldHeight; ++sy) {
-				manager.lightManager->ScheduleLightUpdate({ _wpos.x, sy, _wpos.z }, LightType::Sky);
-			}
-		}
-
-		// Always re-evaluate the edited block and its 4 horizontal neighbours
-		manager.lightManager->ScheduleLightUpdate(_wpos, LightType::Sky);
-		manager.lightManager->ScheduleLightUpdate(_wpos, LightType::Block);
-		uint8_t extendedBottom = std::min<uint8_t>(newHeight, oldHeight);
-		while (extendedBottom > 0 &&
-		       Blocks::blockProperties[chunk->GetBlock({ local.x, uint8_t(extendedBottom - 1), local.z })].lightOpacity == 0)
-			--extendedBottom;
-
-		if (newHeight != oldHeight) {
-			manager.lightManager->ScheduleLightRegion({ _wpos.x - 1, extendedBottom, _wpos.z - 1 },
-			                                         { _wpos.x + 1, std::max<uint8_t>(newHeight, oldHeight), _wpos.z + 1 },
-			                                         LightType::Sky);
-		}
+	// Mark this block for ticking
+	if (Blocks::blockProperties[oldBlock].ticksOnLoad) {
+		bleedTicks.insert(_wpos);
 	}
+}
 
-	// So water and lava flow
-	if (_type == BLOCK_WATER_FLOWING || _type == BLOCK_LAVA_FLOWING) {
-		auto function = Blocks::blockBehaviors[_type].onBlockAdded;
-		if (function)
-			function(manager, _wpos);
+void WorldWrapper::CreateTileEntity(std::shared_ptr<TileEntity> _te) {
+	Chunk* chunk = chunkRegion.GetChunk(GetRegionChunkPos(_te->position));
+	if (!chunk) { // outside our claimed region
+		return;
 	}
-
-	// Callback for the client and server to know about this block update
-	if (manager.onBlockUpdate)
-		manager.onBlockUpdate(PendingBlock{ .block{ _type, _meta },
-		                                    .blockPos = _wpos,
-		                                    .light{ chunk->GetBlockLight(local), chunk->GetSkyLight(local) } },
-		                      chunk->cpos);
+	// The job owns this chunk exclusively, so touching its tile entity list is safe here
+	_te->chunk = chunk;
+	createdTileEntities.push_back(_te);
+	chunk->tileEntities.push_back(std::move(_te));
 }
 
 uint8_t WorldWrapper::GetSkyLight(const Int3 _wpos) {

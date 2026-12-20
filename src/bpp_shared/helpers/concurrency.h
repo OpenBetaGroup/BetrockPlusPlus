@@ -22,10 +22,9 @@ namespace ThreadAmount {
     inline const unsigned int REGION_MANAGER =
         std::max(1U, HARDWARE_THREADS / 4);
 
-    inline const unsigned int POPULATOR = 1;
+    inline const unsigned int POPULATOR = std::max(1U, HARDWARE_THREADS / 4);
 
 #ifdef ONLINE_MODE_AUTHENTICATION
-    inline const unsigned int ONLINE_AUTH =
-        std::max(1U, (HARDWARE_THREADS / 4) - 1);
+    inline const unsigned int ONLINE_AUTH = 1U;
 #endif
 }

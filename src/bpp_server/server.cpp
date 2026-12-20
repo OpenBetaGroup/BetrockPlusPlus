@@ -279,6 +279,22 @@ void Server::InitializeWorldHooks() {
 		};
 	});
 
+	// Chunk sending
+	gameRuntime.RunFunctionOnAllDimensions([&](WorldManager* _world) {
+		const Dimension dim = _world->dimension->id;
+		_world->onChunkDirty = [this, dim, _world](Int32_2 _p) {
+			if (const Chunk* c = _world->GetChunkRaw(_p))
+				chunkSender.Invalidate(c);
+			for (auto& session : players) {
+				if (session->dimension != dim || !session->sentChunks.erase(_p))
+					continue;
+				session->flushedChunks.erase(_p);
+				session->pendingBlockChanges.erase(_p);
+				chunkSender.Cancel(*session, _p);
+			}
+		};
+	});
+
 	// Entity trackers
 	gameRuntime.RunFunctionOnAllDimensions([&](WorldManager* _world) -> void {
 		this->entityTrackers[_world->dimension->id] = std::make_unique<EntityTracker>();

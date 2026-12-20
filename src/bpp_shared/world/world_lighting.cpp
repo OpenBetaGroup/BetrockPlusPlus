@@ -73,7 +73,7 @@ bool WorldManager::CanBlockSeeSky(const Int3 _pos) {
 	return chunk->CanBlockSeeSky({ uint8_t(_pos.x & 15), uint8_t(_pos.y), uint8_t(_pos.z & 15) });
 }
 
-void WorldManager::SeedChunkLighting(Int32_2 _pos) {
+void WorldManager::SeedChunkLighting(Int32_2 _pos, Lighter& _lighter) {
 	auto* chunk = GetChunkRaw(_pos);
 	if (!chunk)
 		return;
@@ -97,7 +97,7 @@ void WorldManager::SeedChunkLighting(Int32_2 _pos) {
 						continue;
 					int minY = std::min<int>(thisH, neighborH);
 					int maxY = std::max<int>(thisH, neighborH);
-					lightManager->ScheduleLightRegion({ nx, minY, nz }, { nx, maxY, nz }, LightType::Sky);
+					_lighter.ScheduleLightRegion({ nx, minY, nz }, { nx, maxY, nz }, LightType::Sky);
 				}
 			}
 		}
@@ -113,12 +113,12 @@ void WorldManager::SeedChunkLighting(Int32_2 _pos) {
 			continue;
 		// Schedule light updates for all of those
 		for (const auto& pos : chunk->FindBlocks(BlockType(i)))
-			lightManager->ScheduleLightUpdate({ bx + pos.x, pos.y, bz + pos.z }, LightType::Block);
+			_lighter.ScheduleLightUpdate({ bx + pos.x, pos.y, bz + pos.z }, LightType::Block);
 	}
-	PropagateChunkLightBorders(_pos);
+	PropagateChunkLightBorders(_pos, _lighter);
 }
 
-void WorldManager::PropagateChunkLightBorders(Int32_2 _cpos) {
+void WorldManager::PropagateChunkLightBorders(Int32_2 _cpos, Lighter& _lighter) {
 	// Iterate through our chunk borders
 	const Cardinal::Value dirs[4] = { Cardinal::Value::West, Cardinal::Value::East, Cardinal::Value::North,
 		                              Cardinal::Value::South };
@@ -165,9 +165,9 @@ void WorldManager::PropagateChunkLightBorders(Int32_2 _cpos) {
 				// If so, schedule a light update for the block on our side of the border.
 				const UInt8_3 lightUpdatePos = { uint8_t(nx), y, uint8_t(nz) };
 				if (neighborChunk->GetBlockLight(lightUpdatePos))
-					lightManager->ScheduleLightUpdate({ bpos.x + lx, y, bpos.z + lz }, LightType::Block);
+					_lighter.ScheduleLightUpdate({ bpos.x + lx, y, bpos.z + lz }, LightType::Block);
 				if (neighborChunk->GetSkyLight(lightUpdatePos) > 0 && dimension->hasSky)
-					lightManager->ScheduleLightUpdate({ bpos.x + lx, y, bpos.z + lz }, LightType::Sky);
+					_lighter.ScheduleLightUpdate({ bpos.x + lx, y, bpos.z + lz }, LightType::Sky);
 			}
 		}
 	}

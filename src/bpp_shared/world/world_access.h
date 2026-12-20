@@ -12,10 +12,12 @@
 #include "numeric_structs.h"
 #include <cstdint>
 
+struct TileEntity;
 class WorldAccess {
 public:
 	WorldAccess() = default;
 	virtual ~WorldAccess() = default;
+	virtual void CreateTileEntity(std::shared_ptr<TileEntity> _tileEntity) = 0;
 	// Convert a world-space position to a region-local chunk offset (-1..1, -1..1)
 	virtual bool CanBlockSeeSky(const Int3 _pos) = 0;
 	virtual int FindTopSolidBlock(const Int2 _wpos) = 0;
