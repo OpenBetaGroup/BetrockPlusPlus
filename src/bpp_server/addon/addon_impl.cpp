@@ -217,7 +217,7 @@ bool IsChunkLoaded(bp_world* _world, bp_vec2i _pos) {
 
 bool IsChunkFinished(bp_world* _world, bp_vec2i _pos) {
 	auto* chunk = GetReadyChunk(_world, _pos);
-	return chunk && chunk->state.load() == ChunkState::Populated;
+	return chunk && chunk->state.load() == ChunkState::Lit;
 }
 
 bool GetChunkBlockArray(bp_world* _world, bp_vec2i _pos, int8_t* _out) {

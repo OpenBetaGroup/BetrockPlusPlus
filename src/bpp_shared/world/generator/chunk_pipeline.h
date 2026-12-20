@@ -22,6 +22,7 @@ class WorldManager;
 struct Chunk;
 struct PlayerSession;
 struct WorldWrapper;
+struct ChunkPtrRegion;
 
 class ChunkPipeline {
 public:
@@ -43,8 +44,22 @@ public:
 	void DrainGenQueue();
 	// Integrate chunks the region manager has finished loading. Does nothing without a region manager.
 	void DrainLoadQueue();
-	// Request populations in the correct order
+	// Handle finished jobs then start new ones
 	void TryPopulate();
+	// Wait for running jobs to finish
+	void FinishJobs();
+	// Any population or lighting queued or running
+	bool JobsPending() const {
+		return !requestedPopulation.empty() || !requestedLighting.empty() || popInFlight > 0 || lightInFlight > 0;
+	}
+	// Claimed by a worker job
+	bool IsBusy(Int32_2 _pos) const {
+		return busy.contains(_pos);
+	}
+	// Drop a lit chunk back to populated and relight it
+	void MarkNeedsRelight(Int32_2 _pos);
+	// Queue lighting for _pos, +X, +Z and +X+Z if ready
+	void QueueLightAround(Int32_2 _pos);
 	void PopulateReady(int _maxPopulates);
 	void RunBlockingPass(bool _populateAndLight = true);
 	void Forget(const Int32_2 _pos) {
@@ -78,9 +93,35 @@ private:
 
 	int popInFlight = 0;
 
+	// Chunks waiting to be lit
+	std::deque<Int32_2> requestedLighting;
+	std::unordered_set<Int32_2> lightQueued;
+	struct LightResult {
+		Int32_2 pos;
+		uint16_t touched;
+	};
+	std::vector<LightResult> lightDone;
+	int lightInFlight = 0;
+
+	// Bleed writes into busy chunks
+	struct PendingBleed {
+		Int3 pos;
+		int type;
+		uint8_t meta;
+	};
+	std::vector<PendingBleed> deferredBleeds;
+
 	// Called from worker threads
 	void PostGenResult(std::shared_ptr<Chunk> _chunk);
 	void PostPopResult(const Int32_2& _pos);
 	void CommitChunk(Int32_2 _pos);
 	void PopulateOnWorker(Int32_2 _pos, WorldWrapper& _wrapper, Chunk& _chunk);
+
+	void ProcessResults();
+	void StartPopulation();
+	void StartLighting();
+	void ApplyBleed(Int3 _pos, int _type, uint8_t _meta);
+	bool LightReady(Int32_2 _pos) const;
+	void QueueLightIfReady(Int32_2 _pos);
+	uint16_t LightOnWorker(Int32_2 _pos, const ChunkPtrRegion& _region);
 };

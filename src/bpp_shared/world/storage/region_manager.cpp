@@ -242,8 +242,10 @@ void RegionManager::SaveChunk(const std::shared_ptr<Chunk> _chunk, bool _unloadE
 	snapshot->isTerrainPopulated = _chunk->isTerrainPopulated;
 	snapshot->isModified = _chunk->isModified;
 	snapshot->spawnChunk = _chunk->spawnChunk;
-	snapshot->refreshLighting = _chunk->refreshLighting;
-	snapshot->state.store(_chunk->state.load(std::memory_order_acquire));
+	const ChunkState state = _chunk->state.load(std::memory_order_acquire);
+	// Relight on load if we weren't lit
+	snapshot->refreshLighting = _chunk->refreshLighting || (_chunk->isTerrainPopulated && state != ChunkState::Lit);
+	snapshot->state.store(state);
 	snapshot->inUse.store(false);
 	snapshot->CopyStorageFrom(*_chunk);
 	std::memcpy(snapshot->heightMap, _chunk->heightMap, sizeof(_chunk->heightMap));

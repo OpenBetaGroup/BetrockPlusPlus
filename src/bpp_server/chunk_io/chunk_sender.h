@@ -95,7 +95,18 @@ struct ChunkSender {
 					continue;
 				if (_session.sentChunks.contains(p))
 					continue;
-				if (_world.chunks[p]->state.load() < ChunkState::Populated)
+				// Wait for our neighbors to be lit too, they write into our borders
+				bool final = true;
+				for (int nx = -1; nx <= 1 && final; ++nx)
+					for (int nz = -1; nz <= 1 && final; ++nz) {
+						const Int32_2 q{ p.x + nx, p.z + nz };
+						if (limitCoords && !IsChunkInWorldBounds(q))
+							continue;
+						const Chunk* c = _world.GetChunkRaw(q);
+						if (!c || c->state.load(std::memory_order_acquire) != ChunkState::Lit)
+							final = false;
+					}
+				if (!final)
 					continue;
 				toSend.push_back(p);
 			}

@@ -11,6 +11,7 @@
 // Propagation itself is done by the Lighter module (lighter.h).
 
 #include "world.h"
+#include "world_wrapper.h"
 #include <algorithm>
 
 // Brighter of the sky light (dimmed by _skyOffset) and the block light at a chunk-local position
@@ -73,8 +74,15 @@ bool WorldManager::CanBlockSeeSky(const Int3 _pos) {
 	return chunk->CanBlockSeeSky({ uint8_t(_pos.x & 15), uint8_t(_pos.y), uint8_t(_pos.z & 15) });
 }
 
+// Use the lighter's claimed region if it has one
+static Chunk* LightLookup(WorldManager& _world, const Lighter& _lighter, Int32_2 _cpos) {
+	if (_lighter.jobRegion)
+		return _lighter.jobRegion->GetChunk({ _cpos.x - _lighter.regionCenter.x, _cpos.z - _lighter.regionCenter.z });
+	return _world.GetChunkRaw(_cpos);
+}
+
 void WorldManager::SeedChunkLighting(Int32_2 _pos, Lighter& _lighter) {
-	auto* chunk = GetChunkRaw(_pos);
+	auto* chunk = LightLookup(*this, _lighter, _pos);
 	if (!chunk)
 		return;
 
@@ -92,7 +100,12 @@ void WorldManager::SeedChunkLighting(Int32_2 _pos, Lighter& _lighter) {
 				const int ndz[] = { 0, 0, -1, 1 };
 				for (int i = 0; i < 4; ++i) {
 					int nx = wx + ndx[i], nz = wz + ndz[i];
-					int neighborH = GetHeightValue({nx, nz});
+					const Chunk* nchunk = (nx >> 4) == _pos.x && (nz >> 4) == _pos.z
+					                          ? chunk
+					                          : LightLookup(*this, _lighter, { nx >> 4, nz >> 4 });
+					if (!nchunk)
+						continue;
+					int neighborH = nchunk->GetHeightValue({ uint8_t(nx & 15), uint8_t(nz & 15) });
 					if (neighborH == thisH)
 						continue;
 					int minY = std::min<int>(thisH, neighborH);
@@ -124,7 +137,7 @@ void WorldManager::PropagateChunkLightBorders(Int32_2 _cpos, Lighter& _lighter) 
 		                              Cardinal::Value::South };
 	const Int32_2 bpos = _cpos * CHUNK_WIDTH;
 	for (auto dir : dirs) {
-		Chunk* neighborChunk = GetChunkRaw(_cpos.WithOffset(dir));
+		Chunk* neighborChunk = LightLookup(*this, _lighter, _cpos.WithOffset(dir));
 		if (!neighborChunk)
 			continue;
 

@@ -108,7 +108,6 @@ void WorldWrapper::SetBlock(const Int3 _wpos, const BlockType _type, const uint8
 	// Get the local coordinates of this block within the chunk and set it
 	const UInt8_2 localXz{ uint8_t(_wpos.x & 15), uint8_t(_wpos.z & 15) };
 	const UInt8_3 local{ localXz.x, uint8_t(_wpos.y), localXz.z };
-	const auto oldBlock = chunk->GetBlock(local);
 
 	// Then finally set the new block
 	chunk->SetBlockRaw(local, _type);
@@ -121,7 +120,7 @@ void WorldWrapper::SetBlock(const Int3 _wpos, const BlockType _type, const uint8
 	dirty[rp.x + 1][rp.z + 1] = true;
 
 	// Mark this block for ticking
-	if (Blocks::blockProperties[oldBlock].ticksOnLoad) {
+	if (Blocks::blockProperties[_type].ticksOnLoad) {
 		bleedTicks.insert(_wpos);
 	}
 }

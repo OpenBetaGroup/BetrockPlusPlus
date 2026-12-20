@@ -10,6 +10,8 @@
 #include "constants.h"
 #include "world.h"
 #include "world/dimension/dimension.h"
+#include "world/generator/chunk_pipeline.h"
+#include "world/world_wrapper.h"
 #include <atomic>
 #include <cassert>
 #include <memory>
@@ -28,9 +30,17 @@ void ChunkCache::Refresh(int _ncx, int _ncz, WorldManager& _world) {
 	for (int dx = -1; dx <= 1; ++dx) {
 		for (int dz = -1; dz <= 1; ++dz) {
 			int tcx = _ncx + dx, tcz = _ncz + dz;
-			Chunk* fetched = _world.GetChunkRaw({ tcx, tcz });
-			Chunk* c = (fetched && fetched->state.load(std::memory_order_acquire) >= ChunkState::Generated) ? fetched
-			                                                                                                : nullptr;
+			Chunk* c = nullptr;
+			if (region) {
+				// Only our claimed chunks
+				c = region->GetChunk({ tcx - regionCenter.x, tcz - regionCenter.z });
+			} else {
+				// Skip chunks a worker owns
+				Chunk* fetched = _world.GetChunkRaw({ tcx, tcz });
+				if (fetched && fetched->state.load(std::memory_order_acquire) >= ChunkState::Generated &&
+				    !(_world.chunkPipeline && _world.chunkPipeline->IsBusy({ tcx, tcz })))
+					c = fetched;
+			}
 			grid[dx + 1][dz + 1] = c;
 		}
 	}
@@ -113,6 +123,7 @@ void Lighter::PropagateLightAt(int _x, int _y, int _z, LightType _type, WorldMan
 		if (oldVal == newVal)
 			return;
 		chunk->SetSkyLight({ lx, uint8_t(_y), lz }, uint8_t(newVal));
+		MarkTouched(cx, cz);
 	} else {
 		int emitted = Blocks::blockProperties[blockId].lightEmission;
 		if (opacity < 15) {
@@ -124,6 +135,7 @@ void Lighter::PropagateLightAt(int _x, int _y, int _z, LightType _type, WorldMan
 		if (oldVal == newVal)
 			return;
 		chunk->SetBlockLight({ lx, uint8_t(_y), lz }, uint8_t(newVal));
+		MarkTouched(cx, cz);
 	}
 
 	// Propagate to neighbors. Reuses the cached reads from scanBest() above
@@ -151,6 +163,7 @@ void Lighter::UnlightAt(int _x, int _y, int _z, LightType _type, WorldManager& _
 		return;
 
 	ChunkCache unlightCache;
+	PrepareCache(unlightCache);
 
 	unlightCache.Refresh(_x >> 4, _z >> 4, _world);
 	Chunk* chunk = unlightCache.grid[1][1];
@@ -232,6 +245,7 @@ bool Lighter::ProcessLightQueue(WorldManager& _world, int _maxIterations) {
 	++processingDepth;
 
 	ChunkCache cache;
+	PrepareCache(cache);
 	int iters = 0;
 
 	while (!lightQueue.empty() && iters < _maxIterations) {

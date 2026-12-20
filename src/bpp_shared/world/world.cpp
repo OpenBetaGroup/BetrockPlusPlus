@@ -143,6 +143,9 @@ void WorldManager::SaveChunks(const bool _saveIfEntities, const bool _deleteEnti
 			continue;
 		if (s == ChunkState::Generating || s == ChunkState::Loading)
 			continue;
+		// Worker owns it, save later
+		if (chunkPipeline && chunkPipeline->IsBusy(pos))
+			continue;
 		if (chunk->isModified || (entityManager->ChunkHasEntities(pos) && _saveIfEntities))
 			regionManager->SaveChunk(chunk, _deleteEntities);
 		chunk->isModified = false;
@@ -153,6 +156,10 @@ void WorldManager::Shutdown() {
 	if (!regionManager)
 		return;
 	Logger::Info << "Saving chunks for level " << int(dimension->id) << "...\n";
+
+	// Finish running jobs
+	if (chunkPipeline)
+		chunkPipeline->FinishJobs();
 
 	// Make sure lighting is up to date
 	lightManager->ProcessLightQueue(*this);
@@ -209,6 +216,12 @@ void WorldManager::UpdateLoadRadius() {
 	// Remove chunks we don't want
 	for (auto it = chunks.begin(); it != chunks.end();) {
 		if (wanted.contains(it->first) || it->second->spawnChunk) {
+			++it;
+			continue;
+		}
+
+		// Worker owns it, unload later
+		if (chunkPipeline && chunkPipeline->IsBusy(it->first)) {
 			++it;
 			continue;
 		}
