@@ -1159,6 +1159,18 @@ void RegisterBlockProperties() {
 		.enableStats = false,
 	};
 
+	// May not be 100% accurate!
+	blockProperties[BlockType::BLOCK_CHEST_LOCKED] = {
+		.material = Material::Wood(),
+		.hardness = 0.0f,
+		.lightEmission = 15,
+		.lightOpacity = 0,
+		.stepSound = StepSound::Wood,
+		.isOpaqueCube = true,
+		.isNormalCube = true,
+		.ticksOnLoad = true,
+	};
+
 	// Trapdoor
 	blockProperties[BlockType::BLOCK_TRAPDOOR] = {
 		.material = Material::Wood(),
