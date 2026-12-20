@@ -311,7 +311,16 @@ void ChunkPipeline::StartPopulation() {
 	int started = 0;
 	for (auto it = requestedPopulation.begin(); it != requestedPopulation.end();) {
 		const Int32_2 p = *it;
-		bool free = started < MAX_STARTS_PER_TICK && popInFlight < MAX_IN_FLIGHT;
+
+		// Unloaded, replaced by a new placeholder, or already populated since it was queued
+		const Chunk* c = world.GetChunkRaw(p);
+		if (!c || c->state.load(std::memory_order_acquire) != ChunkState::Generated || !CanPopulate(p)) {
+			it = requestedPopulation.erase(it);
+			continue;
+		}
+		if (started >= MAX_STARTS_PER_TICK || popInFlight >= MAX_IN_FLIGHT)
+			break;
+		bool free = true;
 		ForEachInRegion(p, [&](Int32_2 c) {
 			if (busy.contains(c) || blocked.contains(c))
 				free = false;
@@ -320,10 +329,6 @@ void ChunkPipeline::StartPopulation() {
 		if (free) {
 			// The chunk may have been unloaded since it was requested
 			auto cit = world.chunks.find(p);
-			if (cit == world.chunks.end() || !cit->second) {
-				it = requestedPopulation.erase(it);
-				continue;
-			}
 			std::shared_ptr<Chunk> chunk = cit->second;
 
 			ForEachInRegion(p, [&](Int32_2 c) { busy.insert(c); });

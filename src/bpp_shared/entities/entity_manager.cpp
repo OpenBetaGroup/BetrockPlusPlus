@@ -184,10 +184,14 @@ void EntityManager::UpdateEntityBucket(Entity* _entity) {
 		Int2 newCpos = { newBucketPos.x, newBucketPos.y };
 		// Mark both chunks dirty if we changed chunk
 		if (newCpos != oldCpos) {
-			if (auto chunk = world->GetChunkRaw(oldCpos))
-				chunk->isModified = true;
-			if (auto chunkNew = world->GetChunkRaw(newCpos))
-				chunkNew->isModified = true;
+			if (auto chunk = world->GetChunkRaw(oldCpos)) {
+				if (world->IsChunkValid(chunk))
+					chunk->isModified = true;
+			}
+			if (auto chunkNew = world->GetChunkRaw(newCpos)) {
+				if (world->IsChunkValid(chunkNew))
+					chunkNew->isModified = true;
+			}
 		}
 		auto& oldContainer = entityContainers[oldCpos];
 		auto& b = oldContainer.buckets[_entity->bucketPos.z];
