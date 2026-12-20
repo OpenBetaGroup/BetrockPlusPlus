@@ -31,6 +31,7 @@ enum class Id {
 	// Misc
 	OverwriteDataCorruption,
 	MaxMinecartSpeed,
+	ThreadedPopulation,
 	TntExplodes,
 	Nightmares,
 	NetherBedsExplode,

@@ -11,6 +11,7 @@
 #include "BS_thread_pool.hpp"
 #include "helpers/concurrency.h"
 #include "numeric_structs.h"
+#include "gamerules.h"
 #include <cstddef>
 #include <deque>
 #include <memory>
@@ -26,7 +27,7 @@ struct ChunkPtrRegion;
 
 class ChunkPipeline {
 public:
-	bool orderAccuratePopulation = false;
+	bool orderAccuratePopulation = !Gamerule::Get<bool>("threaded_population");
 	explicit ChunkPipeline(WorldManager& _world) : world(_world) {}
 	~ChunkPipeline();
 
