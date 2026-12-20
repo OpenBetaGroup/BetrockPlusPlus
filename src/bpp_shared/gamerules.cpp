@@ -62,9 +62,9 @@ struct Registry {
 		Register(Id::BoatDropFix, "boat_drop_fix",
 		         "Whether boats drop themself as an item (true), or break into sticks and planks (false)",
 		         false);                                                                              // Vanilla: false
-		Register(Id::DoubleDoorFix, "double_door_fix",
+		/*Register(Id::DoubleDoorFix, "double_door_fix",
 		         "Whether double doors should be handled like in later versions",
-		         false);                                                                                                               // Vanilla: false
+		         false);*/                                                                                                               // Vanilla: false
 		Register(Id::DecayLockedChests, "decay_locked_chests",
 		         "If locked chests should decay like leaves",
 		         true);                                             // Vanilla: true
