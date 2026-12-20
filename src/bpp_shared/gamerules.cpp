@@ -63,7 +63,10 @@ struct Registry {
 		         false);                                                                              // Vanilla: false
 		Register(Id::DoubleDoorFix, "double_door_fix",
 		         "Whether double doors should be handled like in later versions",
-		         false);                                                                              // Vanilla: false
+		         false);                                                                                                               // Vanilla: false
+		Register(Id::DecayLockedChests, "decay_locked_chests",
+		         "If locked chests should decay like leaves",
+		         true);                                             // Vanilla: true
 		
 		// Mobs
 		//Register(Id::ForgiveDeadPlayers, "forgive_dead_players", "If aggro'd mobs forgive a player after dying", true);

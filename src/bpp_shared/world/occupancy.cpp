@@ -93,7 +93,7 @@ void OccupancyHandler::Update(std::span<const std::shared_ptr<PlayerSession>> _c
 	occupied.clear();
 	spawnable.clear();
 	render.clear();
-	for (const auto& [cpos, occ] : occupantMap) {
+	for (const auto& [_, occ] : occupantMap) {
 		occupied.insert(occ.occupiedChunks.begin(), occ.occupiedChunks.end());
 		spawnable.insert(occ.spawnChunks.begin(), occ.spawnChunks.end());
 		render.insert(occ.render.begin(), occ.render.end());
