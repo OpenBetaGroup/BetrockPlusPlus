@@ -101,7 +101,7 @@ void WorldManager::Tick(const std::vector<std::shared_ptr<PlayerSession>>& _play
 		if (weatherSystem && dimension->hasWeather)
 			timed(TickTask::Environment, [&] { weatherSystem->Tick(rand); });
 		if (regionManager && tickScheduler && tickScheduler->currentTick % 40 == 0)
-			timed(TickTask::Autosave, [&] { SaveChunks(tickScheduler->currentTick % 600 == 0); });
+			timed(TickTask::Autosave, [&] { AutosaveChunks(tickScheduler->currentTick % 600 == 0); });
 	}
 
 	timed(TickTask::ChunkUnloading, [&] { 
@@ -132,6 +132,59 @@ void WorldManager::ReplayDeferredUpdates() {
 			RedstoneManager::TriggerRedstoneUpdate(*this, update.position, update.block, update.oldBlock);
 	}
 	replayingDeferred = false;
+}
+
+bool WorldManager::ShouldSaveChunk(const Int32_2 _pos, const Chunk& _chunk, const bool _saveIfEntities) {
+	ChunkState s = _chunk.state.load();
+	if (s < ChunkState::Generated)
+		return false;
+	// Worker owns it, save later
+	if (chunkPipeline && chunkPipeline->IsBusy(_pos))
+		return false;
+	return _chunk.isModified || (_saveIfEntities && entityManager->ChunkHasEntities(_pos));
+}
+
+void WorldManager::AutosaveChunks(const bool _saveIfEntities) {
+	if (!regionManager)
+		return;
+
+	// Remember entity saves until the next refill
+	if (_saveIfEntities)
+		saveEntitiesPending = true;
+
+	// Queue is empty, so start a new lap
+	if (saveQueue.empty()) {
+		for (auto& [pos, chunk] : chunks)
+			if (ShouldSaveChunk(pos, *chunk, saveEntitiesPending))
+				saveQueue.push_back(pos);
+		saveEntitiesPending = false;
+	}
+
+	size_t saved = 0;
+	size_t checks = saveQueue.size(); // so busy chunks can't loop us forever
+	while (!saveQueue.empty() && saved < MAX_AUTOSAVE_CHUNKS && checks-- > 0) {
+		const Int32_2 pos = saveQueue.front();
+		saveQueue.pop_front();
+
+		// Unloaded since it was queued (unloading saves it)
+		auto it = chunks.find(pos);
+		if (it == chunks.end())
+			continue;
+
+		// Busy chunks go to the back of the line
+		if (chunkPipeline && chunkPipeline->IsBusy(pos)) {
+			saveQueue.push_back(pos);
+			continue;
+		}
+
+		// Already saved, or nothing to save anymore
+		if (!ShouldSaveChunk(pos, *it->second, true))
+			continue;
+
+		regionManager->SaveChunk(it->second, false);
+		it->second->isModified = false;
+		++saved;
+	}
 }
 
 void WorldManager::SaveChunks(const bool _saveIfEntities, const bool _deleteEntities) {

@@ -119,6 +119,9 @@ public:
 	virtual void Tick(const std::vector<std::shared_ptr<PlayerSession>>& _players, bool _advanceSimulation = true,
 	                  TickProfiler* _profiler = nullptr);
 	void SaveChunks(const bool _saveIfEntities = false, const bool _deleteEntities = false);
+	// Save up to MAX_AUTOSAVE_CHUNKS from the save queue, refilling it once it's empty
+	void AutosaveChunks(const bool _saveIfEntities);
+	static constexpr size_t MAX_AUTOSAVE_CHUNKS = 32;
 	void Shutdown();
 	// Searches for a sand column near the origin and sets spawnPoint. Needs the chunk pipeline.
 	void InitSpawn();
@@ -284,6 +287,10 @@ private:
 	std::shared_ptr<Chunk>* lastChunkSlot = nullptr;
 
 	std::unordered_map<Int32_2, std::vector<std::pair<Int3, Block>>> pendingBleedWrites;
+	// Chunks waiting to be autosaved
+	std::deque<Int32_2> saveQueue;
+	bool saveEntitiesPending = false;
+	bool ShouldSaveChunk(const Int32_2 _pos, const Chunk& _chunk, const bool _saveIfEntities);
 	OccupancyHandler occupancyHandler;
 
 	// While frozen, neighbour and redstone updates are queued and replayed on the next simulated tick
