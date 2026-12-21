@@ -29,6 +29,7 @@ env:
   # Pulled from the ubuntu-toolchain-r PPA so we still link against the
   # older/wider-compatible glibc that ships with ubuntu-22.04 (2.35+).
   LINUX_GCC_VERSION: "13"
+  LINUX_CLANG_VERSION: "20"
   LIBDEFLATE_VERSION: "1.23"
   BINARY_NAME: BetrockPlusPlus
 
@@ -396,10 +397,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install cross-compiler
+      - name: Install clang + PowerPC sysroot
         run: |
+          wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key | sudo tee /etc/apt/trusted.gpg.d/apt.llvm.org.asc >/dev/null
+          echo "deb http://apt.llvm.org/noble/ llvm-toolchain-noble-${LINUX_CLANG_VERSION} main" | sudo tee /etc/apt/sources.list.d/llvm.list
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends cmake ninja-build gcc-14-powerpc-linux-gnu g++-14-powerpc-linux-gnu
+          sudo apt-get install -y --no-install-recommends cmake ninja-build clang-${LINUX_CLANG_VERSION} \
+            g++-14-powerpc-linux-gnu binutils-powerpc-linux-gnu
 
       - name: Cross-compile dependencies
         run: |
@@ -408,10 +412,13 @@ jobs:
           cat > "$PREFIX/toolchain.cmake" <<EOF
           set(CMAKE_SYSTEM_NAME Linux)
           set(CMAKE_SYSTEM_PROCESSOR ppc)
-          set(CMAKE_C_COMPILER powerpc-linux-gnu-gcc-14)
-          set(CMAKE_CXX_COMPILER powerpc-linux-gnu-g++-14)
-          set(CMAKE_C_FLAGS_INIT -mcpu=750)
-          set(CMAKE_CXX_FLAGS_INIT -mcpu=750)
+          set(CMAKE_C_COMPILER clang-${LINUX_CLANG_VERSION})
+          set(CMAKE_CXX_COMPILER clang++-${LINUX_CLANG_VERSION})
+          set(CMAKE_C_COMPILER_TARGET powerpc-linux-gnu)
+          set(CMAKE_CXX_COMPILER_TARGET powerpc-linux-gnu)
+          set(PPC_FLAGS "-mcpu=750 -mbig-endian -mno-altivec --sysroot=/usr/powerpc-linux-gnu --gcc-install-dir=/usr/lib/gcc-cross/powerpc-linux-gnu/14")
+          set(CMAKE_C_FLAGS_INIT "\${PPC_FLAGS}")
+          set(CMAKE_CXX_FLAGS_INIT "\${PPC_FLAGS}")
           set(CMAKE_EXE_LINKER_FLAGS_INIT -static)
           set(CMAKE_FIND_ROOT_PATH "$PREFIX")
           set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
@@ -444,6 +451,10 @@ jobs:
         run: |
           cmake --preset server-release \
             -DBETACRAFT_HEARTBEAT=ON \
+            -DNO_NATIVE_OPTIMIZATION=ON \
+            -DUNITY_BUILDS=OFF \
+            -DPRECOMPILE_HEADERS=ON \
+            -DWHOLE_PROGRAM_OPTIMISATION=ON \
             -DCMAKE_TOOLCHAIN_FILE="$RUNNER_TEMP/ppc/toolchain.cmake" \
             -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/ppc"
 
