@@ -68,6 +68,9 @@ struct Registry {
 		Register(Id::DecayLockedChests, "decay_locked_chests",
 		         "If locked chests should decay like leaves",
 		         true);                                             // Vanilla: true
+		Register(Id::BlockBreakGrace, "block_break_grace",
+		"What percentage needs to have passed on the server-side for a client to succcessfully break a block",
+		70, 0, 100);
 		
 		// Mobs
 		//Register(Id::ForgiveDeadPlayers, "forgive_dead_players", "If aggro'd mobs forgive a player after dying", true);

@@ -43,6 +43,7 @@ enum class Id {
 	BoatDropFix,
 	DoubleDoorFix,
 	DecayLockedChests,
+	BlockBreakGrace,
 	// Mobs
 	ForgiveDeadPlayers,
 	MobGriefing,

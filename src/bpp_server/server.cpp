@@ -633,7 +633,7 @@ bool Server::TryForceBreak(PlayerSessionMP& _session, WorldManager& _world) {
 	if (!_session.pendingBlockBreak.has_value())
 		return false;
 
-	if (_session.pendingBlockBreak->damage < 0.7f) {
+	if (int32_t(_session.pendingBlockBreak->damage * 100.0f) < Gamerule::Get<int32_t>(Gamerule::Id::BlockBreakGrace)) {
 		// We missed the client break, so we need to force it to break on the server side
 		_session.pendingBlockBreak->clientBreakMissed = true;
 		return false;
