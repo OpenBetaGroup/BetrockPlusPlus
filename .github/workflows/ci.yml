@@ -309,6 +309,81 @@ jobs:
           retention-days: 14
 
   # ---------------------------------------------------------------------
+  # Linux MIPS little-endian - GCC cross-compiler
+  # ---------------------------------------------------------------------
+  linux-mipsel:
+    name: Linux (musl) mipsel
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install cross-compiler (OpenWrt MT7621, soft float)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build zstd
+          curl -fsSL https://downloads.openwrt.org/releases/25.12.5/targets/ramips/mt7621/openwrt-toolchain-25.12.5-ramips-mt7621_gcc-14.3.0_musl.Linux-x86_64.tar.zst | tar --zstd -x -C "$RUNNER_TEMP"
+          BIN=$(echo "$RUNNER_TEMP"/openwrt-toolchain-25.12.5-ramips-mt7621_gcc-14.3.0_musl.Linux-x86_64/toolchain-*/bin)
+          echo "$BIN" >> "$GITHUB_PATH"
+          echo "STAGING_DIR=$RUNNER_TEMP/staging" >> "$GITHUB_ENV"
+
+      - name: Cross-compile dependencies
+        run: |
+          PREFIX="$RUNNER_TEMP/mips"
+          mkdir -p "$PREFIX/src"
+          cat > "$PREFIX/toolchain.cmake" <<EOF
+          set(CMAKE_SYSTEM_NAME Linux)
+          set(CMAKE_SYSTEM_PROCESSOR mipsel)
+          set(CMAKE_C_COMPILER mipsel-openwrt-linux-musl-gcc)
+          set(CMAKE_CXX_COMPILER mipsel-openwrt-linux-musl-g++)
+          set(CMAKE_C_FLAGS_INIT "-march=24kc -msoft-float")
+          set(CMAKE_CXX_FLAGS_INIT "-march=24kc -msoft-float")
+          set(CMAKE_EXE_LINKER_FLAGS_INIT -static)
+          set(CMAKE_FIND_ROOT_PATH "$PREFIX")
+          set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
+          set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
+          set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+          set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
+          EOF
+
+          dep() {
+            src=$1; shift
+            cmake -S "$src" -B "$src/build" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PREFIX/toolchain.cmake" \
+              -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PREFIX" -DCMAKE_PREFIX_PATH="$PREFIX" "$@"
+            cmake --build "$src/build" --parallel
+            cmake --install "$src/build"
+          }
+
+          git clone --depth 1 --branch "v$LIBDEFLATE_VERSION" https://github.com/ebiggers/libdeflate.git "$PREFIX/src/libdeflate"
+          dep "$PREFIX/src/libdeflate" -DLIBDEFLATE_BUILD_SHARED_LIB=OFF -DLIBDEFLATE_BUILD_GZIP=OFF
+
+          curl -fsSL https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.6/mbedtls-3.6.6.tar.bz2 | tar -xj -C "$PREFIX/src"
+          dep "$PREFIX/src/mbedtls-3.6.6" -DENABLE_TESTING=OFF -DENABLE_PROGRAMS=OFF -DMBEDTLS_FATAL_WARNINGS=OFF
+
+          curl -fsSL https://github.com/curl/curl/releases/download/curl-8_21_0/curl-8.21.0.tar.gz | tar -xz -C "$PREFIX/src"
+          dep "$PREFIX/src/curl-8.21.0" -DBUILD_SHARED_LIBS=OFF -DBUILD_CURL_EXE=OFF -DBUILD_TESTING=OFF \
+            -DHTTP_ONLY=ON -DCURL_USE_MBEDTLS=ON -DCURL_USE_OPENSSL=OFF -DCURL_USE_LIBPSL=OFF \
+            -DCURL_USE_LIBSSH2=OFF -DUSE_LIBIDN2=OFF -DUSE_NGHTTP2=OFF -DCURL_ZLIB=OFF \
+            -DCURL_BROTLI=OFF -DCURL_ZSTD=OFF -DCURL_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+
+      - name: Configure
+        run: |
+          cmake --preset server-ci \
+            -DBETACRAFT_HEARTBEAT=ON \
+            -DCMAKE_TOOLCHAIN_FILE="$RUNNER_TEMP/mips/toolchain.cmake" \
+            -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/mips"
+
+      - name: Build
+        run: cmake --build build/server-ci --parallel
+
+      - name: Upload server binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-linux-musl-mipsel-${{ github.sha }}
+          path: build/server-ci/BetrockPlusPlus
+          if-no-files-found: error
+          retention-days: 14
+
+  # ---------------------------------------------------------------------
   macos:
     name: macOS arm64
     runs-on: macos-15
@@ -362,7 +437,7 @@ jobs:
   ci-ok:
     name: CI passed
     if: always()
-    needs: [windows, linux-glibc, linux-musl, linux-musl-aarch64, linux-powerpc, macos]
+    needs: [windows, linux-glibc, linux-musl, linux-musl-aarch64, linux-powerpc, linux-mipsel, macos]
     runs-on: ubuntu-latest
     steps:
       - name: Fail if any build failed
