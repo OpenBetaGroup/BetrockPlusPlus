@@ -376,6 +376,7 @@ void MineBlock(Packet::MineBlock& _pkt, PlayerSessionMP& _session, WorldManager&
 	}
 }
 
+// TODO: This could use a big refactor ngl...
 void PlaceBlock(Packet::PlaceBlock& _pkt, PlayerSessionMP& _session, WorldManager& _world, Runtime& _gameRuntime,
                 Server& _server) {
 	Int3 position = { _pkt.position.x, _pkt.position.y, _pkt.position.z };

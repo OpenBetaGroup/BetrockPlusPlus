@@ -1395,7 +1395,7 @@ struct ItemData : BasePacket {
 // Used for changing the value of a statistic
 struct IncrementStatistic : BasePacket {
 	IncrementStatistic() : BasePacket{ PacketId::IncrementStatistic } {}
-	int32_t statisticId; // TODO: Replace with Enum
+	int32_t statisticId;
 	int8_t amount;
 
 	void Serialize(NetworkStream& _stream) const override {

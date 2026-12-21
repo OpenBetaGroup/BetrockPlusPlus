@@ -34,6 +34,7 @@
 #include "packet/handle_packet.h"
 #include "packet/packet_dispatcher.h"
 #include "packet/packet_utils.h"
+#include "statistics.h"
 #include "trackers/inventory_tracker.h"
 #include "world.h"
 #include "world/dimension/dimension.h"
@@ -620,6 +621,12 @@ void Server::OnPlayerBlockBreak(PlayerSessionMP& _session, WorldManager& _world)
 	}
 
 	finishMiningWithTool(heldItem, blockId);
+
+	// Send block break statistic
+	Packet::IncrementStatistic pktStat;
+	pktStat.amount = 1;
+	pktStat.statisticId = (Statistic::BLOCK_BREAK_OFFSET + int32_t(blockId));
+	pktStat.Serialize(*_session.stream);
 
 	// Send the particle packet
 	Packet::WorldEvent pkt;
