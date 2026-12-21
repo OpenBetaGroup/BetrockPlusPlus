@@ -30,7 +30,7 @@ void RandomTicker::Tick(WorldManager& _world, OccupancyHandler* _occ) {
 	std::unordered_map<Int2, Chunk*> wanted;
 	for (auto& chunkPos : _occ->GetOccupied()) {
 		auto chunk = _world.GetChunkRaw(chunkPos);
-		if (chunk && chunk->state.load() == ChunkState::Populated)
+		if (chunk && chunk->state.load() == ChunkState::Lit)
 			wanted[chunkPos] = chunk;
 	}
 

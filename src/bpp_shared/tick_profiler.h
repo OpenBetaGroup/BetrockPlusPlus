@@ -43,6 +43,7 @@ enum class TickTask : uint8_t {
 	EntityTicks,
 	BlockEntityTicks,
 	Environment,
+	Occupancy,
 	Count
 };
 

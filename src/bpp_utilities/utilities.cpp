@@ -485,7 +485,7 @@ bool convertBetrockServerLevel(std::string& _dir, Server* _server) {
 		}
 		c->isTerrainPopulated = true;
 		c->isModified = true;
-		c->state = ChunkState::Populated;
+		c->state = ChunkState::Lit;
 
 		return c;
 	};
@@ -535,7 +535,7 @@ bool convertBetrockServerLevel(std::string& _dir, Server* _server) {
 
 		c->isTerrainPopulated = true;
 		c->isModified = true;
-		c->state = ChunkState::Populated;
+		c->state = ChunkState::Lit;
 
 		return c;
 	};

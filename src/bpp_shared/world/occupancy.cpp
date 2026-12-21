@@ -141,9 +141,9 @@ void OccupancyHandler::RefreshOccupancy(Int32_2 _cpos) {
 	it.spawnChunks.clear();
 	it.render.clear();
 
-	// Render distance
-	for (int x = -renderDistance; x <= renderDistance; x++) {
-		for (int z = -renderDistance; z <= renderDistance; z++) {
+	// Render distance, plus two rings for population and lighting
+	for (int x = -renderDistance - 2; x <= renderDistance + 2; x++) {
+		for (int z = -renderDistance - 2; z <= renderDistance + 2; z++) {
 			it.render.insert({ x + _cpos.x, z + _cpos.z });
 		}
 	}

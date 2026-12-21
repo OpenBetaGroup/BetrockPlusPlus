@@ -72,7 +72,9 @@ void WorldManager::Tick(const std::vector<std::shared_ptr<PlayerSession>>& _play
 	}
 
 	// Update our occupancy map
-	occupancyHandler.Update(_players);
+	timed(TickTask::Occupancy, [&] {
+		occupancyHandler.Update(_players);
+	});
 
 	// Integrate finished generation and loads before anything reads chunks
 	if (chunkPipeline) {
@@ -99,7 +101,7 @@ void WorldManager::Tick(const std::vector<std::shared_ptr<PlayerSession>>& _play
 		if (weatherSystem && dimension->hasWeather)
 			timed(TickTask::Environment, [&] { weatherSystem->Tick(rand); });
 		if (regionManager && tickScheduler && tickScheduler->currentTick % 40 == 0)
-			timed(TickTask::Autosave, [&] { SaveChunks(tickScheduler->currentTick % 600 == 0); });
+			timed(TickTask::Autosave, [&] { AutosaveChunks(tickScheduler->currentTick % 600 == 0); });
 	}
 
 	timed(TickTask::ChunkUnloading, [&] { 
@@ -132,6 +134,59 @@ void WorldManager::ReplayDeferredUpdates() {
 	replayingDeferred = false;
 }
 
+bool WorldManager::ShouldSaveChunk(const Int32_2 _pos, const Chunk& _chunk, const bool _saveIfEntities) {
+	ChunkState s = _chunk.state.load();
+	if (s < ChunkState::Generated)
+		return false;
+	// Worker owns it, save later
+	if (chunkPipeline && chunkPipeline->IsBusy(_pos))
+		return false;
+	return _chunk.isModified || (_saveIfEntities && entityManager->ChunkHasEntities(_pos));
+}
+
+void WorldManager::AutosaveChunks(const bool _saveIfEntities) {
+	if (!regionManager)
+		return;
+
+	// Remember entity saves until the next refill
+	if (_saveIfEntities)
+		saveEntitiesPending = true;
+
+	// Queue is empty, so start a new lap
+	if (saveQueue.empty()) {
+		for (auto& [pos, chunk] : chunks)
+			if (ShouldSaveChunk(pos, *chunk, saveEntitiesPending))
+				saveQueue.push_back(pos);
+		saveEntitiesPending = false;
+	}
+
+	size_t saved = 0;
+	size_t checks = saveQueue.size(); // so busy chunks can't loop us forever
+	while (!saveQueue.empty() && saved < MAX_AUTOSAVE_CHUNKS && checks-- > 0) {
+		const Int32_2 pos = saveQueue.front();
+		saveQueue.pop_front();
+
+		// Unloaded since it was queued (unloading saves it)
+		auto it = chunks.find(pos);
+		if (it == chunks.end())
+			continue;
+
+		// Busy chunks go to the back of the line
+		if (chunkPipeline && chunkPipeline->IsBusy(pos)) {
+			saveQueue.push_back(pos);
+			continue;
+		}
+
+		// Already saved, or nothing to save anymore
+		if (!ShouldSaveChunk(pos, *it->second, true))
+			continue;
+
+		regionManager->SaveChunk(it->second, false);
+		it->second->isModified = false;
+		++saved;
+	}
+}
+
 void WorldManager::SaveChunks(const bool _saveIfEntities, const bool _deleteEntities) {
 	if (!regionManager)
 		return;
@@ -140,6 +195,9 @@ void WorldManager::SaveChunks(const bool _saveIfEntities, const bool _deleteEnti
 		if (s < ChunkState::Generated)
 			continue;
 		if (s == ChunkState::Generating || s == ChunkState::Loading)
+			continue;
+		// Worker owns it, save later
+		if (chunkPipeline && chunkPipeline->IsBusy(pos))
 			continue;
 		if (chunk->isModified || (entityManager->ChunkHasEntities(pos) && _saveIfEntities))
 			regionManager->SaveChunk(chunk, _deleteEntities);
@@ -151,6 +209,10 @@ void WorldManager::Shutdown() {
 	if (!regionManager)
 		return;
 	Logger::Info << "Saving chunks for level " << int(dimension->id) << "...\n";
+
+	// Finish running jobs
+	if (chunkPipeline)
+		chunkPipeline->FinishJobs();
 
 	// Make sure lighting is up to date
 	lightManager->ProcessLightQueue(*this);
@@ -211,6 +273,12 @@ void WorldManager::UpdateLoadRadius() {
 			continue;
 		}
 
+		// Worker owns it, unload later
+		if (chunkPipeline && chunkPipeline->IsBusy(it->first)) {
+			++it;
+			continue;
+		}
+
 		ChunkState s = it->second->state.load();
 		if (s < ChunkState::Generated) {
 			if (regionManager)
@@ -238,8 +306,8 @@ void WorldManager::UpdateLoadRadius() {
 			server->GetAddonManager().Broadcast(&bp_addon_events::worldChunkUnloaded, event);
 		}
 		it = chunks.erase(it);
-		InvalidateChunkCache();
 	}
+	InvalidateChunkCache();
 }
 
 void WorldManager::InitSpawn() {

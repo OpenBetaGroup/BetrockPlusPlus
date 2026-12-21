@@ -31,6 +31,7 @@ enum class Id {
 	// Misc
 	OverwriteDataCorruption,
 	MaxMinecartSpeed,
+	ThreadedPopulation,
 	TntExplodes,
 	Nightmares,
 	NetherBedsExplode,
@@ -41,6 +42,7 @@ enum class Id {
 	ZeroDamageKnockback,
 	BoatDropFix,
 	DoubleDoorFix,
+	DecayLockedChests,
 	// Mobs
 	ForgiveDeadPlayers,
 	MobGriefing,

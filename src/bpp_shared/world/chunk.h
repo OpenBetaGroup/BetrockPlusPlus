@@ -70,6 +70,8 @@ enum class ChunkState : uint8_t {
 	Generated,
 	Populating,
 	Populated,
+	Lighting,
+	Lit,
 	Unloading
 };
 

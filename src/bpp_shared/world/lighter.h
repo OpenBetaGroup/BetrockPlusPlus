@@ -18,6 +18,7 @@
 #include <vector>
 
 class WorldManager;
+struct ChunkPtrRegion;
 
 enum class LightType : uint8_t {
 	Sky,
@@ -65,6 +66,10 @@ struct UnlightUpdate {
 struct ChunkCache {
 	Chunk* grid[3][3] = {};
 	int cx = INT_MIN, cz = INT_MIN; // chunk coords of center (grid[1][1])
+
+	// Claimed 3x3 for lighting jobs
+	const ChunkPtrRegion* region = nullptr;
+	Int2 regionCenter{ 0, 0 };
 
 	// Fetch chunk at chunk-coord (tcx, tcz) from the grid.
 	Chunk* Get(int _tcx, int _tcz) const {
@@ -125,6 +130,24 @@ public:
 		if (lightQueue.size() >= MAX_LIGHT_QUEUE)
 			return;
 		lightQueue.push_back({ _mn, _mx, _type });
+	}
+
+	// Claimed 3x3 for lighting jobs
+	const ChunkPtrRegion* jobRegion = nullptr;
+	Int2 regionCenter{ 0, 0 };
+	// Which region chunks we changed
+	uint16_t touched = 0;
+
+	void PrepareCache(ChunkCache& _cache) const {
+		_cache.region = jobRegion;
+		_cache.regionCenter = regionCenter;
+	}
+	void MarkTouched(int _cx, int _cz) {
+		if (!jobRegion)
+			return;
+		const int dx = _cx - regionCenter.x, dz = _cz - regionCenter.z;
+		if (dx >= -1 && dx <= 1 && dz >= -1 && dz <= 1)
+			touched |= uint16_t(1u << ((dx + 1) * 3 + (dz + 1)));
 	}
 
 private:

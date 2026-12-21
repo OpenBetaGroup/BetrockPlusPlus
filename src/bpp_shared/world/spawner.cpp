@@ -140,7 +140,7 @@ void EntitySpawner::TrySpawnEntities(WorldManager& _world, OccupancyHandler* _oc
 	std::vector<Int32_2> chunksToSpawnIn;
 	for (auto& cpos : _occ->GetSpawnable()) {
 		auto* chunk = _world.GetChunkRaw(cpos);
-		if (chunk && chunk->state.load() == ChunkState::Populated)
+		if (chunk && chunk->state.load() == ChunkState::Lit)
 			chunksToSpawnIn.push_back(cpos);
 	}
 	if (chunksToSpawnIn.empty())

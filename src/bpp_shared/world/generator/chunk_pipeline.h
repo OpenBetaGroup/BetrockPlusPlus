@@ -11,6 +11,7 @@
 #include "BS_thread_pool.hpp"
 #include "helpers/concurrency.h"
 #include "numeric_structs.h"
+#include "gamerules.h"
 #include <cstddef>
 #include <deque>
 #include <memory>
@@ -21,9 +22,12 @@
 class WorldManager;
 struct Chunk;
 struct PlayerSession;
+struct WorldWrapper;
+struct ChunkPtrRegion;
 
 class ChunkPipeline {
 public:
+	bool orderAccuratePopulation = !Gamerule::Get<bool>("threaded_population");
 	explicit ChunkPipeline(WorldManager& _world) : world(_world) {}
 	~ChunkPipeline();
 
@@ -32,6 +36,7 @@ public:
 
 	// Worker threads for terrain generation
 	BS::thread_pool<> pool{ ThreadAmount::WORLD_GEN };
+	BS::thread_pool<> populatorPool{ ThreadAmount::POPULATOR };
 
 	// Start loading/generating Unloaded chunks around each player, up to a fixed budget per player.
 	// With no players, every Unloaded chunk in the map is a candidate (spawn preparation).
@@ -40,7 +45,22 @@ public:
 	void DrainGenQueue();
 	// Integrate chunks the region manager has finished loading. Does nothing without a region manager.
 	void DrainLoadQueue();
-	// Populate up to _maxPopulates chunks whose neighbours are ready, in request order
+	// Handle finished jobs then start new ones
+	void TryPopulate();
+	// Wait for running jobs to finish
+	void FinishJobs();
+	// Any population or lighting queued or running
+	bool JobsPending() const {
+		return !requestedPopulation.empty() || !requestedLighting.empty() || popInFlight > 0 || lightInFlight > 0;
+	}
+	// Claimed by a worker job
+	bool IsBusy(Int32_2 _pos) const {
+		return busy.contains(_pos);
+	}
+	// Drop a lit chunk back to populated and relight it
+	void MarkNeedsRelight(Int32_2 _pos);
+	// Queue lighting for _pos, +X, +Z and +X+Z if ready
+	void QueueLightAround(Int32_2 _pos);
 	void PopulateReady(int _maxPopulates);
 	void RunBlockingPass(bool _populateAndLight = true);
 	void Forget(const Int32_2 _pos) {
@@ -61,10 +81,48 @@ private:
 	std::deque<Int32_2> requestOrder;
 	// Chunks that have reached the front of requestOrder and are eligible to take part in population
 	std::unordered_set<Int32_2> committed;
-	size_t populatedCounter = 0;
+	// Chunks to populate this tick
+	std::deque<Int32_2> requestedPopulation;
+	std::unordered_set<Int32_2> busy;    // chunks claimed by running jobs (main thread only)
+	std::unordered_set<Int32_2> blocked; // scratch, reused every tick
+	std::mutex popDoneMutex;
+	struct PopResult {
+		Int32_2 pos;
+		std::shared_ptr<WorldWrapper> wrapper;
+	};
+	std::vector<PopResult> popDone;
+
+	int popInFlight = 0;
+
+	// Chunks waiting to be lit
+	std::deque<Int32_2> requestedLighting;
+	std::unordered_set<Int32_2> lightQueued;
+	struct LightResult {
+		Int32_2 pos;
+		uint16_t touched;
+	};
+	std::vector<LightResult> lightDone;
+	int lightInFlight = 0;
+
+	// Bleed writes into busy chunks
+	struct PendingBleed {
+		Int3 pos;
+		int type;
+		uint8_t meta;
+	};
+	std::vector<PendingBleed> deferredBleeds;
 
 	// Called from worker threads
 	void PostGenResult(std::shared_ptr<Chunk> _chunk);
+	void PostPopResult(const Int32_2& _pos);
 	void CommitChunk(Int32_2 _pos);
-	void PopulateSingle(Int32_2 _pos);
+	void PopulateOnWorker(Int32_2 _pos, WorldWrapper& _wrapper, Chunk& _chunk);
+
+	void ProcessResults();
+	void StartPopulation();
+	void StartLighting();
+	void ApplyBleed(Int3 _pos, int _type, uint8_t _meta);
+	bool LightReady(Int32_2 _pos) const;
+	void QueueLightIfReady(Int32_2 _pos);
+	uint16_t LightOnWorker(Int32_2 _pos, const ChunkPtrRegion& _region);
 };

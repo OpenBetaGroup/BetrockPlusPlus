@@ -409,6 +409,10 @@ std::shared_ptr<Chunk> Region::DecodeDecompressedNbtData(std::vector<uint8_t>& _
 	chunk->refreshLighting = lvl.Has("RefreshLighting") ? lvl.Get("RefreshLighting").GetByte() : false;
 	std::copy(heightMap.begin(), heightMap.end(), chunk->heightMap);
 
+	chunk->state = !tp                      ? ChunkState::Generated
+	               : chunk->refreshLighting ? ChunkState::Populated // Will get lit by the light job
+	                                        : ChunkState::Lit;
+
 	// Load all of our block data
 	const int8_t* const blocksIn = blocks.data();
 	const int8_t* const dataIn = data.data();

@@ -64,6 +64,16 @@ struct ChunkSender {
 		tickPackets.clear();
 	}
 
+	void Cancel(PlayerSessionMP& _session, Int32_2 _p) {
+		auto it = inFlight.find(&_session);
+		if (it != inFlight.end())
+			std::erase_if(it->second, [&](const PendingChunk& _pc) { return _pc.pos == _p; });
+	}
+
+	void Invalidate(const Chunk* _chunk) {
+		tickPackets.erase(_chunk);
+	}
+
 	size_t Enqueue(PlayerSessionMP& _session, WorldManager& _world, int _batchSize = -1) {
 		// Make sure we can't send invalid lighting
 		_world.lightManager->ProcessLightQueue(_world);
@@ -85,7 +95,18 @@ struct ChunkSender {
 					continue;
 				if (_session.sentChunks.contains(p))
 					continue;
-				if (_world.chunks[p]->state.load() < ChunkState::Generated)
+				// Wait for our neighbors to be lit too, they write into our borders
+				bool final = true;
+				for (int nx = -1; nx <= 1 && final; ++nx)
+					for (int nz = -1; nz <= 1 && final; ++nz) {
+						const Int32_2 q{ p.x + nx, p.z + nz };
+						if (limitCoords && !IsChunkInWorldBounds(q))
+							continue;
+						const Chunk* c = _world.GetChunkRaw(q);
+						if (!c || c->state.load(std::memory_order_acquire) != ChunkState::Lit)
+							final = false;
+					}
+				if (!final)
 					continue;
 				toSend.push_back(p);
 			}

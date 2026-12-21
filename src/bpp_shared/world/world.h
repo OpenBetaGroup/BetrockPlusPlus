@@ -104,6 +104,7 @@ public:
 	// Pos, size, unordered set of destroyed blocks
 	std::function<void(Vec3, float, std::unordered_set<Int3>&, Entity*)> onExplosion;
 	std::function<void(PendingBlock, Int32_2)> onBlockUpdate;
+	std::function<void(Int32_2)> onChunkDirty;
 	std::function<void(PacketData::WorldEvent, Int3, int32_t, PlayerSession*)> onWorldEvent;
 	std::function<void(Int3, int8_t, int8_t)> onNotePlay;
 	// Lets the server veto an entity (player) modifying a block, e.g. for spawn protection
@@ -118,6 +119,9 @@ public:
 	virtual void Tick(const std::vector<std::shared_ptr<PlayerSession>>& _players, bool _advanceSimulation = true,
 	                  TickProfiler* _profiler = nullptr);
 	void SaveChunks(const bool _saveIfEntities = false, const bool _deleteEntities = false);
+	// Save up to MAX_AUTOSAVE_CHUNKS from the save queue, refilling it once it's empty
+	void AutosaveChunks(const bool _saveIfEntities);
+	static constexpr size_t MAX_AUTOSAVE_CHUNKS = 32;
 	void Shutdown();
 	// Searches for a sand column near the origin and sets spawnPoint. Needs the chunk pipeline.
 	void InitSpawn();
@@ -189,7 +193,7 @@ public:
 	uint8_t GetSkyLight(const Int3 _pos) override;
 	uint8_t GetBlockLight(const Int3 _pos);
 	bool CanBlockSeeSky(const Int3 _pos) override;
-	void SeedChunkLighting(Int32_2 _pos);
+	void SeedChunkLighting(Int32_2 _pos, Lighter& _lighter);
 
 	float GetCelestialAngle() const;
 	bool IsDay() const {
@@ -220,7 +224,7 @@ public:
 	}
 
 	// For creating a fresh tile entity for generation etc
-	void CreateTileEntity(std::shared_ptr<TileEntity> _tileEntity);
+	void CreateTileEntity(std::shared_ptr<TileEntity> _tileEntity) override;
 	// For registering tile entities that already exist in the world (e.g. loaded from disk)
 	void RegisterChunkTileEntities(Chunk* _chunk);
 	// Returns the tile entity at world position `pos`, or nullptr if none.
@@ -283,6 +287,10 @@ private:
 	std::shared_ptr<Chunk>* lastChunkSlot = nullptr;
 
 	std::unordered_map<Int32_2, std::vector<std::pair<Int3, Block>>> pendingBleedWrites;
+	// Chunks waiting to be autosaved
+	std::deque<Int32_2> saveQueue;
+	bool saveEntitiesPending = false;
+	bool ShouldSaveChunk(const Int32_2 _pos, const Chunk& _chunk, const bool _saveIfEntities);
 	OccupancyHandler occupancyHandler;
 
 	// While frozen, neighbour and redstone updates are queued and replayed on the next simulated tick
@@ -321,6 +329,6 @@ private:
 	void UpdateLoadRadius();
 	void UpdateSkylightOffset();
 	void NotifyRegionChanged(Chunk& _chunk, Int3 _localMin, Int3 _localMax);
-	void PropagateChunkLightBorders(Int32_2 _cpos);
+	void PropagateChunkLightBorders(Int32_2 _cpos, Lighter& _lighter);
 	BlockType GetFirstUncoveredBlock(int _wx, int _wz);
 };
