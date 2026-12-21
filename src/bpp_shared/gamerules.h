@@ -48,6 +48,7 @@ enum class Id {
 	ForgiveDeadPlayers,
 	MobGriefing,
 	AccurateDespawnRules,
+	CapWandering,
 	// Player
 	AllowEnteringNetherUsingPortals,
 	DrowningDamage,

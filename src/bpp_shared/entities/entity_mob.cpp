@@ -119,6 +119,9 @@ void MobEntity::Wander() {
 	if (!shouldWander)
 		return;
 
+	if (Gamerule::Get<bool>(Gamerule::Id::CapWandering) && !entityManager->GetClosestPlayerWithin(position, 32))
+		return;
+
 	Int3 origin = { MathHelper::FloorDouble(position.x), MathHelper::FloorDouble(position.y),
 		            MathHelper::FloorDouble(position.z) };
 

@@ -85,6 +85,7 @@ struct Registry {
 		         "If the capitalization of a username should be respected (forces to lowercase otherwise)",
 		         false);                                                                               // Vanilla: false
 		Register(Id::AutosaveInterval, "autosave_interval", "Time in seconds between autosaves", 2.0, 0.1); // Vanilla: 2.0
+		Register(Id::CapWandering, "cap_wandering", "When enabled, disables wondering on mobs > 32 blocks from a player", false); // Vanilla: false
 
 		// Player
 		Register(Id::AllowEnteringNetherUsingPortals, "allow_entering_nether_using_portals",

@@ -141,6 +141,8 @@ int Pathfinder::FindPathOptions(Int3 _current, Int3 _goal, float _maxDistance, I
 }
 
 std::vector<Int3> Pathfinder::FindPath(Int3 _start, Int3 _goal, float _width, float _height, float _maxDistance) {
+	constexpr int MAX_PATH_EXPANSIONS = 256;
+
 	Reset();
 
 	footprint = { std::max(1, int(std::floor(_width + 1.0f))), std::max(1, int(std::floor(_height + 1.0f))),
@@ -157,6 +159,7 @@ std::vector<Int3> Pathfinder::FindPath(Int3 _start, Int3 _goal, float _width, fl
 	float bestDistance = _start.Distance(_goal);
 
 	Int3 options[4];
+	int expansions = 0;
 
 	while (!open.empty()) {
 		Node* current = open.top().node;
@@ -174,6 +177,9 @@ std::vector<Int3> Pathfinder::FindPath(Int3 _start, Int3 _goal, float _width, fl
 		}
 
 		if (current->pos == _goal)
+			break;
+
+		if (++expansions >= MAX_PATH_EXPANSIONS) // give up 
 			break;
 
 		int optionCount = FindPathOptions(current->pos, _goal, _maxDistance, options);
