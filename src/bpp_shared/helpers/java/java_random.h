@@ -13,6 +13,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -28,6 +29,18 @@ private:
 	static constexpr uint64_t M_MULTIPLIER = 0x5DEECE66DULL;
 	static constexpr uint64_t M_ADDEND = 0xBULL;
 	static constexpr uint64_t M_MASK = (1ULL << 48) - 1;
+
+	// L'Ecuyer multiplier step per call
+	static inline std::atomic<uint64_t> seedUniquifier{ 8682522807148012ULL };
+	static uint64_t SeedUniquifier() noexcept {
+		uint64_t current = seedUniquifier.load(std::memory_order_relaxed);
+		uint64_t next;
+		do {
+			next = current * 1181783497276652981ULL;
+		} while (!seedUniquifier.compare_exchange_weak(current, next, std::memory_order_relaxed));
+		return next;
+	}
+
 	double nextNextGaussian;
 	bool haveNextNextGaussian = false;
 
@@ -59,8 +72,8 @@ public:
 		* 
 		*/
 	Random() {
-		// Default seed: current time
-		SetSeed(static_cast<int64_t>(std::chrono::steady_clock::now().time_since_epoch().count()));
+		SetSeed(static_cast<int64_t>(
+		    SeedUniquifier() ^ static_cast<uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count())));
 	}
 
 	/**
