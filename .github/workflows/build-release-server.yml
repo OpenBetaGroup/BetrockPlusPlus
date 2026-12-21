@@ -492,6 +492,7 @@ jobs:
           set(CMAKE_C_FLAGS_INIT "-march=24kc -msoft-float")
           set(CMAKE_CXX_FLAGS_INIT "-march=24kc -msoft-float")
           set(CMAKE_EXE_LINKER_FLAGS_INIT -static)
+          set(CMAKE_CXX_STANDARD_LIBRARIES "-Wl,--start-group -lstdc++ -lgcc_eh -lgcc -lc -Wl,--end-group")
           set(CMAKE_FIND_ROOT_PATH "$PREFIX")
           set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
           set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
