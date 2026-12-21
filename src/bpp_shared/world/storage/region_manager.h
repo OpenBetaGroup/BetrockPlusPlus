@@ -7,11 +7,11 @@
 #pragma once
 #include "BS_thread_pool.hpp"
 #include "chunk.h"
+#include "helpers/concurrency.h"
 #include "nbt/nbt_tag.h"
 #include "numeric_structs.h"
 #include "region.h"
 #include "tile_entities/tile_entity_base.h"
-#include "helpers/concurrency.h"
 #include <atomic>
 #include <bitset>
 #include <cstddef>
@@ -48,6 +48,8 @@ struct RegionManager {
 
 	std::mutex saveQueueMutex;
 	std::vector<SnapshotContainer> saveQueue;
+	// Index of each chunk's entry in saveQueue
+	std::unordered_map<Int32_2, size_t> saveQueueIndex;
 
 	std::mutex outChunksMutex;
 	std::unordered_map<Int32_2, std::shared_ptr<Chunk>> outChunks;
@@ -80,7 +82,8 @@ struct RegionManager {
 	bool CreateRegion(const Int32_2 _rpos);
 
 	// Serialize and save a chunk to a region
-	void SaveChunk(const std::shared_ptr<Chunk> _chunk, bool _unloadEntities = false);
+	// _leavingMemory will shallow copy instead of deep copy, only use this flag if you are freeing the chunk beforehand!
+	void SaveChunk(const std::shared_ptr<Chunk> _chunk, bool _unloadEntities = false, bool _leavingMemory = false);
 
 	// Queue a chunk to be loaded
 	void LoadChunk(const Int32_2 _cpos);

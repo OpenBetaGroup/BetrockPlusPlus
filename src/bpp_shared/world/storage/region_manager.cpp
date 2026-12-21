@@ -87,6 +87,7 @@ bool RegionManager::Release() {
 	{
 		std::lock_guard lk(saveQueueMutex);
 		saveQueue.clear();
+		saveQueueIndex.clear();
 	}
 	{
 		std::lock_guard lk(inFlightMutex);
@@ -150,10 +151,10 @@ bool RegionManager::RegionExists(const Int32_2 _rpos) {
 
 std::optional<SnapshotContainer> RegionManager::FindQueuedSave(const Int32_2 _cpos) {
 	std::lock_guard lk(saveQueueMutex);
-	for (auto& queued : saveQueue)
-		if (queued.chunkSnapshot && queued.chunkSnapshot->cpos == _cpos)
-			return queued;
-	return std::nullopt;
+	auto it = saveQueueIndex.find(_cpos);
+	if (it == saveQueueIndex.end())
+		return std::nullopt;
+	return saveQueue[it->second];
 }
 
 bool RegionManager::SaveInFlight(const Int32_2 _cpos) {
@@ -230,28 +231,37 @@ bool RegionManager::CreateRegion(const Int32_2 _rpos) {
 	return file.good(); // catch write failures too
 }
 
-void RegionManager::SaveChunk(const std::shared_ptr<Chunk> _chunk, bool _unloadEntities) {
+void RegionManager::SaveChunk(const std::shared_ptr<Chunk> _chunk, bool _unloadEntities, bool _leavingMemory) {
 	{
 		std::lock_guard lk(outChunksMutex);
 		outChunks.erase(_chunk->cpos);
 	}
 
-	// Make a snapshot
-	auto snapshot = std::make_shared<Chunk>();
-	snapshot->cpos = _chunk->cpos;
-	snapshot->isTerrainPopulated = _chunk->isTerrainPopulated;
-	snapshot->isModified = _chunk->isModified;
-	snapshot->spawnChunk = _chunk->spawnChunk;
 	const ChunkState state = _chunk->state.load(std::memory_order_acquire);
 	// Relight on load if we weren't lit
-	snapshot->refreshLighting = _chunk->refreshLighting || (_chunk->isTerrainPopulated && state != ChunkState::Lit);
-	snapshot->state.store(state);
-	snapshot->inUse.store(false);
-	snapshot->CopyStorageFrom(*_chunk);
-	std::memcpy(snapshot->heightMap, _chunk->heightMap, sizeof(_chunk->heightMap));
-	std::memcpy(snapshot->temperature, _chunk->temperature, sizeof(_chunk->temperature));
-	std::memcpy(snapshot->humidity, _chunk->humidity, sizeof(_chunk->humidity));
-	snapshot->tileEntities = _chunk->tileEntities;
+	const bool refreshLighting = _chunk->refreshLighting || (_chunk->isTerrainPopulated && state != ChunkState::Lit);
+	std::shared_ptr<Chunk> snapshot;
+	if (_leavingMemory && _chunk.use_count() <= 2) {
+		// Unloading
+		snapshot = _chunk;
+		snapshot->refreshLighting = refreshLighting;
+		snapshot->inUse.store(false);
+	} else {
+		// Make a snapshot
+		snapshot = std::make_shared<Chunk>();
+		snapshot->cpos = _chunk->cpos;
+		snapshot->isTerrainPopulated = _chunk->isTerrainPopulated;
+		snapshot->isModified = _chunk->isModified;
+		snapshot->spawnChunk = _chunk->spawnChunk;
+		snapshot->refreshLighting = refreshLighting;
+		snapshot->state.store(state);
+		snapshot->inUse.store(false);
+		snapshot->CopyStorageFrom(*_chunk);
+		std::memcpy(snapshot->heightMap, _chunk->heightMap, sizeof(_chunk->heightMap));
+		std::memcpy(snapshot->temperature, _chunk->temperature, sizeof(_chunk->temperature));
+		std::memcpy(snapshot->humidity, _chunk->humidity, sizeof(_chunk->humidity));
+		snapshot->tileEntities = _chunk->tileEntities;
+	}
 
 	// Entities are wrapped in a shared_ptr<const vector>
 	std::shared_ptr<const std::vector<Tag>> entities = {};
@@ -261,13 +271,12 @@ void RegionManager::SaveChunk(const std::shared_ptr<Chunk> _chunk, bool _unloadE
 	SnapshotContainer container{ std::move(snapshot), std::move(entities), ++nextSaveSeq };
 
 	std::lock_guard lk(saveQueueMutex);
-
-	for (auto& existing : saveQueue) {
-		if (existing.chunkSnapshot && existing.chunkSnapshot->cpos == container.chunkSnapshot->cpos) {
-			existing = std::move(container);
-			return;
-		}
+	const Int32_2 cpos = container.chunkSnapshot->cpos;
+	if (auto it = saveQueueIndex.find(cpos); it != saveQueueIndex.end()) {
+		saveQueue[it->second] = std::move(container); // the newer save replaces the queued one
+		return;
 	}
+	saveQueueIndex.emplace(cpos, saveQueue.size());
 	saveQueue.push_back(std::move(container));
 }
 
@@ -360,6 +369,7 @@ void RegionManager::PumpPipeline() {
 	{
 		std::lock_guard lk(saveQueueMutex);
 		toSave.swap(saveQueue);
+		saveQueueIndex.clear();
 		if (saveQueue.empty())
 			saveQueue.shrink_to_fit();
 	}
@@ -418,8 +428,13 @@ void RegionManager::PumpPipeline() {
 
 	if (!requeue.empty()) {
 		std::lock_guard lk(saveQueueMutex);
-		saveQueue.insert(saveQueue.end(), std::make_move_iterator(requeue.begin()),
-		                 std::make_move_iterator(requeue.end()));
+		for (auto& container : requeue) {
+			const Int32_2 cpos = container.chunkSnapshot->cpos;
+			if (saveQueueIndex.contains(cpos))
+				continue; // queued again since, and that save is newer
+			saveQueueIndex.emplace(cpos, saveQueue.size());
+			saveQueue.push_back(std::move(container));
+		}
 	}
 
 	// Try to merge any pending regions that couldn't fit before

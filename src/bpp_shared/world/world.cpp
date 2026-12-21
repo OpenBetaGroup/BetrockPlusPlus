@@ -24,6 +24,7 @@
 #include "server.h"
 #include <algorithm>
 #include <chrono>
+#include <format>
 
 WorldManager::WorldManager(Server* _server, const WorldModules& _modules) : server(_server) {
 	entityManager = std::make_unique<EntityManager>();
@@ -72,9 +73,7 @@ void WorldManager::Tick(const std::vector<std::shared_ptr<PlayerSession>>& _play
 	}
 
 	// Update our occupancy map
-	timed(TickTask::Occupancy, [&] {
-		occupancyHandler.Update(_players);
-	});
+	timed(TickTask::Occupancy, [&] { occupancyHandler.Update(_players); });
 
 	// Integrate finished generation and loads before anything reads chunks
 	if (chunkPipeline) {
@@ -94,9 +93,8 @@ void WorldManager::Tick(const std::vector<std::shared_ptr<PlayerSession>>& _play
 			timed(TickTask::MobSpawning, [&] { entitySpawner->TrySpawnEntities(*this, &occupancyHandler); });
 		if (randomTicker)
 			timed(TickTask::RandomTicks, [&] { randomTicker->Tick(*this, &occupancyHandler); });
-		timed(TickTask::EntityTicks, [&] {
-			entityManager->Tick(_profiler && _profiler->EntityProfilingEnabled() ? _profiler : nullptr);
-		});
+		timed(TickTask::EntityTicks,
+		      [&] { entityManager->Tick(_profiler && _profiler->EntityProfilingEnabled() ? _profiler : nullptr); });
 		timed(TickTask::BlockEntityTicks, [&] { tileEntityManager->TickTileEntities(*this); });
 		if (weatherSystem && dimension->hasWeather)
 			timed(TickTask::Environment, [&] { weatherSystem->Tick(rand); });
@@ -104,9 +102,9 @@ void WorldManager::Tick(const std::vector<std::shared_ptr<PlayerSession>>& _play
 			timed(TickTask::Autosave, [&] { AutosaveChunks(tickScheduler->currentTick % 600 == 0); });
 	}
 
-	timed(TickTask::ChunkUnloading, [&] { 
+	timed(TickTask::ChunkUnloading, [&] {
 		if (manageChunks)
-			UpdateLoadRadius(); 
+			UpdateLoadRadius();
 	});
 
 	timed(TickTask::ChunkLoading, [&] {
@@ -255,6 +253,8 @@ void WorldManager::Shutdown() {
 }
 
 void WorldManager::UpdateLoadRadius() {
+	const auto unloadStart = std::chrono::steady_clock::now();
+	size_t unloadedNow = 0;
 	auto& wanted = this->occupancyHandler.GetRender();
 
 	// Add placeholders for chunks we want
@@ -266,8 +266,11 @@ void WorldManager::UpdateLoadRadius() {
 		}
 	}
 
-	// Remove chunks we don't want
+	// Remove chunks we don't want, At most UNLOAD_BUDGET of main-thread time per tick
+	constexpr auto UNLOAD_BUDGET = std::chrono::milliseconds(4);
 	for (auto it = chunks.begin(); it != chunks.end();) {
+		if (unloadedNow && (unloadedNow & 15) == 0 && std::chrono::steady_clock::now() - unloadStart > UNLOAD_BUDGET)
+			break;
 		if (wanted.contains(it->first) || it->second->spawnChunk) {
 			++it;
 			continue;
@@ -293,7 +296,7 @@ void WorldManager::UpdateLoadRadius() {
 
 		// This chunk is actually leaving simulation so force unload entities
 		if (regionManager && (it->second->isModified || entityManager->ChunkHasEntities(it->second->cpos))) {
-			regionManager->SaveChunk(it->second, /*unloadingEntities=*/true);
+			regionManager->SaveChunk(it->second, /*unloadingEntities=*/true, /*leavingMemory=*/true);
 			it->second->isModified = false;
 		}
 
@@ -306,6 +309,7 @@ void WorldManager::UpdateLoadRadius() {
 			server->GetAddonManager().Broadcast(&bp_addon_events::worldChunkUnloaded, event);
 		}
 		it = chunks.erase(it);
+		++unloadedNow;
 	}
 	InvalidateChunkCache();
 }
@@ -370,7 +374,7 @@ Int3 WorldManager::GetSpawnPoint(bool _adjust) {
 		sx += rand.NextInt(radius * 2) - radius;
 		sz += rand.NextInt(radius * 2) - radius;
 	}
-	int sy = FindTopSolidBlock({sx, sz});
+	int sy = FindTopSolidBlock({ sx, sz });
 	return { sx, sy, sz };
 }
 
@@ -408,7 +412,7 @@ void WorldManager::CreateTileEntity(std::shared_ptr<TileEntity> _tileEntity) {
 	if (!chunk)
 		return;
 	_tileEntity->chunk = chunk;
-	tileEntityManager->InitializeTileEntity(_tileEntity); // weak_ptr added if canTick
+	tileEntityManager->InitializeTileEntity(_tileEntity);  // weak_ptr added if canTick
 	chunk->tileEntities.push_back(std::move(_tileEntity)); // chunk takes ownership
 }
 
