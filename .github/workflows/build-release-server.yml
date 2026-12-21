@@ -1,7 +1,7 @@
 name: Build & Release Server
 
 # Manual-only. Lets you type the release notes at trigger-time and builds
-# the SERVER (CMakePresets.json "server-release" preset) for all 7 targets,
+# the SERVER (CMakePresets.json "server-release" preset) for all 8 targets,
 # then publishes one
 # GitHub Release with all the binaries attached.
 on:
@@ -387,6 +387,81 @@ jobs:
   # ---------------------------------------------------------------------
   # macOS arm64 (Apple Silicon / M-series) - native GH-hosted arm64 runner
   # ---------------------------------------------------------------------
+  # Linux PowerPC 32-bit (Wii) - GCC cross-compiler
+  # ---------------------------------------------------------------------
+  linux-powerpc:
+    name: Linux (glibc) powerpc
+    needs: check-version
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install cross-compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build gcc-14-powerpc-linux-gnu g++-14-powerpc-linux-gnu
+
+      - name: Cross-compile dependencies
+        run: |
+          PREFIX="$RUNNER_TEMP/ppc"
+          mkdir -p "$PREFIX/src"
+          cat > "$PREFIX/toolchain.cmake" <<EOF
+          set(CMAKE_SYSTEM_NAME Linux)
+          set(CMAKE_SYSTEM_PROCESSOR ppc)
+          set(CMAKE_C_COMPILER powerpc-linux-gnu-gcc-14)
+          set(CMAKE_CXX_COMPILER powerpc-linux-gnu-g++-14)
+          set(CMAKE_C_FLAGS_INIT -mcpu=750)
+          set(CMAKE_CXX_FLAGS_INIT -mcpu=750)
+          set(CMAKE_EXE_LINKER_FLAGS_INIT -static)
+          set(CMAKE_FIND_ROOT_PATH "$PREFIX")
+          set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
+          set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
+          set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+          set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
+          EOF
+
+          dep() {
+            src=$1; shift
+            cmake -S "$src" -B "$src/build" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PREFIX/toolchain.cmake" \
+              -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PREFIX" -DCMAKE_PREFIX_PATH="$PREFIX" "$@"
+            cmake --build "$src/build" --parallel
+            cmake --install "$src/build"
+          }
+
+          git clone --depth 1 --branch "v$LIBDEFLATE_VERSION" https://github.com/ebiggers/libdeflate.git "$PREFIX/src/libdeflate"
+          dep "$PREFIX/src/libdeflate" -DLIBDEFLATE_BUILD_SHARED_LIB=OFF -DLIBDEFLATE_BUILD_GZIP=OFF
+
+          curl -fsSL https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.6/mbedtls-3.6.6.tar.bz2 | tar -xj -C "$PREFIX/src"
+          dep "$PREFIX/src/mbedtls-3.6.6" -DENABLE_TESTING=OFF -DENABLE_PROGRAMS=OFF -DMBEDTLS_FATAL_WARNINGS=OFF
+
+          curl -fsSL https://github.com/curl/curl/releases/download/curl-8_21_0/curl-8.21.0.tar.gz | tar -xz -C "$PREFIX/src"
+          dep "$PREFIX/src/curl-8.21.0" -DBUILD_SHARED_LIBS=OFF -DBUILD_CURL_EXE=OFF -DBUILD_TESTING=OFF \
+            -DHTTP_ONLY=ON -DCURL_USE_MBEDTLS=ON -DCURL_USE_OPENSSL=OFF -DCURL_USE_LIBPSL=OFF \
+            -DCURL_USE_LIBSSH2=OFF -DUSE_LIBIDN2=OFF -DUSE_NGHTTP2=OFF -DCURL_ZLIB=OFF \
+            -DCURL_BROTLI=OFF -DCURL_ZSTD=OFF -DCURL_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+
+      - name: Configure
+        run: |
+          cmake --preset server-release \
+            -DBETACRAFT_HEARTBEAT=ON \
+            -DCMAKE_TOOLCHAIN_FILE="$RUNNER_TEMP/ppc/toolchain.cmake" \
+            -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/ppc"
+
+      - name: Build
+        run: cmake --build build/server-release --parallel
+
+      - name: Package
+        run: |
+          mkdir package
+          cp build/server-release/$BINARY_NAME README.md LICENSE package/
+          (cd package && zip -r "../${BINARY_NAME}-Server-linux-glibc-powerpc.zip" .)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-glibc-powerpc
+          path: ${{ env.BINARY_NAME }}-Server-linux-glibc-powerpc.zip
+
+  # ---------------------------------------------------------------------
   macos-arm64:
     needs: check-version
     runs-on: macos-15 # native Apple Silicon (M-series) runner
@@ -450,6 +525,7 @@ jobs:
       - linux-musl-x86_64
       - linux-musl-aarch64
       - macos-arm64
+      - linux-powerpc
     runs-on: ubuntu-latest
     steps:
       # Check out the exact commit this workflow was dispatched on (the same
