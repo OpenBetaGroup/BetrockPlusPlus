@@ -155,12 +155,8 @@ public:
 	}
 
 	std::shared_ptr<PlayerSessionMP> GetSessionById(EntityId _entityId) {
-		for (const auto& player : players) {
-			if (player->entity && player->entity->id == _entityId) {
-				return player;
-			}
-		}
-		return nullptr;
+		auto it = sessionEntityIdMap.find(_entityId);
+		return it != sessionEntityIdMap.end() ? it->second.lock() : nullptr;
 	}
 
 	std::shared_ptr<PlayerSessionMP> GetSessionByUsername(const std::string& _username) {
@@ -181,12 +177,10 @@ public:
 	}
 
 	std::string GetUsernameByEntityId(EntityId _id) {
-		for (const auto& player : players) {
-			if (player->entity && player->entity->id == _id) {
-				return player->username;
-			}
-		}
-		return "";
+		auto session = GetSessionById(_id);
+		if (!session)
+			return "";
+		return session->username;
 	}
 
 	// Send a message to all players
@@ -272,6 +266,12 @@ public:
 	void StopTimeout(float _secondsUntilShutdown);
 	void ResetTimeout();
 	void ProcessIncoming(PlayerSessionMP& _session);
+	void RegisterSessionWithEntityId(EntityId _id, std::shared_ptr<PlayerSessionMP> _session) {
+		sessionEntityIdMap[_id] = _session;
+	}
+	void UnregisterSessionEntity(EntityId _id) {
+		sessionEntityIdMap.erase(_id);
+	}
 
 protected:
 	friend bool PacketDispatcher::Dispatch(PacketId _packetId, PlayerSessionMP& _session, WorldManager& _sessionWorld,
@@ -364,4 +364,7 @@ protected:
 	bool tickFrozen = false;
 	int pendingTickSteps = 0;
 	uint64_t autosaveCounter = 0;
+
+	// Session entity id to session map
+	std::unordered_map<EntityId, std::weak_ptr<PlayerSessionMP>> sessionEntityIdMap;
 };

@@ -56,6 +56,9 @@ struct TrackedEntry {
 	int32_t lastEncodedPitch = 0;
 	int updateCounter = 0;
 	int ticksSinceTeleport = 0;
+	// Where were we when we last worked out who can see us
+	Vec3 lastVisibilityPos{};
+	bool needsVisibilityCheck = true;
 	std::unordered_set<EntityId> visibleTo; // what player ids can see this entity
 };
 
@@ -64,6 +67,7 @@ struct MobileEntity;
 struct PlayerSessionMP;
 struct EntityTracker {
 	static constexpr int32_t MINIMUM_POSITION_DELTA = 2; // 2 = 1/16th of a block (Vanilla value: 8 (1/4th of a block))
+	static constexpr double VISIBILITY_CHECK_DISTANCE = 4.0;
 	static constexpr int32_t MINIMUM_ROTATION_DELTA = 8; // 8 Quantized angles
 	Server* server = nullptr;
 
@@ -99,7 +103,11 @@ struct EntityTracker {
 	void UntrackEntity(Entity* _entity);
 	void AddPlayer(Entity* _player);
 	void RemovePlayer(Entity* _player);
-	void SpawnEntityForPlayer(EntityId _playerId, TrackedEntry& _entityEntry);
+	// Returns false if the entity couldn't be spawned yet and should be retried next tick
+	bool SpawnEntityForPlayer(EntityId _playerId, TrackedEntry& _entityEntry);
+	// Returns false to retry
+	bool UpdateViewer(TrackedEntry& _entityEntry, TrackedEntry& _playerEntry);
+	bool MovedSinceVisibilityCheck(const TrackedEntry& _entry) const;
 	void DespawnEntityForViewers(EntityId _entityId, TrackedEntry& _entry);
 	void SendPacketToPlayersInTrackedEntry(Packet::BasePacket& _pkt, TrackedEntry& _trackedEntry);
 	void SendPacketToViewers(Packet::BasePacket& _pkt, EntityId _id);
@@ -165,10 +173,9 @@ struct EntityTracker {
 		case EntityType::LIGHTNING_BOLT:
 			return { 512, INT_MAX, false };
 		default:
-			return { 0, 0, false };
-
 			Logger::Warning << "EntityTracker: no tracking profile for entity type '" + std::to_string(int(type)) +
 			                       "'\n";
+			return { 0, 0, false };
 		}
 	}
 };

@@ -421,8 +421,10 @@ void PlayerConnStateManager::WaitForSpawnChunks(PlayerSessionMP& _session, Serve
 	// Register our entity with the world
 	// This variable should be called "isFirstJoin"...
 	// Oh well! 
-	if (!_session.entityRegistered)
+	if (!_session.entityRegistered) {
+		_server.RegisterSessionWithEntityId(_session.entity->id, _session.shared_from_this());
 		sessionWorld.entityManager->AddEntity(_session.entity, _session.entity->id);
+	}
 
 	// Give our player session a pointer to the entity tracker
 	_session.entityTracker = _server.GetEntityTrackerForDimension(_session.dimension);

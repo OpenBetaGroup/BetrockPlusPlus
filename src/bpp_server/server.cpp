@@ -799,8 +799,10 @@ std::vector<std::shared_ptr<PlayerSessionMP>> Server::DisconnectClients() {
 			const bp_player_leave_event event{ reinterpret_cast<bp_player*>(session.get()) };
 			addonManager.Broadcast(&bp_addon_events::playerLeave, event);
 
-			if (session->entity->entityManager)
+			if (session->entity->entityManager) {
 				session->entity->entityManager->RemoveEntity(session->entity->id);
+				UnregisterSessionEntity(session->entity->id); 
+			}
 		}
 		IndexRemoveSession(*session);
 		chunkSender.Remove(*session);

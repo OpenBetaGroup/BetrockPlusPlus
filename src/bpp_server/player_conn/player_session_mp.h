@@ -28,8 +28,7 @@
 #include <vector>
 
 class Server;
-struct PlayerSessionMP : PlayerSession {
-	// Owned by the session
+struct PlayerSessionMP : PlayerSession, std::enable_shared_from_this<PlayerSessionMP> {
 	std::unique_ptr<NetworkStream> stream;
 	Server* server = nullptr;
 
