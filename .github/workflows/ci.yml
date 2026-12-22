@@ -234,9 +234,6 @@ jobs:
           if-no-files-found: error
           retention-days: 14
   
-
-  # ---------------------------------------------------------------------
-  # macOS arm64 (Apple Silicon)
   # ---------------------------------------------------------------------
   # Linux PowerPC 32-bit (Wii) - GCC cross-compiler
   # ---------------------------------------------------------------------
@@ -394,9 +391,11 @@ jobs:
           retention-days: 14
 
   # ---------------------------------------------------------------------
+  # macOS arm64 (Apple Silicon)
+  # ---------------------------------------------------------------------
   macos:
     name: macOS arm64
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
 

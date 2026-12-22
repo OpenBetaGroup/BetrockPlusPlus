@@ -386,8 +386,6 @@ jobs:
           path: ${{ env.BINARY_NAME }}-Server-linux-musl-aarch64.zip
 
   # ---------------------------------------------------------------------
-  # macOS arm64 (Apple Silicon / M-series) - native GH-hosted arm64 runner
-  # ---------------------------------------------------------------------
   # Linux PowerPC 32-bit (Wii) - GCC cross-compiler
   # ---------------------------------------------------------------------
   linux-powerpc:
@@ -552,9 +550,11 @@ jobs:
           path: ${{ env.BINARY_NAME }}-Server-linux-musl-mipsel.zip
 
   # ---------------------------------------------------------------------
+  # macOS arm64 (Apple Silicon / M-series) - native GH-hosted arm64 runner
+  # ---------------------------------------------------------------------
   macos-arm64:
     needs: check-version
-    runs-on: macos-15 # native Apple Silicon (M-series) runner
+    runs-on: macos-26 # native Apple Silicon (M-series) runner
     steps:
       - uses: actions/checkout@v4
 
