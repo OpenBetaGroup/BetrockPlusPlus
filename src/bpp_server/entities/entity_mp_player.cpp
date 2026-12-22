@@ -187,7 +187,7 @@ static constexpr double ROLLBACK_NUDGE = 0.06;
 void EntityMPPlayer::HandlePositionChecks() {
 	if (isDead || !world)
 		return;
-	
+
 	auto inVehicle = this->vehicle.lock().get();
 
 	if (inVehicle && !session->pendingTeleport) {
@@ -278,7 +278,8 @@ void EntityMPPlayer::HandlePositionChecks() {
 		// If this is a 2d teleport, snap to the highest block
 		if (session->pending2dTeleport) {
 			session->pending2dTeleport.reset();
-			uint8_t newY = world->GetHeightValue({MathHelper::FloorDouble(position.x), MathHelper::FloorDouble(position.z)});
+			uint8_t newY = world->GetHeightValue(
+			    { MathHelper::FloorDouble(position.x), MathHelper::FloorDouble(position.z) });
 			Vec3 tpPos = { position.x, double(newY) + 0.01, position.z };
 			session->pendingTeleport = tpPos;
 
@@ -418,6 +419,12 @@ void EntityMPPlayer::HandlePositionChecks() {
 		if (!Gamerule::Get<bool>(Gamerule::Id::PlayerMovementCheck)) {
 			movedWrong = false;
 			willCorrect = false;
+			if (residualTooLarge || claimedTravelDistSq > 100.0) {
+				this->position = claimed;
+				session->position = claimed;
+				ySize = 0.0f;
+				RebuildCollider();
+			}
 		}
 
 		if (movedWrong) {
@@ -531,8 +538,7 @@ void EntityMPPlayer::Move(Vec3& _velocity) {
 	}
 }
 
-void EntityMPPlayer::Teleport(Vec3 _newpos, Vec2 _newrot)
-{
+void EntityMPPlayer::Teleport(Vec3 _newpos, Vec2 _newrot) {
 	Entity::Teleport(_newpos, _newrot);
 }
 
