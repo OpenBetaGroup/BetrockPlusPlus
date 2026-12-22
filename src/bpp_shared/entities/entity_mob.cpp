@@ -48,6 +48,7 @@ bool MobEntity::TryDespawn() {
 void MobEntity::UpdateAIState() {
 	if (EntityAlive()) {
 		Wander();
+		rotationPitch = 0.0f;
 		if (!FollowPath())
 			UpdateState();
 		randomYawVelocity *= 0.9f;
