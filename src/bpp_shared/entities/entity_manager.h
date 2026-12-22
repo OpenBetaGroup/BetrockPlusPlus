@@ -40,11 +40,10 @@ struct EntityContainer {
 // For ticking all entities and keeping track of them in the world
 struct PlayerEntity;
 struct EntityManager {
-	const int REMOVAL_DEFAULT_SIZE = 128;
-	EntityId* nextEntityId = nullptr; // Vanilla seems to reserve 0 and 1
+	EntityId* nextEntityId = nullptr;              // Vanilla seems to reserve 0 and 1
 	std::vector<std::shared_ptr<Entity>> entities;
+	std::unordered_map<EntityId, std::shared_ptr<Entity>> entitiesById;
 	std::vector<std::weak_ptr<Entity>> players;
-	std::vector<EntityId> entitiesToRemove;
 	std::unordered_map<Int2, EntityContainer> entityContainers;
 	WorldManager* world = nullptr; // we need to bind a pointer to this later
 
@@ -68,11 +67,9 @@ struct EntityManager {
 	void CreateEntityFromNbt(Tag& _nbt);
 	void UpdateEntityBucket(Entity* _entity);
 
-	EntityManager() {
-		entitiesToRemove.reserve(REMOVAL_DEFAULT_SIZE);
-	}
-
 private:
+	void DetachEntity(const std::shared_ptr<Entity>& _entity);
+	void RemoveDeadEntities();
 	void TickEntityAndPassenger(const std::shared_ptr<Entity>& _entity, TickProfiler* _profiler);
 	constexpr bool IsMonster(const EntityType _type) {
 		switch (_type) {
@@ -138,11 +135,8 @@ public:
 	}
 
 	std::shared_ptr<Entity> GetEntityByIdShared(EntityId _id) {
-		for (auto& entity : entities) {
-			if (entity->id == _id)
-				return entity;
-		}
-		return nullptr;
+		auto it = entitiesById.find(_id);
+		return it != entitiesById.end() ? it->second : nullptr;
 	}
 
 	EntityId GetNextEntityId() {

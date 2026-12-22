@@ -61,7 +61,7 @@ void EntityManager::AlertWolves(PlayerEntity& _player, Entity& _target, bool _ig
 
 	// If the target isn't a mobile entity, such as a boat, skip it
 	if (!dynamic_cast<MobileEntity*>(&_target))
-    	return;
+		return;
 
 	auto wolf = dynamic_cast<WolfEntity*>(&_target);
 	if (wolf) {
@@ -94,51 +94,63 @@ void EntityManager::AlertWolves(PlayerEntity& _player, Entity& _target, bool _ig
 }
 
 void EntityManager::RemoveEntity(EntityId _id) {
-	// Find the entity for this ID
-	auto it = std::find_if(entities.begin(), entities.end(),
-	                       [_id](const std::shared_ptr<Entity>& _e) { return _e->id == _id; });
-	if (it == entities.end()) {
+	std::shared_ptr<Entity> entity = GetEntityByIdShared(_id);
+	if (!entity)
 		return; // Not found, nothing to do
-	}
 
-	std::shared_ptr<Entity> entity = *it;
+	std::erase(entities, entity);
+	DetachEntity(entity);
+}
 
+void EntityManager::RemoveDeadEntities() {
+	std::vector<std::shared_ptr<Entity>> dead;
+	std::erase_if(entities, [&dead](const std::shared_ptr<Entity>& _entity) {
+		if (!_entity->isDead)
+			return false;
+		dead.push_back(_entity);
+		return true;
+	});
+
+	for (const auto& entity : dead)
+		DetachEntity(entity);
+}
+
+void EntityManager::DetachEntity(const std::shared_ptr<Entity>& _entity) {
 	// Remove player
-	if (entity->type == EntityType::PLAYER)
+	if (_entity->type == EntityType::PLAYER)
 		std::erase_if(players, [&](const std::weak_ptr<Entity>& _w) {
 			auto p = _w.lock();
-			return !p || p == entity;
+			return !p || p == _entity;
 		});
 
 	// Remove from its bucket
-	Int2 cpos{ entity->bucketPos.x, entity->bucketPos.y };
+	Int2 cpos{ _entity->bucketPos.x, _entity->bucketPos.y };
 	auto containerIt = entityContainers.find(cpos);
 	if (containerIt != entityContainers.end()) {
-		auto& bucket = containerIt->second.buckets[entity->bucketPos.z];
+		auto& bucket = containerIt->second.buckets[_entity->bucketPos.z];
 		bucket.entities.erase(std::remove_if(bucket.entities.begin(), bucket.entities.end(),
-		                                     [&entity](const Entity* _entity) { return _entity == entity.get(); }),
+		                                     [&_entity](const Entity* _other) { return _other == _entity.get(); }),
 		                      bucket.entities.end());
 		bucket.worldCollidableEntities.erase(
 		    std::remove_if(bucket.worldCollidableEntities.begin(), bucket.worldCollidableEntities.end(),
-		                   [&entity](const Entity* _entity) { return _entity == entity.get(); }),
+		                   [&_entity](const Entity* _other) { return _other == _entity.get(); }),
 		    bucket.worldCollidableEntities.end());
 		PruneEmptyContainer(cpos);
 	}
 
-	// Remove from the master list
-	entities.erase(it);
+	entitiesById.erase(_entity->id);
 
 	// Unbind ourselves
-	entity->entityManager = nullptr;
+	_entity->entityManager = nullptr;
 
 	// Mark the chunk we died in as dirty
-	if (auto chunk = world->GetChunkRaw({ entity->bucketPos.x, entity->bucketPos.y }))
+	if (auto chunk = world->GetChunkRaw({ _entity->bucketPos.x, _entity->bucketPos.y }))
 		chunk->isModified = true;
 
 	// Set as dead for cleanup
-	entity->isDead = true;
+	_entity->isDead = true;
 	if (onEntityDespawn)
-		onEntityDespawn(entity);
+		onEntityDespawn(_entity);
 }
 
 void EntityManager::AddEntity(std::shared_ptr<Entity> _entity, EntityId _forceEntityId) {
@@ -170,9 +182,10 @@ void EntityManager::AddEntity(std::shared_ptr<Entity> _entity, EntityId _forceEn
 		players.push_back(weakEntity);
 	}
 
-	entities.push_back(std::move(_entity));
+	entitiesById[_entity->id] = _entity;
+	entities.push_back(_entity);
 	if (onEntitySpawn)
-		onEntitySpawn(entities.back());
+		onEntitySpawn(_entity);
 }
 
 void EntityManager::UpdateEntityBucket(Entity* _entity) {
@@ -273,13 +286,7 @@ void EntityManager::Tick(TickProfiler* _profiler) {
 		TickEntityAndPassenger(entity, _profiler);
 	}
 
-	// Remove dead entities after ticking so iteration stays stable
-	for (size_t i = 0; i < entities.size();) {
-		if (entities[i]->isDead)
-			RemoveEntity(entities[i]->id);
-		else
-			++i;
-	}
+	RemoveDeadEntities();
 
 	// Clear players that have expired
 	for (auto it = players.begin(); it != players.end();) {
