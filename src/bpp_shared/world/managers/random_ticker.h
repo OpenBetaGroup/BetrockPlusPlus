@@ -13,6 +13,7 @@
 class WorldManager;
 struct PlayerSession;
 struct OccupancyHandler;
+struct Chunk;
 
 // Random per-chunk events in the simulation distance around players: 80 random block ticks per chunk
 // (crops, leaves, fire, ...), snowfall and freezing, and lightning strikes during thunderstorms.
@@ -28,4 +29,5 @@ private:
 		hashCounter = hashCounter * 3 + 1013904223;
 		return hashCounter >> 2;
 	}
+	std::vector<Chunk*> wanted;
 };

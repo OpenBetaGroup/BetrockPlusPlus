@@ -27,18 +27,18 @@ void RandomTicker::Tick(WorldManager& _world, OccupancyHandler* _occ) {
 	static const std::array<bool, 256> tickFlags = BuildTickFlags();
 
 	// Build our wanted set, sized by the simulation distance
-	std::unordered_map<Int2, Chunk*> wanted;
+	this->wanted.clear();
 	for (auto& chunkPos : _occ->GetOccupied()) {
 		auto chunk = _world.GetChunkRaw(chunkPos);
 		if (chunk && chunk->state.load() == ChunkState::Lit)
-			wanted[chunkPos] = chunk;
+			wanted.push_back(chunk);
 	}
 
 	const WeatherSystem* weather = _world.weatherSystem.get();
 	auto& rand = _world.rand;
 
-	for (auto& [cpos, chunk] : wanted) {
-		Int2 chunkOrigin = { cpos.x * 16, cpos.z * 16 };
+	for (auto& chunk : wanted) {
+		Int2 chunkOrigin = { chunk->cpos.x * 16, chunk->cpos.z * 16 };
 
 		// Lightning
 		if (rand.NextInt(100000) == 0 && weather && weather->IsRaining() && weather->IsThundering()) {
