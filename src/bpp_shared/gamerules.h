@@ -114,15 +114,15 @@ struct Entry {
 // and then we run into a nullptr Entry as we're printing the info to the client.
 Entry* GetEntry(const Id _id);
 Entry* GetEntry(const std::string& _name);
-Type GetRaw(const Id _id);
-Type GetRaw(const std::string& _name);
+const Type& GetRaw(const Id _id);
+const Type& GetRaw(const std::string& _name);
 bool SetRaw(const Id _id, const Type& _value);
 bool SetRaw(const std::string& _name, const Type& _value);
 
 // Access via ID
 template <typename T>
-T Get(const Id _id, const T& _default = T{}) {
-	const Type v = GetRaw(_id);
+const T& Get(const Id _id, const T& _default = T{}) {
+	const Type& v = GetRaw(_id);
 	if (const T* p = std::get_if<T>(&v))
 		return *p;
 	return _default;
@@ -134,8 +134,8 @@ bool Set(const Id _id, const T& _value) {
 }
 // Access via string
 template <typename T>
-T Get(const std::string& _name, const T& _default = T{}) {
-	const Type v = GetRaw(_name);
+const T& Get(const std::string& _name, const T& _default = T{}) {
+	const Type& v = GetRaw(_name);
 	if (const T* p = std::get_if<T>(&v))
 		return *p;
 	return _default;

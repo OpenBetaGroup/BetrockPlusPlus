@@ -57,24 +57,25 @@ void RandomTicker::Tick(WorldManager& _world, OccupancyHandler* _occ) {
 			uint8_t lx = uint8_t(r & 15);
 			uint8_t lz = uint8_t((r >> 8) & 15);
 			Int2 column = { chunkOrigin.x + lx, chunkOrigin.z + lz };
+			// Check if column can even have snow first, skip otherwise
+			if (_world.dimension->biomeGetter->BiomeHasSnow(_world.GetBiome(column))) {
+				// y is the block above the top block
+				int y = _world.FindTopSolidBlock(column);
+				if ((y >= 0 && y < CHUNK_HEIGHT) && chunk->GetBlockLight({ lx, uint8_t(y), lz }) < 10) {
+					Int3 top = { column.x, uint8_t(y), column.z };
+					Int3 below = { column.x, uint8_t(y- 1), column.z };
+					BlockType atId = chunk->GetBlock({ lx, uint8_t(y), lz });
+					BlockType belowId = chunk->GetBlock({ lx, uint8_t(y- 1), lz });
+					const auto& belowProps = Blocks::blockProperties[belowId];
+					const bool raining = weather && weather->IsRaining();
 
-			// y is the block above the top block
-			int y = _world.FindTopSolidBlock(column);
-			if (y >= 0 && y < CHUNK_HEIGHT && _world.dimension->biomeGetter->BiomeHasSnow(_world.GetBiome(column)) &&
-			    chunk->GetBlockLight({ lx, uint8_t(y), lz }) < 10) {
-				Int3 top = { column.x, uint8_t(y), column.z };
-				Int3 below = { column.x, uint8_t(y- 1), column.z };
-				BlockType atId = chunk->GetBlock({ lx, uint8_t(y), lz });
-				BlockType belowId = chunk->GetBlock({ lx, uint8_t(y- 1), lz });
-				const auto& belowProps = Blocks::blockProperties[belowId];
-				const bool raining = weather && weather->IsRaining();
+					if (raining && atId == BLOCK_AIR && belowId != BLOCK_AIR && belowId != BLOCK_ICE &&
+						belowProps.isOpaqueCube && belowProps.material.isSolid)
+						_world.SetBlock(top, BLOCK_SNOW_LAYER);
 
-				if (raining && atId == BLOCK_AIR && belowId != BLOCK_AIR && belowId != BLOCK_ICE &&
-				    belowProps.isOpaqueCube && belowProps.material.isSolid)
-					_world.SetBlock(top, BLOCK_SNOW_LAYER);
-
-				if (belowId == BLOCK_WATER_STILL && chunk->GetMeta({ lx, uint8_t(y - 1), lz }) == 0)
-					_world.SetBlock(below, BLOCK_ICE);
+					if (belowId == BLOCK_WATER_STILL && chunk->GetMeta({ lx, uint8_t(y - 1), lz }) == 0)
+						_world.SetBlock(below, BLOCK_ICE);
+				}
 			}
 		}
 

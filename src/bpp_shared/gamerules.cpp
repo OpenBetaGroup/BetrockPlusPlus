@@ -145,7 +145,7 @@ Entry* GetEntry(const Id _id) {
 	return R().Find(_id);
 }
 
-Type GetRaw(const Id _id) {
+const Type& GetRaw(const Id _id) {
 	const Entry* e = R().Find(_id);
 	return e ? e->value : Type{};
 }
@@ -165,7 +165,7 @@ bool SetRaw(const Id _id, const Type& _value) {
 Entry* GetEntry(const std::string& _name) {
 	return GetEntry(ToId(_name));
 }
-Type GetRaw(const std::string& _name) {
+const Type& GetRaw(const std::string& _name) {
 	return GetRaw(ToId(_name));
 }
 bool SetRaw(const std::string& _name, const Type& _value) {

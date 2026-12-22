@@ -50,6 +50,8 @@ uint8_t WorldManager::GetHeightValue(const Int2 _wpos) {
 	return chunk->GetHeightValue({ uint8_t(_wpos.x & 15), uint8_t(_wpos.z & 15) });
 }
 
+// TODO: Couldn't this use "GetHeightValue"/the heightmap?
+// TODO: Make this subchunk aware to skip through there faster!
 int WorldManager::FindTopSolidBlock(const Int2 _wpos) {
 	auto* chunk = GetChunkRaw({ _wpos.x >> 4, _wpos.z >> 4 });
 	if (!IsChunkValid(chunk))
@@ -57,10 +59,10 @@ int WorldManager::FindTopSolidBlock(const Int2 _wpos) {
 	uint8_t lx = _wpos.x & 15;
 	uint8_t lz = _wpos.z & 15;
 	for (int y = CHUNK_HEIGHT - 1; y > 0; --y) {
-		BlockType block = chunk->GetBlock({ lx, uint8_t(y), lz });
+		const BlockType block = chunk->GetBlock({ lx, uint8_t(y), lz });
 		if (block == BlockType::BLOCK_AIR)
 			continue;
-		Material mat = Blocks::blockProperties[block].material;
+		const Material& mat = Blocks::blockProperties[block].material;
 		if (mat.isSolid || mat.isLiquid)
 			return y + 1;
 	}
