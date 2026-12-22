@@ -13,6 +13,7 @@
 #include "world.h"
 #include "world_wrapper.h"
 #include <algorithm>
+#include <array>
 
 // Brighter of the sky light (dimmed by _skyOffset) and the block light at a chunk-local position
 static uint8_t CombinedLight(const Chunk& _chunk, UInt8_3 _local, uint8_t _skyOffset) {
@@ -40,6 +41,20 @@ uint8_t WorldManager::GetBlockLightValue(Int3 _wpos, bool _offsetNonFullBlocks) 
 	if (!chunk)
 		return 15;
 	return CombinedLight(*chunk, { uint8_t(_wpos.x & 15), uint8_t(_wpos.y), uint8_t(_wpos.z & 15) }, skylightOffset);
+}
+
+float WorldManager::GetLightBrightness(Int3 _wpos) {
+	static const auto makeTable = [](float _floor) {
+		std::array<float, 16> table{};
+		for (int i = 0; i <= 15; i++) {
+			const float dark = 1.0f - float(i) / 15.0f;
+			table[size_t(i)] = (1.0f - dark) / (dark * 3.0f + 1.0f) * (1.0f - _floor) + _floor;
+		}
+		return table;
+	};
+	static const std::array<float, 16> overworld = makeTable(0.05f), nether = makeTable(0.1f);
+	const auto& table = (dimension && !dimension->hasSky) ? nether : overworld;
+	return table[std::min<size_t>(15, GetBlockLightValue(_wpos))];
 }
 
 uint8_t WorldManager::GetBlockLightRaw(const Int3 _wpos) {

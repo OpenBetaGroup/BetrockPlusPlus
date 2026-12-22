@@ -143,7 +143,7 @@ void MobEntity::Wander() {
 	}
 
 	if (found)
-		SetGoal(best);
+		SetGoal(best, 10.0f);
 }
 
 float MobEntity::GetWanderWeight(Int3 _pos) {
@@ -153,7 +153,6 @@ float MobEntity::GetWanderWeight(Int3 _pos) {
 	if (world->GetBlockId(below) == BlockType::BLOCK_GRASS)
 		return 10.0f;
 
-	// Otherwise score by how lit the spot is
-	int light = std::max(world->GetSkyLight(_pos), world->GetBlockLight(_pos));
-	return (float(light) / 15.0f) - 0.5f;
+	// Otherwise score by how bright the spot is
+	return world->GetLightBrightness(_pos) - 0.5f;
 }

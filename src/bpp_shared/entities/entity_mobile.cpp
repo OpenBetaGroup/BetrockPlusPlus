@@ -28,8 +28,8 @@
 #include <string>
 #include <unordered_map>
 
-#include "server.h"
 #include "addon/addon_impl.h"
+#include "server.h"
 
 MobileEntity::MobileEntity() {
 	stepHeight = 0.5;
@@ -75,7 +75,7 @@ bool MobileEntity::IsOnLadder() {
 	return world->GetBlockId({ fd(position.x), fd(collider.minY), fd(position.z) }) == BLOCK_LADDER;
 }
 
-void MobileEntity::SetGoal(std::optional<Int3> _goal) {
+void MobileEntity::SetGoal(std::optional<Int3> _goal, float _maxDistance) {
 	if (!_goal) {
 		currentPath.clear();
 		currentPathIdx = 0;
@@ -83,7 +83,7 @@ void MobileEntity::SetGoal(std::optional<Int3> _goal) {
 	}
 	auto fd = MathHelper::FloorDouble;
 	Int3 start = { fd(collider.minX), fd(collider.minY), fd(collider.minZ) };
-	currentPath = pathFinder.FindPath(start, *_goal, width, height);
+	currentPath = pathFinder.FindPath(start, *_goal, width, height, _maxDistance);
 	currentPathIdx = 0;
 }
 
@@ -314,7 +314,7 @@ bool MobileEntity::HeadInOpaqueBlock() {
 		offset.z = (float((corner >> 2) % 2) - 0.5f) * width * 0.9f;
 		auto fd = MathHelper::FloorDouble;
 		Int3 cornerBlockPos = { fd(position.x + offset.x), fd(position.y + GetEyeHeight() + offset.y),
-		                        fd(position.z + offset.z) };
+			                    fd(position.z + offset.z) };
 		if (world->IsBlockNormalCube(cornerBlockPos))
 			return true;
 	}
@@ -388,10 +388,10 @@ bool MobileEntity::AttackEntityFrom(Entity* _entity, int _damage, DamageType _ty
 
 	if (world && world->server) {
 		bp_entity_damage_event event{ .entity = reinterpret_cast<bp_entity*>(this),
-									  .attacker = reinterpret_cast<bp_entity*>(_entity),
-									  .amount = _damage,
-									  .type = static_cast<bp_damage_type>(_type),
-									  .cancel = false };
+			                          .attacker = reinterpret_cast<bp_entity*>(_entity),
+			                          .amount = _damage,
+			                          .type = static_cast<bp_damage_type>(_type),
+			                          .cancel = false };
 
 		world->server->GetAddonManager().Broadcast(&bp_addon_events::entityDamage, event);
 

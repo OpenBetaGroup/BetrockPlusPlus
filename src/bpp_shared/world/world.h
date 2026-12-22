@@ -34,6 +34,7 @@
 #include "managers/tick_scheduler.h"
 #include "managers/weather_system.h"
 #include "numeric_structs.h"
+#include "occupancy.h"
 #include "packet_data.h"
 #include "tick_profiler.h"
 #include "tile_entities/tile_entity_base.h"
@@ -43,15 +44,14 @@
 #include "world/storage/region_manager.h"
 #include "world_access.h"
 #include "world_modules.h"
-#include "occupancy.h"
 #include <algorithm>
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
-#include <mutex>
 #include <deque>
 #include <functional>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -189,6 +189,8 @@ public:
 	// Max of sky light (minus the time-of-day offset) and block light. Slabs, farmland and stairs take the
 	// brightest neighbour when _offsetNonFullBlocks is set.
 	uint8_t GetBlockLightValue(Int3 _wpos, bool _offsetNonFullBlocks = true);
+	// GetBlockLightValue through the dimension's brightness curve
+	float GetLightBrightness(Int3 _wpos);
 	uint8_t GetBlockLightRaw(const Int3 _wpos) override;
 	uint8_t GetSkyLight(const Int3 _pos) override;
 	uint8_t GetBlockLight(const Int3 _pos);
@@ -281,6 +283,7 @@ public:
 		this->chunks.erase(_cpos);
 		InvalidateChunkCache();
 	}
+
 private:
 	// Single-entry cache in front of `chunks`, invalidated whenever the map is modified
 	Int32_2 lastChunkPos = { 0, 0 };
