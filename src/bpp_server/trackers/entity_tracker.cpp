@@ -63,7 +63,8 @@ void EntityTracker::Tick() {
 		auto& entry = trackedEntities.at(entityId);
 		DespawnEntityForViewers(entityId, entry);
 		for (auto& [id, otherEntry] : trackedEntities) {
-			otherEntry.visibleTo.erase(entityId);
+			if (playerIds.contains(id))
+				otherEntry.visibleTo.erase(entityId);
 		}
 		trackedEntities.erase(entityId);
 		playerIds.erase(entityId);
@@ -170,7 +171,8 @@ void EntityTracker::UntrackEntity(Entity* _entity) {
 	DespawnEntityForViewers(_entity->id, it->second);
 
 	for (auto& [id, otherEntry] : trackedEntities)
-		otherEntry.visibleTo.erase(_entity->id);
+		if (playerIds.contains(id))
+			otherEntry.visibleTo.erase(_entity->id);
 
 	trackedEntities.erase(it);
 	playerIds.erase(_entity->id);

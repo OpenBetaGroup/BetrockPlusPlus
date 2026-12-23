@@ -29,6 +29,7 @@ struct SpawnEntry {
 };
 
 struct SpawnCategory {
+	// TODO: Maybe figure out a slightly nicer way for this? Seems a smidge gross (subjectively)
 	std::vector<SpawnEntry>& GetSpawnSpawnListForBiome(const Biome _biome) {
 		switch (_biome) {
 		case BIOME_FOREST:

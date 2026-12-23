@@ -89,6 +89,7 @@ EntitySpawner::EntitySpawner() {
 	categories.push_back(hostile);
 }
 
+// TODO: Allow returning reference instead of needlessly copying!
 // Picks one entry from the weighted list
 static std::optional<SpawnEntry> PickWeighted(Java::Random& _rand, SpawnCategory& _category, Biome _biome) {
 	int total = 0;
@@ -118,6 +119,7 @@ static bool IsValidSpawnBlock(WorldManager& _world, Int3 _pos, Material& _materi
 	       !_world.GetMaterial(_pos).isLiquid && !_world.IsBlockNormalCube({ _pos.x, _pos.y + 1, _pos.z });
 }
 
+// TODO: Figure out a smarter way to do this instead of re-creating an unordered_set every time!
 int EntitySpawner::GetCategoryCount(WorldManager& _world, SpawnCategory& _category) {
 	int count = 0;
 	std::unordered_set<EntityType> types;
@@ -153,8 +155,8 @@ void EntitySpawner::TrySpawnEntities(WorldManager& _world, OccupancyHandler* _oc
 			continue;
 
 		for (auto& cpos : chunksToSpawnIn) {
-			auto biome = _world.GetBiome({ cpos.x << 4, cpos.z << 4 });
-			auto picked = PickWeighted(_world.rand, category, biome);
+			const auto biome = _world.GetBiome({ cpos.x << 4, cpos.z << 4 });
+			const auto& picked = PickWeighted(_world.rand, category, biome);
 
 			if (!picked.has_value())
 				continue;
