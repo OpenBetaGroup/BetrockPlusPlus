@@ -38,10 +38,10 @@ void RandomTicker::Tick(WorldManager& _world, OccupancyHandler* _occ) {
 	auto& rand = _world.rand;
 
 	for (auto& chunk : wanted) {
-		Int2 chunkOrigin = { chunk->cpos.x * 16, chunk->cpos.z * 16 };
+		const Int2 chunkOrigin = { chunk->cpos.x * 16, chunk->cpos.z * 16 };
 
 		// Lightning
-		if (weather && weather->IsRaining() && weather->IsThundering() && rand.NextInt(100000)) {
+		if (weather && weather->IsRaining() && weather->IsThundering() && rand.NextInt(100000) == 0) {
 			uint32_t r = NextHash();
 			const Int2 column = { chunkOrigin.x + int(r & 15), chunkOrigin.z + int((r >> 8) & 15) };
 			const int y = _world.FindTopSolidBlock(column);

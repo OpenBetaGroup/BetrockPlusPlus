@@ -641,6 +641,7 @@ target_compile_options(BetrockPlusPlus PRIVATE
         #-Wmissing-field-initializers
         # Multiple declarations of the same function/variable
         -Wredundant-decls
+        -Wreturn-local-addr
         #-Wuseless-cast
         # Comparing floating-point values for equality can be iffy
         #-Wfloat-equal

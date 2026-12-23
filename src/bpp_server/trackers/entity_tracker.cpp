@@ -62,8 +62,8 @@ void EntityTracker::Tick() {
 	for (auto& entityId : deadThisTick) {
 		auto& entry = trackedEntities.at(entityId);
 		DespawnEntityForViewers(entityId, entry);
-		for (auto& [id, otherEntry] : trackedEntities) {
-			if (playerIds.contains(id))
+		if (playerIds.contains(entityId)) {
+			for (auto& [id, otherEntry] : trackedEntities)
 				otherEntry.visibleTo.erase(entityId);
 		}
 		trackedEntities.erase(entityId);
@@ -170,9 +170,10 @@ void EntityTracker::UntrackEntity(Entity* _entity) {
 
 	DespawnEntityForViewers(_entity->id, it->second);
 
-	for (auto& [id, otherEntry] : trackedEntities)
-		if (playerIds.contains(id))
+	if (playerIds.contains(_entity->id)) {
+		for (auto& [id, otherEntry] : trackedEntities)
 			otherEntry.visibleTo.erase(_entity->id);
+	}
 
 	trackedEntities.erase(it);
 	playerIds.erase(_entity->id);
@@ -486,7 +487,7 @@ bool EntityTracker::SpawnEntityForPlayer(EntityId _playerId, TrackedEntry& _enti
 	}
 	default:
 		Logger::Warning << "Unhandled entity type: " << int(_entityEntry.entity->type) << "\n";
-		return true;
+		return false;
 	}
 	_entityEntry.visibleTo.insert(_playerId);
 
