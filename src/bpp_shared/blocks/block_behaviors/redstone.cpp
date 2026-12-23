@@ -192,8 +192,11 @@ static bool PlaceTorchLike(WorldManager& _world, Int3 _pos, Entity& _placer, Car
 		return false;
 
 	uint8_t meta = CanTorchAttachTo(_world, target, attachFace) ? GetMetaFromDirection(_blockId, attachFace) : 0;
-
-	return GenericPlace(_world, _pos, _placer, _face, _blockId, meta);
+	if (!GenericPlace(_world, _pos, _placer, _face, _blockId, 0))
+		return false;
+	if (meta != 0 && _world.GetBlockId(target) == _blockId)
+		_world.SetMeta(target, meta);
+	return true;
 }
 
 static void NotifyAttachedSupportBlock(WorldManager& _world, Int3 _pos, BlockType _blockId, uint8_t _meta) {
@@ -299,7 +302,7 @@ void RegisterRedstoneBehaviors() {
 		    _world.SetMeta(_pos, newMeta);
 		    NotifyAttachedSupportBlock(_world, _pos, BLOCK_BUTTON_STONE, newMeta);
 		    if (_world.tickScheduler)
-		    	_world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_BUTTON_STONE, 20);
+			    _world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_BUTTON_STONE, 20);
 		    //if (_world.onWorldEvent)
 		    //    _world.onWorldEvent(PacketData::WorldEvent::DISPENSER_CLICK_EMPTY, _pos, 0, _triggeringSession);
 		},
@@ -614,6 +617,20 @@ void RegisterRedstoneBehaviors() {
 		blockBehaviors[BLOCK_LEVER].onBlockClicked(_world, _pos, _triggeringSession);
 		return false;
 	},
+	blockBehaviors[BLOCK_LEVER].onBlockRemoval = [](WorldManager& _world, Int3 _pos) -> void {
+	    const uint8_t meta = _world.GetMetadata(_pos);
+	    if (!(meta & 0b1000))
+		    return;
+	    _world.NotifyNeighborsOfUpdate(_pos, BLOCK_LEVER);
+	    NotifyAttachedSupportBlock(_world, _pos, BLOCK_LEVER, meta);
+	};
+	blockBehaviors[BLOCK_BUTTON_STONE].onBlockRemoval = [](WorldManager& _world, Int3 _pos) -> void {
+		const uint8_t meta = _world.GetMetadata(_pos);
+		if (!(meta & 0b1000))
+			return;
+		_world.NotifyNeighborsOfUpdate(_pos, BLOCK_BUTTON_STONE);
+		NotifyAttachedSupportBlock(_world, _pos, BLOCK_BUTTON_STONE, meta);
+	};
 
 	blockBehaviors[BLOCK_TORCH].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
 	                                               Cardinal::Value _face, BlockType _blockId,
@@ -807,7 +824,7 @@ void RegisterRedstoneBehaviors() {
 		if (!noteblockTe)
 			return;
 		noteblockTe->note = (noteblockTe->note + 1) % 25;
-		
+
 		// Update the chunk the noteblock is in
 		if (noteblockTe->chunk)
 			noteblockTe->chunk->isModified = true;

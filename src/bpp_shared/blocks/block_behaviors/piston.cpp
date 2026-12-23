@@ -264,6 +264,7 @@ static bool IsProvidingPowerTo(WorldManager& _world, Int3 _src, Cardinal::Value 
 	}
 	case BLOCK_LEVER:
 	case BLOCK_BUTTON_STONE:
+	case BLOCK_RAIL_DETECTOR:
 		return (meta & 8) != 0;
 	case BLOCK_PRESSURE_PLATE_STONE:
 	case BLOCK_PRESSURE_PLATE_WOOD:
@@ -436,6 +437,13 @@ void RegisterPistonBehaviors() {
 		// Forward to the base, respecting its ignore flag like Java does
 		if (!ignoreUpdates[baseId == BLOCK_PISTON_STICKY ? 1 : 0])
 			UpdatePistonState(_world, basePos);
+	};
+
+	blockBehaviors[BLOCK_PISTON_HEAD].onBlockRemoval = [](WorldManager& _world, Int3 _pos) -> void {
+		Int3 basePos = _pos - GetDirectionVectorFromMeta(_world.GetMetadata(_pos));
+		BlockType baseId = _world.GetBlockId(basePos);
+		if ((baseId == BLOCK_PISTON || baseId == BLOCK_PISTON_STICKY) && PistonPowered(_world.GetMetadata(basePos)))
+			BreakAndDropBlock(_world, basePos);
 	};
 
 	// Breaking the head breaks the base
