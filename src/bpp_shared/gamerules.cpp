@@ -144,8 +144,9 @@ Entry* GetEntry(const Id _id) {
 }
 
 const Type& GetRaw(const Id _id) {
+	static const Type kEmpty{};
 	const Entry* e = R().Find(_id);
-	return e ? e->value : Type{};
+	return e ? e->value : kEmpty;
 }
 
 bool SetRaw(const Id _id, const Type& _value) {

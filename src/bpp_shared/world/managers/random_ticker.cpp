@@ -41,7 +41,7 @@ void RandomTicker::Tick(WorldManager& _world, OccupancyHandler* _occ) {
 		Int2 chunkOrigin = { chunk->cpos.x * 16, chunk->cpos.z * 16 };
 
 		// Lightning
-		if (rand.NextInt(100000) == 0 && weather && weather->IsRaining() && weather->IsThundering()) {
+		if (weather && weather->IsRaining() && weather->IsThundering() && rand.NextInt(100000)) {
 			uint32_t r = NextHash();
 			const Int2 column = { chunkOrigin.x + int(r & 15), chunkOrigin.z + int((r >> 8) & 15) };
 			const int y = _world.FindTopSolidBlock(column);
@@ -62,10 +62,10 @@ void RandomTicker::Tick(WorldManager& _world, OccupancyHandler* _occ) {
 				// y is the block above the top block
 				int y = _world.FindTopSolidBlock(column);
 				if ((y >= 0 && y < CHUNK_HEIGHT) && chunk->GetBlockLight({ lx, uint8_t(y), lz }) < 10) {
-					Int3 top = { column.x, uint8_t(y), column.z };
-					Int3 below = { column.x, uint8_t(y- 1), column.z };
-					BlockType atId = chunk->GetBlock({ lx, uint8_t(y), lz });
-					BlockType belowId = chunk->GetBlock({ lx, uint8_t(y- 1), lz });
+					const Int3 top = { column.x, uint8_t(y), column.z };
+					const Int3 below = { column.x, uint8_t(y- 1), column.z };
+					const BlockType atId = chunk->GetBlock({ lx, uint8_t(y), lz });
+					const BlockType belowId = chunk->GetBlock({ lx, uint8_t(y- 1), lz });
 					const auto& belowProps = Blocks::blockProperties[belowId];
 					const bool raining = weather && weather->IsRaining();
 
