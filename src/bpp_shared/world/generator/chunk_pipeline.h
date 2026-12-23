@@ -61,7 +61,7 @@ public:
 	void MarkNeedsRelight(Int32_2 _pos);
 	// Queue lighting for _pos, +X, +Z and +X+Z if ready
 	void QueueLightAround(Int32_2 _pos);
-	void PopulateReady(int _maxPopulates);
+	void PopulateReady();
 	void RunBlockingPass(bool _populateAndLight = true);
 	void Forget(const Int32_2 _pos) {
 		committed.erase(_pos);
@@ -116,7 +116,7 @@ private:
 	void PostGenResult(std::shared_ptr<Chunk> _chunk);
 	void PostPopResult(const Int32_2& _pos);
 	void CommitChunk(Int32_2 _pos);
-	void PopulateOnWorker(Int32_2 _pos, WorldWrapper& _wrapper, Chunk& _chunk);
+	void PopulateOnWorker(WorldWrapper& _wrapper, Chunk& _chunk);
 
 	void ProcessResults();
 	void StartPopulation();

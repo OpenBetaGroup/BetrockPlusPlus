@@ -86,7 +86,7 @@ void ChunkPipeline::RunBlockingPass(bool _populateAndLight) {
 		DrainLoadQueue();
 	}
 	if (_populateAndLight) {
-		PopulateReady(INT_MAX);
+		PopulateReady();
 		// Run population and lighting to completion
 		while (JobsPending()) {
 			const size_t queued = requestedPopulation.size() + requestedLighting.size();
@@ -310,45 +310,45 @@ void ChunkPipeline::StartPopulation() {
 	blocked.clear();
 	int started = 0;
 	for (auto it = requestedPopulation.begin(); it != requestedPopulation.end();) {
-		const Int32_2 p = *it;
+		const Int32_2 pos = *it;
 
 		// Unloaded, replaced by a new placeholder, or already populated since it was queued
-		const Chunk* c = world.GetChunkRaw(p);
-		if (!c || c->state.load(std::memory_order_acquire) != ChunkState::Generated || !CanPopulate(p)) {
+		const Chunk* chunkPtr = world.GetChunkRaw(pos);
+		if (!chunkPtr || chunkPtr->state.load(std::memory_order_acquire) != ChunkState::Generated || !CanPopulate(pos)) {
 			it = requestedPopulation.erase(it);
 			continue;
 		}
 		if (started >= MAX_STARTS_PER_TICK || popInFlight >= MAX_IN_FLIGHT)
 			break;
 		bool free = true;
-		ForEachInRegion(p, [&](Int32_2 c) {
-			if (busy.contains(c) || blocked.contains(c))
+		ForEachInRegion(pos, [&](Int32_2 cpos) {
+			if (busy.contains(cpos) || blocked.contains(cpos))
 				free = false;
 		});
 
 		if (free) {
 			// The chunk may have been unloaded since it was requested
-			auto cit = world.chunks.find(p);
+			auto cit = world.chunks.find(pos);
 			std::shared_ptr<Chunk> chunk = cit->second;
 
-			ForEachInRegion(p, [&](Int32_2 c) { busy.insert(c); });
+			ForEachInRegion(pos, [&](Int32_2 cpos) { busy.insert(cpos); });
 			chunk->state.store(ChunkState::Populating, std::memory_order_release);
 			++popInFlight;
 			++started;
 
 			// Grab the 3x3 on the main thread, the wrapper holds shared_ptrs to them
-			auto wrapper = std::make_shared<WorldWrapper>(world, p);
+			auto wrapper = std::make_shared<WorldWrapper>(world, pos);
 			wrapper->GetChunkRegion();
 
-			populatorPool.detach_task([this, p, chunk, wrapper] {
-				PopulateOnWorker(p, *wrapper, *chunk);
+			populatorPool.detach_task([this, pos, chunk, wrapper] {
+				PopulateOnWorker(*wrapper, *chunk);
 				std::lock_guard lk(popDoneMutex);
-				popDone.push_back({ p, wrapper });
+				popDone.push_back({ pos, wrapper });
 			});
 			it = requestedPopulation.erase(it);
 		} else {
 			if (orderAccuratePopulation)
-				ForEachInRegion(p, [&](Int32_2 c) { blocked.insert(c); });
+				ForEachInRegion(pos, [&](Int32_2 cpos) { blocked.insert(cpos); });
 			++it;
 		}
 	}
@@ -460,7 +460,7 @@ uint16_t ChunkPipeline::LightOnWorker(Int32_2 _pos, const ChunkPtrRegion& _regio
 	return touched;
 }
 
-void ChunkPipeline::PopulateOnWorker(Int32_2 _pos, WorldWrapper& _wrapper, Chunk& _chunk) {
+void ChunkPipeline::PopulateOnWorker(WorldWrapper& _wrapper, Chunk& _chunk) {
 	// Reuse generators across chunks (PopulateChunk resets its RNG from the world seed)
 	struct CachedPopulator {
 		int64_t seed = std::numeric_limits<int64_t>::min();
@@ -606,8 +606,7 @@ void ChunkPipeline::CommitChunk(Int32_2 _pos) {
 	tryPopulate(_pos.x - 1, _pos.z - 1);
 }
 
-// TODO: Have _maxPopulates and budget be size_t :p
-void ChunkPipeline::PopulateReady(int _maxPopulates) {
+void ChunkPipeline::PopulateReady() {
 	while (!requestOrder.empty()) {
 		const Int32_2 pos = requestOrder.front();
 		auto it = world.chunks.find(pos);

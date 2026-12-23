@@ -109,8 +109,8 @@ void WorldManager::Tick(const std::vector<std::shared_ptr<PlayerSession>>& _play
 
 	timed(TickTask::ChunkLoading, [&] {
 		if (chunkPipeline)
-			chunkPipeline->PopulateReady(Gamerule::Get<int32_t>(Gamerule::Id::PopulationPerTick));
-		lightManager->ProcessLightQueue(*this, Gamerule::Get<int32_t>(Gamerule::Id::LightUpdatesPerTick));
+			chunkPipeline->PopulateReady();
+		lightManager->ProcessLightQueue(*this, INT32_MAX);
 		if (regionManager)
 			regionManager->PumpPipeline();
 		// Start new loads/generation for the chunks players now want

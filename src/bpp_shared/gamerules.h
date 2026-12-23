@@ -72,8 +72,6 @@ enum class Id {
 	RandomTickSpeed,
 	WaterSourceConversion,
 	// Debug
-	PopulationPerTick,
-	LightUpdatesPerTick,
 	BlockCoordinateLimit,
 
 	// NOTE: Last entry!
