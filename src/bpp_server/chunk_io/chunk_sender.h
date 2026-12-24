@@ -137,6 +137,7 @@ struct ChunkSender {
 			_session.sentChunks.erase(p);
 			_session.flushedChunks.erase(p);
 			_session.pendingBlockChanges.erase(p); // drop queued updates for unloaded chunk
+			_session.staleChunks.erase(p);
 			std::erase_if(subRegionFlight[&_session], [&](const PendingSubRegion& _psr) { return _psr.chunkPos == p; });
 			_session.newlyUnloaded.push_back(p);
 		}
@@ -257,6 +258,7 @@ struct ChunkSender {
 			pc.data.get().Serialize(*_session.stream);
 
 			_session.flushedChunks.insert(pc.pos);
+			_session.staleChunks.erase(pc.pos);
 			_session.newlyFlushed.push_back(pc.pos);
 
 			auto chunkLocked = pc.chunkRef.lock();

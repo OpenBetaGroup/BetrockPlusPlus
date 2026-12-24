@@ -135,6 +135,7 @@ void Server::ResetDimensionState(PlayerSessionMP& _session, Dimension _dim) {
 	_session.newlyFlushed.clear();
 	_session.newlyUnloaded.clear();
 	_session.entityTracker = GetEntityTrackerForDimension(_dim);
+	_session.staleChunks.clear();
 	chunkSender.inFlight.erase(&_session);
 	chunkSender.subRegionFlight.erase(&_session);
 }
