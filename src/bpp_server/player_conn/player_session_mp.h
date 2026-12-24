@@ -48,6 +48,8 @@ struct PlayerSessionMP : PlayerSession, std::enable_shared_from_this<PlayerSessi
 
 	std::unordered_set<Int32_2> sentChunks;
 	std::unordered_set<Int32_2> flushedChunks; // Actually written to stream
+	std::unordered_set<Int32_2> staleChunks;
+	std::optional<Int32_2> lastScan;
 
 	// Chunks that were written to the stream during the last flush() call.
 	std::vector<Int32_2> newlyFlushed;

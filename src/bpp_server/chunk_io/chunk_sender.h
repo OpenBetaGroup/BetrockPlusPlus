@@ -76,13 +76,18 @@ struct ChunkSender {
 
 	size_t Enqueue(PlayerSessionMP& _session, WorldManager& _world, int _batchSize = -1) {
 		// Make sure we can't send invalid lighting
-		_world.lightManager->ProcessLightQueue(_world);
 		if (_batchSize < 0)
 			_batchSize = static_cast<int>(pool.get_thread_count()) * 2;
 		int cx = int(std::floor(_session.position.x)) >> 4;
 		int cz = int(std::floor(_session.position.z)) >> 4;
 
 		int radius = _world.GetViewRadius();
+
+		const Int32_2 center{ cx, cz };
+		const size_t full = size_t(radius * 2 + 1) * size_t(radius * 2 + 1);
+		if (_session.lastScan == center && _session.sentChunks.size() == full)
+			return 0;
+		_session.lastScan = center;
 
 		std::vector<Int32_2> toSend;
 		const bool limitCoords = Gamerule::Get<bool>(Gamerule::Id::BlockCoordinateLimit);
@@ -91,21 +96,15 @@ struct ChunkSender {
 				Int32_2 p{ cx + dx, cz + dz };
 				if (limitCoords && !IsChunkInWorldBounds(p))
 					continue;
-				if (!_world.chunks.contains(p))
-					continue;
 				if (_session.sentChunks.contains(p))
 					continue;
 				// Wait for our neighbors to be lit too, they write into our borders
 				bool final = true;
-				for (int nx = -1; nx <= 1 && final; ++nx)
-					for (int nz = -1; nz <= 1 && final; ++nz) {
-						const Int32_2 q{ p.x + nx, p.z + nz };
-						if (limitCoords && !IsChunkInWorldBounds(q))
-							continue;
-						const Chunk* c = _world.GetChunkRaw(q);
-						if (!c || c->state.load(std::memory_order_acquire) != ChunkState::Lit)
-							final = false;
-					}
+				if (limitCoords && !IsChunkInWorldBounds(p))
+					continue;
+				const Chunk* c = _world.GetChunkRaw(p);
+				if (!c || c->state.load(std::memory_order_acquire) != ChunkState::Lit)
+					final = false; 
 				if (!final)
 					continue;
 				toSend.push_back(p);
@@ -125,6 +124,10 @@ struct ChunkSender {
 			if (std::abs(p.x - cx) > radius || std::abs(p.z - cz) > radius)
 				toUnload.push_back(p);
 		}
+		for (auto& p : _session.staleChunks) {
+			if (!_session.sentChunks.contains(p) && (std::abs(p.x - cx) > radius || std::abs(p.z - cz) > radius))
+				toUnload.push_back(p);
+		}
 		for (auto& p : toUnload) {
 			Packet::SetChunkVisibility vis;
 			vis.pos.x = p.x;
@@ -134,6 +137,7 @@ struct ChunkSender {
 			_session.sentChunks.erase(p);
 			_session.flushedChunks.erase(p);
 			_session.pendingBlockChanges.erase(p); // drop queued updates for unloaded chunk
+			std::erase_if(subRegionFlight[&_session], [&](const PendingSubRegion& _psr) { return _psr.chunkPos == p; });
 			_session.newlyUnloaded.push_back(p);
 		}
 
@@ -146,6 +150,9 @@ struct ChunkSender {
 		            queue.end());
 
 		// Rebuild toSend, excluding chunks that already have an in-flight job.
+		if (!toSend.empty())
+			_world.lightManager->ProcessLightQueue(_world);
+
 		int submitted = 0;
 		for (auto& p : toSend) {
 			if (_batchSize > 0 && queue.size() >= static_cast<size_t>(_batchSize))

@@ -289,7 +289,10 @@ void Server::InitializeWorldHooks() {
 			for (auto& session : players) {
 				if (session->dimension != dim || !session->sentChunks.erase(_p))
 					continue;
-				session->flushedChunks.erase(_p);
+				if (session->flushedChunks.erase(_p)) {
+					IndexRemoveChunk(*session, _p);
+					session->staleChunks.insert(_p);
+				}
 				session->pendingBlockChanges.erase(_p);
 				chunkSender.Cancel(*session, _p);
 			}
