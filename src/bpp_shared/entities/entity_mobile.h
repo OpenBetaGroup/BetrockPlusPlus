@@ -83,7 +83,7 @@ public:
 		this->maxHealth = _health;
 	}
 	bool CanBePushed() override {
-		return true;
+		return !this->isDead;
 	}
 	int GetHeartsHealth() const {
 		return this->health;

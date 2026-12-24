@@ -479,7 +479,7 @@ void MobileEntity::Tick() {
 	// Timer for the death animation
 	if (health <= 0) {
 		this->deathTime++;
-		isDead = deathTime >= 20;
+		isDead = deathTime > 20;
 	}
 
 	// Blocked entities drop their inputs
