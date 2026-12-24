@@ -6,51 +6,80 @@
 */
 
 #pragma once
+#include "base_types.h"
 #include "numeric_structs.h"
 #include <memory>
 #include <span>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
-struct PlayerSession;
+
+struct PlayerSession; // Forward decl
+
+struct Viewer {
+	Int32_2 center;
+	TickTime seenTick;
+};
+
+struct ChunkCounts {
+	int radius = 0;
+	std::unordered_map<Int32_2, uint16_t> counts;
+
+	void Add(Int32_2 _cpos) {
+		for (int x = -radius; x <= radius; ++x)
+			for (int z = -radius; z <= radius; ++z)
+				counts[{ _cpos.x + x, _cpos.z + z }]++;
+	}
+	void Remove(Int32_2 _cpos) {
+		for (int x = -radius; x <= radius; ++x)
+			for (int z = -radius; z <= radius; ++z)
+				if (auto it = counts.find({ _cpos.x + x, _cpos.z + z }); it != counts.end() && it->second-- == 0)
+					counts.erase(it);
+	}
+
+	void Refresh() {
+		counts.clear();
+	}
+};
 
 struct OccupancyHandler {
 	void Update(std::span<const std::shared_ptr<PlayerSession>> _current);
-	void AddOccupancy(std::shared_ptr<PlayerSession> _session);
-	void RemoveOccupancy(std::shared_ptr<PlayerSession> _session);
-	void RefreshOccupancy(Int32_2 _cpos);
 	void SetOccupancyDistance(int _simulationDistance, int _renderDistance);
-	const std::unordered_set<Int32_2>& GetOccupied() const {
-		return occupied;
+	
+	void AddAll(Int32_2 _cpos) {
+		occupied.Add(_cpos);
+		spawnable.Add(_cpos);
+		render.Add(_cpos);
 	}
-	const std::unordered_set<Int32_2>& GetSpawnable() const {
-		return spawnable;
+
+	void RemoveAll(Int32_2 _cpos) {
+		occupied.Remove(_cpos);
+		spawnable.Remove(_cpos);
+		render.Remove(_cpos);
 	}
-	const std::unordered_set<Int32_2>& GetRender() const {
-		return render;
+
+	void RefreshAll() {
+		occupied.Refresh();
+		spawnable.Refresh();
+		render.Refresh();
+		viewers.clear();
+	}
+
+	const std::unordered_map<Int32_2, uint16_t>& GetOccupied() const {
+		return occupied.counts;
+	}
+	const std::unordered_map<Int32_2, uint16_t>& GetSpawnable() const {
+		return spawnable.counts;
+	}
+	const std::unordered_map<Int32_2, uint16_t>& GetRender() const {
+		return render.counts;
 	}
 
 private:
-	struct ChunkOccupancy {
-		std::vector<std::shared_ptr<PlayerSession>> playersInChunk;
-		std::unordered_set<Int32_2> occupiedChunks;
-		std::unordered_set<Int32_2> spawnChunks;
-		std::unordered_set<Int32_2> render;
-	};
+	ChunkCounts occupied;
+	ChunkCounts spawnable;
+	ChunkCounts render;
+	TickTime tick;
 
-	struct PlayerDiff {
-		std::vector<std::shared_ptr<PlayerSession>> added;
-		std::vector<std::shared_ptr<PlayerSession>> removed;
-	};
-	std::unordered_map<Int32_2, ChunkOccupancy> occupantMap;
-	std::unordered_set<std::shared_ptr<PlayerSession>> occupants;
-
-	PlayerDiff DiffPlayers(std::span<const std::shared_ptr<PlayerSession>> _current);
-	int occupancyDistance = 0;
-	int spawnDistance = 0;
-	int renderDistance = 0;
-	std::unordered_set<Int32_2> occupied;
-	std::unordered_set<Int32_2> spawnable;
-	std::unordered_set<Int32_2> render;
-	bool dirty = true;
+	std::unordered_map<const PlayerSession*, Viewer> viewers;
 };

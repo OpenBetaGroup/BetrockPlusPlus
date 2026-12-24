@@ -141,9 +141,9 @@ void EntitySpawner::TrySpawnEntities(WorldManager& _world, OccupancyHandler* _oc
 	// Only populated chunks can spawn mobs or count towards the cap
 	std::vector<Int32_2> chunksToSpawnIn;
 	for (auto& cpos : _occ->GetSpawnable()) {
-		auto* chunk = _world.GetChunkRaw(cpos);
+		auto* chunk = _world.GetChunkRaw(cpos.first);
 		if (chunk && chunk->state.load() == ChunkState::Lit)
-			chunksToSpawnIn.push_back(cpos);
+			chunksToSpawnIn.push_back(cpos.first);
 	}
 	if (chunksToSpawnIn.empty())
 		return;

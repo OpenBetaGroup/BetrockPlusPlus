@@ -259,10 +259,10 @@ void WorldManager::UpdateLoadRadius() {
 
 	// Add placeholders for chunks we want
 	for (const auto& pos : wanted) {
-		if (!chunks.contains(pos)) {
+		if (!chunks.contains(pos.first)) {
 			auto c = std::make_shared<Chunk>();
-			c->cpos = pos;
-			chunks.emplace(pos, std::move(c));
+			c->cpos = pos.first;
+			chunks.emplace(pos.first, std::move(c));
 		}
 	}
 

@@ -29,7 +29,7 @@ void RandomTicker::Tick(WorldManager& _world, OccupancyHandler* _occ) {
 	// Build our wanted set, sized by the simulation distance
 	this->wanted.clear();
 	for (auto& chunkPos : _occ->GetOccupied()) {
-		auto chunk = _world.GetChunkRaw(chunkPos);
+		auto chunk = _world.GetChunkRaw(chunkPos.first);
 		if (chunk && chunk->state.load() == ChunkState::Lit)
 			wanted.push_back(chunk);
 	}
