@@ -51,7 +51,7 @@ void OccupancyHandler::Update(std::span<const std::shared_ptr<PlayerSession>> _c
 
 void OccupancyHandler::SetOccupancyDistance(int _simulationDistance, int _renderDistance) {
 	occupied.radius = _simulationDistance;
-	render.radius = _renderDistance + 2;
+	render.radius = _renderDistance + 1;
 	spawnable.radius = std::min(8, _simulationDistance);
 	RefreshAll();
 }

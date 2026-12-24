@@ -44,7 +44,8 @@ void Chunk::GenerateHeightMapColumn(UInt8_2 _pos, bool _hasSky) {
 			y &= ~(SUB_CHUNK_SIZE - 1);
 			continue;
 		}
-		if (Blocks::blockProperties[sub.GetBlock(SubChunk::LocalIndex({ _pos.x, uint8_t(y), _pos.z }))].lightOpacity > 0) {
+		if (Blocks::blockProperties[sub.GetBlock(SubChunk::LocalIndex({ _pos.x, uint8_t(y), _pos.z }))].lightOpacity >
+		    0) {
 			SetHeightValue(_pos, uint8_t(y + 1));
 			return;
 		}
@@ -313,6 +314,7 @@ void SubChunk::Reset() {
 	blockLight.reset();
 	skyLight.reset();
 	blockFill = BLOCK_AIR;
+	tickState = TickState::Unknown;
 	metaFill = 0;
 	blockLightFill = 0;
 	skyLightFill = 15;
@@ -324,6 +326,7 @@ void SubChunk::CopyFrom(const SubChunk& _other) {
 	blockLight = CopyLayer(_other.blockLight);
 	skyLight = CopyLayer(_other.skyLight);
 	blockFill = _other.blockFill;
+	tickState = TickState::Unknown;
 	metaFill = _other.metaFill;
 	blockLightFill = _other.blockLightFill;
 	skyLightFill = _other.skyLightFill;

@@ -263,8 +263,8 @@ void EntityManager::TickEntityAndPassenger(const std::shared_ptr<Entity>& _entit
 }
 
 void EntityManager::Tick(TickProfiler* _profiler) {
-	// Snapshot weak refs so mid-tick spawn/despawn cannot invalidate iteration,
-	// without the full shared_ptr vector copy every tick.
+	RefreshPlayerPositions();
+
 	std::vector<std::weak_ptr<Entity>> toTick;
 	toTick.reserve(entities.size());
 	for (const auto& entity : entities)

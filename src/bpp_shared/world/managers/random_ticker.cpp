@@ -8,10 +8,10 @@
 #include "random_ticker.h"
 #include "blocks/block_behaviors.h"
 #include "entities/entity_lightning_bolt.h"
+#include "helpers/prefetch.h"
+#include "occupancy.h"
 #include "player/player_session.h"
 #include "world/world.h"
-#include "occupancy.h"
-#include "helpers/prefetch.h"
 #include <array>
 #include <cmath>
 #include <unordered_map>
@@ -21,6 +21,15 @@ static std::array<bool, 256> BuildTickFlags() {
 	for (int i = 0; i < BLOCK_MAX; i++)
 		flags[size_t(uint8_t(i))] = Blocks::blockProperties[i].ticksOnLoad;
 	return flags;
+}
+
+static bool HasTickable(const SubChunk& _section, const std::array<bool, 256>& _flags) {
+	if (!_section.blocks)
+		return _flags[uint8_t(_section.blockFill)];
+	for (int i = 0; i < BLOCK_MAX; i++)
+		if (_flags[size_t(i)] && _section.blocks->counts[size_t(i)])
+			return true;
+	return false;
 }
 
 void RandomTicker::Tick(WorldManager& _world, OccupancyHandler* _occ) {
@@ -46,8 +55,8 @@ void RandomTicker::Tick(WorldManager& _world, OccupancyHandler* _occ) {
 			const Int2 column = { chunkOrigin.x + int(r & 15), chunkOrigin.z + int((r >> 8) & 15) };
 			const int y = _world.FindTopSolidBlock(column);
 			if (_world.CanRainHitSpot({ column.x, y, column.z })) {
-				_world.entityManager->AddEntity(std::make_shared<LightningEntity>(
-				    &_world, Vec3{ double(column.x), double(y), double(column.z) }));
+				_world.entityManager->AddEntity(
+				    std::make_shared<LightningEntity>(&_world, Vec3{ double(column.x), double(y), double(column.z) }));
 			}
 		}
 
@@ -63,14 +72,14 @@ void RandomTicker::Tick(WorldManager& _world, OccupancyHandler* _occ) {
 				int y = _world.FindTopSolidBlock(column);
 				if ((y >= 0 && y < CHUNK_HEIGHT) && chunk->GetBlockLight({ lx, uint8_t(y), lz }) < 10) {
 					const Int3 top = { column.x, uint8_t(y), column.z };
-					const Int3 below = { column.x, uint8_t(y- 1), column.z };
+					const Int3 below = { column.x, uint8_t(y - 1), column.z };
 					const BlockType atId = chunk->GetBlock({ lx, uint8_t(y), lz });
-					const BlockType belowId = chunk->GetBlock({ lx, uint8_t(y- 1), lz });
+					const BlockType belowId = chunk->GetBlock({ lx, uint8_t(y - 1), lz });
 					const auto& belowProps = Blocks::blockProperties[belowId];
 					const bool raining = weather && weather->IsRaining();
 
 					if (raining && atId == BLOCK_AIR && belowId != BLOCK_AIR && belowId != BLOCK_ICE &&
-						belowProps.isOpaqueCube && belowProps.material.isSolid)
+					    belowProps.isOpaqueCube && belowProps.material.isSolid)
 						_world.SetBlock(top, BLOCK_SNOW_LAYER);
 
 					if (belowId == BLOCK_WATER_STILL && chunk->GetMeta({ lx, uint8_t(y - 1), lz }) == 0)
@@ -82,20 +91,32 @@ void RandomTicker::Tick(WorldManager& _world, OccupancyHandler* _occ) {
 		constexpr int TICKS_PER_CHUNK = 80;
 		uint8_t picksX[TICKS_PER_CHUNK] = {}, picksY[TICKS_PER_CHUNK] = {}, picksZ[TICKS_PER_CHUNK] = {};
 
+		int pickCount = 0;
+
+		for (SubChunk& section : chunk->subChunks)
+			if (section.tickState == SubChunk::TickState::Unknown)
+				section.tickState = HasTickable(section, tickFlags) ? SubChunk::TickState::Yes
+				                                                    : SubChunk::TickState::No;
+
 		// Start loading things into the cpu cache
 		// And pick our block positions
 		for (int i = 0; i < TICKS_PER_CHUNK; i++) {
 			uint32_t randomBlockPos = NextHash();
-			picksX[i] = uint8_t(randomBlockPos & 15);
-			picksZ[i] = uint8_t((randomBlockPos >> 8) & 15);
-			picksY[i] = uint8_t((randomBlockPos >> 16) & 127);
-			const SubChunk& section = chunk->subChunks[size_t(picksY[i] >> 4)];
+			const uint8_t posY = uint8_t((randomBlockPos >> 16) & 127);
+			const SubChunk& section = chunk->subChunks[size_t(posY >> 4)];
+			if (section.tickState == SubChunk::TickState::No)
+				continue;
+			picksX[pickCount] = uint8_t(randomBlockPos & 15);
+			picksZ[pickCount] = uint8_t((randomBlockPos >> 8) & 15);
+			picksY[pickCount] = posY;
 			if (section.blocks)
-				Prefetch(&section.blocks->types[size_t(SubChunk::LocalIndex({ picksX[i], picksY[i], picksZ[i] }))]);
+				Prefetch(&section.blocks->types[size_t(
+				    SubChunk::LocalIndex({ picksX[pickCount], picksY[pickCount], picksZ[pickCount] }))]);
+			pickCount++;
 		}
 
 		// Tick our picks
-		for (int i = 0; i < TICKS_PER_CHUNK; i++) {
+		for (int i = 0; i < pickCount; i++) {
 			const uint8_t posX = picksX[i], posY = picksY[i], posZ = picksZ[i];
 			auto block = chunk->GetBlock({ posX, posY, posZ });
 			if (!tickFlags[uint8_t(block)])

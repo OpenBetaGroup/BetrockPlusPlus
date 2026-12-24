@@ -29,6 +29,12 @@ struct SubChunk {
 
 	using NibbleLayer = PackedArray<VOLUME, 4>;
 
+	enum class TickState : uint8_t {
+		Unknown,
+		No,
+		Yes
+	};
+
 	// Null = uniform, see the matching fill below
 	std::unique_ptr<BlockLayer> blocks;
 	// Invariant: non-null exactly when blocks is non-null
@@ -38,6 +44,7 @@ struct SubChunk {
 
 	// What a null layer reads as. Defaults to air, no meta, no block light and full sky light.
 	BlockType blockFill = BLOCK_AIR;
+	TickState tickState = TickState::Unknown;
 	uint8_t metaFill : 4 = 0;
 	uint8_t blockLightFill : 4 = 0;
 	uint8_t skyLightFill : 4 = 15;
@@ -74,6 +81,7 @@ struct SubChunk {
 		--blocks->counts[size_t(slot)];
 		++blocks->counts[size_t(_val)];
 		slot = _val;
+		tickState = TickState::Unknown;
 	}
 	inline void SetMeta(int _idx, uint8_t _val) {
 		_val &= 0x0Fu;
@@ -106,6 +114,7 @@ struct SubChunk {
 	inline void FillBlocks(BlockType _val) {
 		blocks.reset();
 		blockFill = _val;
+		tickState = TickState::Unknown;
 	}
 	inline void FillMeta(uint8_t _val) {
 		meta.reset();
@@ -126,6 +135,7 @@ struct SubChunk {
 		blocks->counts.fill(0);
 		for (BlockType b : blocks->types)
 			++blocks->counts[size_t(b)];
+		tickState = TickState::Unknown;
 	}
 	// Number of voxels of this type in the slice
 	inline int CountBlock(BlockType _type) const {
@@ -144,6 +154,7 @@ struct SubChunk {
 			--blocks->counts[size_t(p[i])];
 		std::fill_n(p, _count, _type);
 		blocks->counts[size_t(_type)] += uint16_t(_count);
+		tickState = TickState::Unknown;
 	}
 	// Finds blocks in subchunk-local space
 	// Appends the subchunk-local position of every voxel of this type. Returns how many were added.
