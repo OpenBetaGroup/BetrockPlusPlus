@@ -33,7 +33,7 @@ struct ChunkCounts {
 	void Remove(Int32_2 _cpos) {
 		for (int x = -radius; x <= radius; ++x)
 			for (int z = -radius; z <= radius; ++z)
-				if (auto it = counts.find({ _cpos.x + x, _cpos.z + z }); it != counts.end() && it->second-- == 0)
+				if (auto it = counts.find({ _cpos.x + x, _cpos.z + z }); it != counts.end() && --it->second == 0)
 					counts.erase(it);
 	}
 
@@ -79,7 +79,8 @@ private:
 	ChunkCounts occupied;
 	ChunkCounts spawnable;
 	ChunkCounts render;
-	TickTime tick;
+	TickTime tick = 0;
+	std::vector<const PlayerSession*> toErase;
 
 	std::unordered_map<const PlayerSession*, Viewer> viewers;
 };

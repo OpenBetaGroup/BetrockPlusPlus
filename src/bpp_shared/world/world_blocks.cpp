@@ -147,8 +147,8 @@ void WorldManager::SetBlock(const Int3 _wpos, const BlockType _blockType, const 
 
 	// Unlight before changing the block
 	if (changesLighting) {
-		lightManager->UnlightAt(_wpos.x, _wpos.y, _wpos.z, LightType::Block, *this);
-		lightManager->UnlightAt(_wpos.x, _wpos.y, _wpos.z, LightType::Sky, *this);
+		lightManager->ScheduleUnlightUpdate({ _wpos.x, _wpos.y, _wpos.z }, LightType::Block, chunk->GetBlockLight(local));
+		lightManager->ScheduleUnlightUpdate({ _wpos.x, _wpos.y, _wpos.z }, LightType::Sky, chunk->GetSkyLight(local));
 	}
 
 	// Then finally set the new block
@@ -174,8 +174,9 @@ void WorldManager::SetBlock(const Int3 _wpos, const BlockType _blockType, const 
 			newHeight = chunk->GetHeightValue(localXz);
 			if (newHeight > oldHeight) {
 				// Notify the BFS that all blocks from y down to oldHeight need updating
-				for (int sy = oldHeight; sy <= newHeight; ++sy)
-					lightManager->UnlightAt(pos.x, sy, pos.z, LightType::Sky, *this);
+				for (int sy = oldHeight; sy <= newHeight; ++sy) {
+					lightManager->ScheduleUnlightUpdate({ pos.x, sy, pos.z }, LightType::Sky, chunk->GetSkyLight({localXz.x, uint8_t(sy), localXz.z}));
+				}
 			} else if (newHeight < oldHeight) {
 				// Height fell
 				for (int sy = newHeight; sy < oldHeight; ++sy)

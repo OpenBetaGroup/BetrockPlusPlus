@@ -80,7 +80,8 @@ struct ChunkCache {
 	}
 
 	// Refresh the entire 3x3 grid around (ncx, ncz) if the center has changed.
-	void Refresh(int _ncx, int _ncz, WorldManager& _world);
+	// Returns false when the center didnt change
+	bool Refresh(int _ncx, int _ncz, WorldManager& _world);
 };
 
 struct Lighter {
@@ -89,16 +90,14 @@ public:
 	static constexpr size_t MIN_LIGHT_QUEUE = 4096;
 
 	Lighter() {
-		// Avoid repeated vector growth/reallocation during propagation bursts
-		// (explosions, mass sky-column removal, etc). Small enough to not
-		// matter at steady-state, big enough to absorb most normal bursts
-		// before the vector has to double.
 		lightQueue.reserve(MIN_LIGHT_QUEUE);
-		unlightQueue.reserve(256);
+		unlightQueue.reserve(MIN_LIGHT_QUEUE);
+		dLightQueue.reserve(MIN_LIGHT_QUEUE);
+		dUnlightQueue.reserve(MIN_LIGHT_QUEUE);
 	}
 
 	void PropagateLightAt(int _x, int _y, int _z, LightType _type, WorldManager& _world, ChunkCache& _cache);
-	void UnlightAt(int _x, int _y, int _z, LightType _type, WorldManager& _world);
+	void UnlightAt(int _x, int _y, int _z, LightType _type, WorldManager& _world, ChunkCache& _cache, int _light);
 
 	// Process up to `maxIterations` light-queue entries this call.
 	bool ProcessLightQueue(WorldManager& _world, int _maxIterations = INT_MAX);
@@ -109,6 +108,12 @@ public:
 			return;
 		if (lightQueue.size() < MAX_LIGHT_QUEUE)
 			lightQueue.push_back({ _pos, _pos, _type });
+	}
+	void ScheduleUnlightUpdate(Int3 _pos, LightType _type, int _light) {
+		if (_pos.y < 0 || _pos.y >= CHUNK_HEIGHT)
+			return;
+		if (unlightQueue.size() < MAX_LIGHT_QUEUE)
+			unlightQueue.push_back({ _pos, _type, _light });
 	}
 
 	// Schedule a region [mn, mx] update with merge/dedup
@@ -153,6 +158,8 @@ public:
 private:
 	std::vector<LightRegion> lightQueue;
 	std::vector<UnlightUpdate> unlightQueue;
+	std::vector<LightRegion> dLightQueue;
+	std::vector<UnlightUpdate> dUnlightQueue;
 	int processingDepth = 0;
 };
 
