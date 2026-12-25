@@ -47,6 +47,9 @@ static void PlayNoteblock(WorldManager& _world, Int3 _pos) {
 	if (!noteblockTe)
 		return;
 
+	if (_world.GetBlockId(_pos.WithOffset(Cardinal::Value::Up)) != BLOCK_AIR)
+		return;
+
 	BlockType belowBlock = _world.GetBlockId(_pos.WithOffset(Cardinal::Value::Down));
 	switch (Blocks::blockProperties[belowBlock].material.type) {
 	case MaterialType::Wood:
@@ -618,11 +621,11 @@ void RegisterRedstoneBehaviors() {
 		return false;
 	},
 	blockBehaviors[BLOCK_LEVER].onBlockRemoval = [](WorldManager& _world, Int3 _pos) -> void {
-	    const uint8_t meta = _world.GetMetadata(_pos);
-	    if (!(meta & 0b1000))
-		    return;
-	    _world.NotifyNeighborsOfUpdate(_pos, BLOCK_LEVER);
-	    NotifyAttachedSupportBlock(_world, _pos, BLOCK_LEVER, meta);
+		const uint8_t meta = _world.GetMetadata(_pos);
+		if (!(meta & 0b1000))
+			return;
+		_world.NotifyNeighborsOfUpdate(_pos, BLOCK_LEVER);
+		NotifyAttachedSupportBlock(_world, _pos, BLOCK_LEVER, meta);
 	};
 	blockBehaviors[BLOCK_BUTTON_STONE].onBlockRemoval = [](WorldManager& _world, Int3 _pos) -> void {
 		const uint8_t meta = _world.GetMetadata(_pos);
@@ -801,39 +804,37 @@ void RegisterRedstoneBehaviors() {
 			return;
 	};
 
-	blockBehaviors[BLOCK_NOTEBLOCK].onTick = [](WorldManager& _world, Int3 _pos, uint8_t /*_meta*/,
-	                                            Java::Random& /*_random*/) -> void {
-		if (RedstoneManager::IsPositionPowered(_world, _pos) ||
-		    RedstoneManager::IsPositionPowered(_world, _pos.WithOffset(Cardinal::Value::Up)))
-			PlayNoteblock(_world, _pos);
-	};
-
 	blockBehaviors[BLOCK_NOTEBLOCK].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
 	                                                           BlockType _blockId) -> void {
 		if (!RedstoneManager::CanProvidePower(_blockId))
 			return;
 
-		if (RedstoneManager::IsPositionPowered(_world, _pos) ||
-		    RedstoneManager::IsPositionPowered(_world, _pos.WithOffset(Cardinal::Value::Up)))
-			blockBehaviors[BLOCK_NOTEBLOCK].onTick(_world, _pos, 0, _world.rand);
+		auto* noteblockTe = _world.GetTileEntityAs<TileEntityNoteblock>(_pos);
+		if (!noteblockTe)
+			return;
+
+		const bool powered = RedstoneManager::GetBlockPowerProfile(_world, _pos).powered;
+		if (powered && !noteblockTe->previousRedstoneState)
+			PlayNoteblock(_world, _pos);
+		noteblockTe->previousRedstoneState = powered;
 	};
 
 	blockBehaviors[BLOCK_NOTEBLOCK].onBlockClicked = [](WorldManager& _world, Int3 _pos,
 	                                                    PlayerSession* /*_triggeringSession*/) -> void {
+		PlayNoteblock(_world, _pos);
+	};
+
+	blockBehaviors[BLOCK_NOTEBLOCK].onBlockActivated = [](WorldManager& _world, Int3 _pos,
+	                                                      PlayerSession* /*_triggeringSession*/) -> bool {
 		auto noteblockTe = _world.GetTileEntityAs<TileEntityNoteblock>(_pos);
 		if (!noteblockTe)
-			return;
+			return false;
 		noteblockTe->note = (noteblockTe->note + 1) % 25;
 
 		// Update the chunk the noteblock is in
 		if (noteblockTe->chunk)
 			noteblockTe->chunk->isModified = true;
 		PlayNoteblock(_world, _pos);
-	};
-
-	blockBehaviors[BLOCK_NOTEBLOCK].onBlockActivated = [](WorldManager& _world, Int3 _pos,
-	                                                      PlayerSession* _triggeringSession) -> bool {
-		blockBehaviors[BLOCK_NOTEBLOCK].onBlockClicked(_world, _pos, _triggeringSession);
 		return false;
 	};
 }
