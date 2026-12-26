@@ -363,8 +363,10 @@ struct PlaceBlock : BasePacket {
 		_stream.Write(position.z);
 		_stream.Write(face);
 		_stream.Write(item.id);
-		_stream.Write(item.count);
-		_stream.Write(item.data);
+		if (static_cast<int16_t>(item.id) >= 0) {
+			_stream.Write(item.count);
+			_stream.Write(item.data);
+		}
 	}
 
 	void Deserialize(NetworkStream& _stream) override {
@@ -1091,9 +1093,9 @@ struct Explosion : BasePacket {
 		position.z = _stream.Read<double>();
 		radius = _stream.Read<float>();
 		numberOfDestroyedBlocks = _stream.Read<int32_t>();
-		destroyedBlocks.resize(static_cast<size_t>(numberOfDestroyedBlocks));
+		destroyedBlocks.resize(static_cast<size_t>(numberOfDestroyedBlocks) * 3);
 		_stream.ReadBytes(reinterpret_cast<uint8_t*>(destroyedBlocks.data()),
-		                  static_cast<size_t>(numberOfDestroyedBlocks));
+		                  static_cast<size_t>(numberOfDestroyedBlocks) * 3);
 	}
 };
 
