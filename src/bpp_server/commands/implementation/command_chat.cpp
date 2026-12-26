@@ -26,7 +26,7 @@ void SayMessage(const strategos::CmdNode& _cmd, void* _userData) {
 	ctx.server->SendGlobalChatMessage(*message);
 }
 
-// TODO: Still needs to have chat formatting + who sent it!!!!!
+
 void TellMessage(const strategos::CmdNode& _cmd, void* _userData) {
 	auto& ctx = CmdCtx(_userData);
 	auto targetName = ResolveCmdTargetName(_cmd, ctx);
@@ -50,8 +50,9 @@ void TellMessage(const strategos::CmdNode& _cmd, void* _userData) {
 		SendErrorFeedback(ctx, "Empty message!");
 		return;
 	}
-	SendFeedback(ctx, *message);
-	SendCommandFeedback(session.get(), *message);
+	const std::string sender = ctx.sender ? ctx.sender->username : "Server";
+	SendFeedback(ctx, "§7You whisper to " + session->username + ": " + *message);
+	SendCommandFeedback(session.get(), "§7" + sender + " whispers to you: " + *message);
 }
 
 } // namespace
