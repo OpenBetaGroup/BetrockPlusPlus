@@ -303,9 +303,9 @@ bool Lighter::ProcessLightQueue(WorldManager& _world, int _maxIterations) {
 
 	// Add our updates back here
 	if (dLightQueue.size() > 0) 
-		lightQueue.insert(lightQueue.begin(), dLightQueue.begin(), dLightQueue.end());
+		lightQueue.insert(lightQueue.end(), dLightQueue.begin(), dLightQueue.end());
 	if (dUnlightQueue.size() > 0)
-		unlightQueue.insert(unlightQueue.begin(), dUnlightQueue.begin(), dUnlightQueue.end());
+		unlightQueue.insert(unlightQueue.end(), dUnlightQueue.begin(), dUnlightQueue.end());
 	dLightQueue.clear();
 	dUnlightQueue.clear();
 
