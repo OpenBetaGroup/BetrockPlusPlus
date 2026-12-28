@@ -99,12 +99,12 @@ EntitySpawner::EntitySpawner() {
 }
 
 // Picks one entry from the weighted list
-static std::optional<SpawnEntry*> PickWeighted(Java::Random& _rand, SpawnCategory& _category, Biome _biome) {
+static SpawnEntry* PickWeighted(Java::Random& _rand, SpawnCategory& _category, Biome _biome) {
 	int total = 0;
 	auto& spawnList = _category.GetSpawnSpawnListForBiome(_biome);
 
 	if (spawnList.size() == 0)
-		return std::nullopt;
+		return nullptr;
 
 	for (auto& entry : spawnList)
 		total += entry.weight;
@@ -115,7 +115,7 @@ static std::optional<SpawnEntry*> PickWeighted(Java::Random& _rand, SpawnCategor
 		if (roll < 0)
 			return &entry;
 	}
-	return std::nullopt;
+	return nullptr;
 }
 
 static bool IsValidSpawnBlock(WorldManager& _world, Int3 _pos, Material& _material) {
@@ -166,7 +166,7 @@ void EntitySpawner::TrySpawnEntities(WorldManager& _world, OccupancyHandler* _oc
 			const auto biome = _world.GetBiome({ cpos.x << 4, cpos.z << 4 });
 			const auto& picked = PickWeighted(_world.rand, category, biome);
 
-			if (!picked.has_value())
+			if (!picked)
 				continue;
 
 			Int3 anchorPos = { cpos.x * CHUNK_WIDTH + _world.rand.NextInt(CHUNK_WIDTH),
@@ -177,7 +177,7 @@ void EntitySpawner::TrySpawnEntities(WorldManager& _world, OccupancyHandler* _oc
 			if (_world.IsBlockNormalCube(anchorPos) || _world.GetMaterial(anchorPos) != category.spawnMaterial)
 				continue; // Discard this chunk
 
-			const int maxCluster = picked.value()->maxSpawnedInChunk;
+			const int maxCluster = picked->maxSpawnedInChunk;
 			int spawnedThisCluster = 0;
 			for (int group = 0; group < 3 && spawnedThisCluster < maxCluster; group++) {
 				Int3 pos = anchorPos;
@@ -196,7 +196,7 @@ void EntitySpawner::TrySpawnEntities(WorldManager& _world, OccupancyHandler* _oc
 						continue;
 
 					// Reused template instance
-					auto& candidate = picked.value()->entityPtrShared;
+					auto& candidate = picked->entityPtrShared;
 					candidate->world = &_world;
 					candidate->entityManager = _world.entityManager.get();
 
@@ -208,7 +208,7 @@ void EntitySpawner::TrySpawnEntities(WorldManager& _world, OccupancyHandler* _oc
 						continue;
 
 					// Once we confirm a spawn we actually make the new entity
-					std::shared_ptr<Entity> newMob = picked.value()->factory();
+					std::shared_ptr<Entity> newMob = picked->factory();
 					newMob->world = &_world;
 					newMob->entityManager = _world.entityManager.get();
 					newMob->Teleport(position, { rotationYaw, 0.0 });
