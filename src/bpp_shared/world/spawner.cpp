@@ -37,6 +37,15 @@
 #include <optional>
 
 EntitySpawner::EntitySpawner() {
+	// pig
+	// SpawnCategory pig;
+	// pig.spawnListDefault = {
+	// 	{ std::make_shared<PigEntity>(), []() { return std::make_shared<PigEntity>(); }, 10 },
+	// };
+	// pig.spawnListForest = pig.spawnListDefault;
+	// pig.cap = 4000;
+	// categories.push_back(pig);
+
 	// Water
 	SpawnCategory water;
 	water.spawnMaterial = Material::Water();
