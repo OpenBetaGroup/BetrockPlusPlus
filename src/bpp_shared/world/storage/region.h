@@ -61,12 +61,14 @@ public:
 	std::shared_ptr<Chunk> GetChunk(Int32_2 _cpos, ReadStatus& _status);
 	bool InvalidateChunk(Int32_2 _cpos);
 	bool AddChunk(std::shared_ptr<Chunk> _chunk, int64_t _timestamp, std::shared_ptr<const std::vector<Tag>> _entities,
-	              uint64_t _seq);
+	              uint64_t _seq, std::shared_ptr<const std::vector<Tag>> _tileEntities);
 	std::vector<uint8_t> EncodeNbtData(const std::shared_ptr<Chunk>& _chunk, int64_t _timestamp,
-	                                   std::shared_ptr<const std::vector<Tag>> _entities);
+	                                   std::shared_ptr<const std::vector<Tag>> _entities,
+	                                   std::shared_ptr<const std::vector<Tag>> _tileEntities);
 	// The uncompressed NBT a chunk is saved as
 	static std::vector<uint8_t> SerializeNbtData(const std::shared_ptr<Chunk>& _chunk, int64_t _timestamp,
-	                                             std::shared_ptr<const std::vector<Tag>> _entities);
+	                                             std::shared_ptr<const std::vector<Tag>> _entities,
+	                                             std::shared_ptr<const std::vector<Tag>> _tileEntities);
 	std::shared_ptr<Chunk> DecodeNbtData(const std::vector<uint8_t>& _rawData);
 	static std::shared_ptr<Chunk> DecodeDecompressedNbtData(std::vector<uint8_t>& _decompressedData);
 

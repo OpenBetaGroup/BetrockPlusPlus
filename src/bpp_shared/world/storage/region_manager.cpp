@@ -260,15 +260,22 @@ void RegionManager::SaveChunk(const std::shared_ptr<Chunk> _chunk, bool _unloadE
 		std::memcpy(snapshot->heightMap, _chunk->heightMap, sizeof(_chunk->heightMap));
 		std::memcpy(snapshot->temperature, _chunk->temperature, sizeof(_chunk->temperature));
 		std::memcpy(snapshot->humidity, _chunk->humidity, sizeof(_chunk->humidity));
-		snapshot->tileEntities = _chunk->tileEntities;
 	}
 
-	// Entities are wrapped in a shared_ptr<const vector>
+	// Entities
 	std::shared_ptr<const std::vector<Tag>> entities = {};
 	if (world)
 		entities = std::make_shared<const std::vector<Tag>>(
 		    world->entityManager->CollectEntitiesForSave(snapshot->cpos, _unloadEntities));
-	SnapshotContainer container{ std::move(snapshot), std::move(entities), ++nextSaveSeq };
+
+	// Tile entities
+	std::shared_ptr<const std::vector<Tag>> tileEntities;
+	std::vector<Tag> tags;
+	for (auto& tileEntity : _chunk->tileEntities) {
+		tags.push_back(tileEntity->Serialize());
+	}
+	tileEntities = std::make_shared<const std::vector<Tag>>(tags);
+	SnapshotContainer container{ std::move(snapshot), std::move(entities), std::move(tileEntities), ++nextSaveSeq };
 
 	std::lock_guard lk(saveQueueMutex);
 	const Int32_2 cpos = container.chunkSnapshot->cpos;
@@ -280,12 +287,13 @@ void RegionManager::SaveChunk(const std::shared_ptr<Chunk> _chunk, bool _unloadE
 	saveQueue.push_back(std::move(container));
 }
 
+// Requests a chunk to be loaded
 void RegionManager::LoadChunk(const Int32_2 _cpos) {
 	// The newest copy of this chunk is a save still in the queue
 	if (auto queued = FindQueuedSave(_cpos)) {
 		iopool.detach_task([_cpos, saved = std::move(*queued), this]() {
 			try {
-				auto raw = Region::SerializeNbtData(saved.chunkSnapshot, 0, saved.entitySnapshot);
+				auto raw = Region::SerializeNbtData(saved.chunkSnapshot, 0, saved.entitySnapshot, saved.tileEntitySnapshot);
 				auto chunk = Region::DecodeDecompressedNbtData(raw);
 				if (!chunk) {
 					FatalIo("rebuilding a chunk from its queued save failed", _cpos);
@@ -354,14 +362,12 @@ void RegionManager::LoadChunk(const Int32_2 _cpos) {
 	});
 }
 
-std::shared_ptr<Chunk> RegionManager::GetChunk(Int32_2 _cpos) {
+void RegionManager::TakeLoads(std::vector<std::shared_ptr<Chunk>>* _out) {
 	std::lock_guard lk(outChunksMutex);
-	auto it = outChunks.find(_cpos);
-	if (it == outChunks.end())
-		return nullptr;
-	auto chunk = std::move(it->second);
-	outChunks.erase(it);
-	return chunk;
+	for (auto& it : outChunks) {
+		_out->push_back(it.second);
+	}
+	outChunks.clear();
 }
 
 void RegionManager::PumpPipeline() {
@@ -378,6 +384,7 @@ void RegionManager::PumpPipeline() {
 	for (auto& snapshot : toSave) {
 		auto& chunk = snapshot.chunkSnapshot;
 		std::shared_ptr<const std::vector<Tag>> entitySnapshot = snapshot.entitySnapshot; // shared_ptr copy
+		std::shared_ptr<const std::vector<Tag>> tileEntitySnapshot = snapshot.tileEntitySnapshot;
 		Int32_2 rpos{ chunk->cpos.x >> 5, chunk->cpos.z >> 5 };
 		if (!RegionExists(rpos))
 			CreateRegion(rpos);
@@ -399,7 +406,7 @@ void RegionManager::PumpPipeline() {
 			std::lock_guard lk(inFlightMutex);
 			inFlightSaves[chunk->cpos]++;
 		}
-		iopool.detach_task([chunk, region, currentTime, entitySnapshot, seq, this]() {
+		iopool.detach_task([chunk, region, currentTime, entitySnapshot, tileEntitySnapshot, seq, this]() {
 			// No longer in flight once this returns
 			struct Done {
 				RegionManager* rm;
@@ -414,7 +421,7 @@ void RegionManager::PumpPipeline() {
 			try {
 				if (ioFatal.load())
 					return;
-				if (!region->AddChunk(chunk, currentTime, entitySnapshot, seq))
+				if (!region->AddChunk(chunk, currentTime, entitySnapshot, seq, tileEntitySnapshot))
 					FatalIo("AddChunk failed", chunk->cpos);
 				else
 					SetPresence(chunk->cpos, true);

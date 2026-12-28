@@ -28,6 +28,7 @@
 struct SnapshotContainer {
 	std::shared_ptr<Chunk> chunkSnapshot;
 	std::shared_ptr<const std::vector<Tag>> entitySnapshot;
+	std::shared_ptr<const std::vector<Tag>> tileEntitySnapshot;
 	uint64_t seq = 0; // order of SaveChunk calls
 };
 
@@ -88,8 +89,9 @@ struct RegionManager {
 	// Queue a chunk to be loaded
 	void LoadChunk(const Int32_2 _cpos);
 
-	// Returns nullptr until chunk is done loading
-	std::shared_ptr<Chunk> GetChunk(const Int32_2 _cpos);
+	// Adds the pointers to chunks that are done loading to the 
+	// vector pointer assigned to _out
+	void TakeLoads(std::vector<std::shared_ptr<Chunk>>* _out);
 
 	// Drop a pending/finished load result
 	void DiscardChunk(const Int32_2 _cpos);

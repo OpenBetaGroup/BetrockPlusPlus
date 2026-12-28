@@ -55,13 +55,14 @@ size_t InitialDecompressedSize() {
 } // namespace
 
 bool Region::AddChunk(std::shared_ptr<Chunk> _chunk, int64_t _timestamp,
-                      std::shared_ptr<const std::vector<Tag>> _entities, uint64_t _seq) {
+                      std::shared_ptr<const std::vector<Tag>> _entities, uint64_t _seq,
+                      std::shared_ptr<const std::vector<Tag>> _tileEntities) {
 	if (!_chunk) {
 		Logger::Error << "Region::AddChunk: null chunk\n";
 		return false;
 	}
 
-	auto compressed = EncodeNbtData(_chunk, _timestamp, _entities);
+	auto compressed = EncodeNbtData(_chunk, _timestamp, _entities, _tileEntities);
 	if (compressed.empty()) {
 		Logger::Error << "Region::AddChunk: failed to encode chunk (" << _chunk->cpos.x << ", " << _chunk->cpos.z
 		              << ")\n";
@@ -276,14 +277,16 @@ std::shared_ptr<Chunk> Region::GetChunk(Int32_2 _cpos, ReadStatus& _status) {
 }
 
 std::vector<uint8_t> Region::EncodeNbtData(const std::shared_ptr<Chunk>& _chunk, int64_t _timestamp,
-                                           std::shared_ptr<const std::vector<Tag>> _entities) {
-	auto raw = SerializeNbtData(_chunk, _timestamp, std::move(_entities));
+                                           std::shared_ptr<const std::vector<Tag>> _entities,
+                                           std::shared_ptr<const std::vector<Tag>> _tileEntities) {
+	auto raw = SerializeNbtData(_chunk, _timestamp, std::move(_entities), std::move(_tileEntities));
 	// Compress
 	return Deflate::Compress(Deflate::Format::Zlib, raw, 1);
 }
 
 std::vector<uint8_t> Region::SerializeNbtData(const std::shared_ptr<Chunk>& _chunk, int64_t _timestamp,
-                                              std::shared_ptr<const std::vector<Tag>> _entities) {
+                                              std::shared_ptr<const std::vector<Tag>> _entities,
+                                              std::shared_ptr<const std::vector<Tag>> _tileEntities) {
 	// Build a compound tag representing a chunk level entry
 	Tag root(TAG_COMPOUND);
 	Tag level(TAG_COMPOUND, "Level");
@@ -345,10 +348,7 @@ std::vector<uint8_t> Region::SerializeNbtData(const std::shared_ptr<Chunk>& _chu
 	// Nested compound inside a list for tile entities
 	Tag tileEntities(TAG_LIST, TAG_COMPOUND, "TileEntities");
 	auto& tileEntityListEntries = tileEntities.GetList().entries;
-	for (auto& te : _chunk->tileEntities) {
-		if (te)
-			tileEntityListEntries.push_back(te->Serialize());
-	}
+	tileEntityListEntries.insert(tileEntityListEntries.end(), _tileEntities->begin(), _tileEntities->end());
 
 	// Assemble level compound
 	level.Set("xPos", xPos);

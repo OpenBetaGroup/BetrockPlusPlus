@@ -22,8 +22,8 @@
 class WorldManager;
 struct Chunk;
 struct PlayerSession;
-struct WorldWrapper;
 struct ChunkPtrRegion;
+class WorldWrapper;
 
 class ChunkPipeline {
 public:
@@ -77,6 +77,8 @@ private:
 	std::mutex genDoneMutex;
 	std::deque<std::shared_ptr<Chunk>> genDoneQueue;
 
+	// Chunks that are finished loading
+	std::vector<std::shared_ptr<Chunk>> loaded;
 	// Order in which chunks were requested; population follows it
 	std::deque<Int32_2> requestOrder;
 	// Chunks that have reached the front of requestOrder and are eligible to take part in population

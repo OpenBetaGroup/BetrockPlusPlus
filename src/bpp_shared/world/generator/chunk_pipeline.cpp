@@ -147,20 +147,26 @@ void ChunkPipeline::DrainLoadQueue() {
 			it->second->state.store(ChunkState::Unloaded, std::memory_order_release);
 	}
 
-	for (auto& [pos, chunk] : world.chunks) {
-		if (chunk->state.load(std::memory_order_acquire) != ChunkState::Loading)
-			continue;
-		auto loaded = regions->GetChunk(pos);
-		if (!loaded)
+	// Process chunks that loaded this tick
+	regions->TakeLoads(&loaded);
+	for (auto& chunk : loaded) {
+		auto it = world.chunks.find(chunk->cpos);
+
+		// Does this chunk still exist?
+		if (it == world.chunks.end())
 			continue;
 
-		bool wasSpawnChunk = chunk->spawnChunk;
-		chunk = std::move(loaded);
+		// Is this chunk still loading?
+		if (it->second->state.load(std::memory_order_acquire) != ChunkState::Loading)
+			continue;
+
+		// Make sure we save whether this was a spawn chunk
+		bool wasSpawnChunk = it->second->spawnChunk;
+
+		// Move our new chunk over
+		world.chunks[chunk->cpos] = chunk;
 		chunk->spawnChunk = wasSpawnChunk;
 		chunk->refreshLighting = false;
-
-		// Replay any writes that arrived while this chunk was loading.
-		world.ReplayBleedWrites(pos);
 
 		// Register our tile entities
 		world.RegisterChunkTileEntities(chunk.get());
@@ -170,11 +176,12 @@ void ChunkPipeline::DrainLoadQueue() {
 			world.entityManager->CreateEntityFromNbt(entityTag);
 		chunk->entityTags.clear();
 		chunk->entityTags.shrink_to_fit();
-
+		
 		// Check if this lets anything get lit
 		if (chunk->isTerrainPopulated)
-			QueueLightAround(pos);
+			QueueLightAround(chunk->cpos);
 	}
+	loaded.clear(); // This also clears loads that got dropped
 }
 
 void ChunkPipeline::PostPopResult(const Int32_2& _pos) {
