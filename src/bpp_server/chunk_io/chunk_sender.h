@@ -168,7 +168,7 @@ struct ChunkSender {
 					                     Packet::ChunkData data;
 					                     data.pos.x = chunkRef->cpos.x * CHUNK_WIDTH;
 					                     data.pos.z = chunkRef->cpos.z * CHUNK_WIDTH;
-					                     data.compressedData = ChunkSerializer::Serialize(*chunkRef);
+					                     data.compressedData = ChunkSerializer::Serialize(chunkRef);
 					                     return data;
 				                     })
 				                     .share();
@@ -224,9 +224,21 @@ struct ChunkSender {
 		psr.header.size.y = static_cast<uint8_t>(ymax - ymin);
 		psr.header.size.z = static_cast<uint8_t>(zmax - zmin);
 
-		std::shared_ptr<const Chunk> ref = _chunkRef;
+		// This is annoying but the thread sanitizer was bitching!
+		// We need to copy this chunk before giving it to the job incase the main thread touches it
+		// This could happen in a very narrow stretch of time... But its enough to cause issues
+		auto copyChunkData = [&](std::shared_ptr<const Chunk> _from) -> std::shared_ptr<Chunk> {
+			std::shared_ptr<Chunk> to = std::make_shared<Chunk>();
+
+			// We don't care about biome data, and this chunk is just temporary anyways
+			to->CopyStorageFrom(*_from);
+			to->cpos = _from->cpos;
+
+			return to;
+		};
+		std::shared_ptr<Chunk> ref = copyChunkData(_chunkRef);
 		psr.data = pool.submit_task([ref, xmin, xmax, ymin, ymax, zmin, zmax]() {
-			return ChunkSerializer::Serialize(*ref, xmin, xmax + 1, ymin, ymax + 1, zmin, zmax + 1);
+			return ChunkSerializer::Serialize(ref, xmin, xmax + 1, ymin, ymax + 1, zmin, zmax + 1);
 		});
 		subRegionFlight[&_session].push_back(std::move(psr));
 	}

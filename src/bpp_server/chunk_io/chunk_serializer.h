@@ -79,7 +79,7 @@ inline bool Deserialize(Chunk& _chunk, const std::vector<uint8_t>* _data, size_t
 	return true;
 }
 
-inline std::vector<uint8_t> Serialize(const Chunk& _chunk, size_t _xmin = 0, size_t _xmax = CHUNK_WIDTH,
+inline std::vector<uint8_t> Serialize(std::shared_ptr<Chunk> _chunk, size_t _xmin = 0, size_t _xmax = CHUNK_WIDTH,
                                       size_t _ymin = 0, size_t _ymax = CHUNK_HEIGHT, size_t _zmin = 0,
                                       size_t _zmax = CHUNK_WIDTH) {
 	const size_t sizeX = _xmax - _xmin;
@@ -111,7 +111,7 @@ inline std::vector<uint8_t> Serialize(const Chunk& _chunk, size_t _xmin = 0, siz
 
 	for (size_t slabStart = _ymin; slabStart < _ymax;) {
 		const size_t slabEnd = std::min<size_t>(_ymax, (slabStart | (SUB_CHUNK_SIZE - 1)) + 1);
-		const SubChunk& sub = _chunk.subChunks[slabStart >> 4];
+		const SubChunk& sub = _chunk->subChunks[slabStart >> 4];
 
 		const SubChunk::BlockLayer* blockLayer = sub.blocks.get();
 		const SubChunk::NibbleLayer* metaLayer = sub.meta.get();
