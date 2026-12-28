@@ -98,9 +98,8 @@ EntitySpawner::EntitySpawner() {
 	categories.push_back(hostile);
 }
 
-// TODO: Allow returning reference instead of needlessly copying!
 // Picks one entry from the weighted list
-static std::optional<SpawnEntry> PickWeighted(Java::Random& _rand, SpawnCategory& _category, Biome _biome) {
+static std::optional<SpawnEntry*> PickWeighted(Java::Random& _rand, SpawnCategory& _category, Biome _biome) {
 	int total = 0;
 	auto& spawnList = _category.GetSpawnSpawnListForBiome(_biome);
 
@@ -114,7 +113,7 @@ static std::optional<SpawnEntry> PickWeighted(Java::Random& _rand, SpawnCategory
 	for (auto& entry : spawnList) {
 		roll -= entry.weight;
 		if (roll < 0)
-			return entry;
+			return &entry;
 	}
 	return std::nullopt;
 }
@@ -178,7 +177,7 @@ void EntitySpawner::TrySpawnEntities(WorldManager& _world, OccupancyHandler* _oc
 			if (_world.IsBlockNormalCube(anchorPos) || _world.GetMaterial(anchorPos) != category.spawnMaterial)
 				continue; // Discard this chunk
 
-			const int maxCluster = picked.value().maxSpawnedInChunk;
+			const int maxCluster = picked.value()->maxSpawnedInChunk;
 			int spawnedThisCluster = 0;
 			for (int group = 0; group < 3 && spawnedThisCluster < maxCluster; group++) {
 				Int3 pos = anchorPos;
@@ -197,7 +196,7 @@ void EntitySpawner::TrySpawnEntities(WorldManager& _world, OccupancyHandler* _oc
 						continue;
 
 					// Reused template instance
-					auto& candidate = picked.value().entityPtrShared;
+					auto& candidate = picked.value()->entityPtrShared;
 					candidate->world = &_world;
 					candidate->entityManager = _world.entityManager.get();
 
@@ -209,7 +208,7 @@ void EntitySpawner::TrySpawnEntities(WorldManager& _world, OccupancyHandler* _oc
 						continue;
 
 					// Once we confirm a spawn we actually make the new entity
-					std::shared_ptr<Entity> newMob = picked.value().factory();
+					std::shared_ptr<Entity> newMob = picked.value()->factory();
 					newMob->world = &_world;
 					newMob->entityManager = _world.entityManager.get();
 					newMob->Teleport(position, { rotationYaw, 0.0 });
