@@ -112,7 +112,7 @@ bool WolfEntity::AttackEntityFrom(Entity* _entity, int _damage, DamageType _type
 			attackTarget = entityManager->GetEntityByIdShared(_entity->id);
 		}
 	}
-	return false;
+	return true;
 }
 
 std::shared_ptr<Entity> WolfEntity::FindPlayerToAttack() {
@@ -126,7 +126,7 @@ void WolfEntity::TryAttackEntity(Entity& _target, float _distance) {
 	auto activeTarget = attackTarget.lock();
 	if (!activeTarget)
 		return;
-	if (_distance > 2.0f && _distance < 6.0f && rand.NextInt(10) == 0) {
+	if (_distance > 1.5f && _distance < 6.0f && rand.NextInt(10) == 0) {
 		if (this->onGround) {
 			double dx = _target.position.x - position.x;
 			double dz = _target.position.z - position.z;
