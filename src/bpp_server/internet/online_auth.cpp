@@ -47,7 +47,6 @@ bool Authentication::IsRegisteredUsername(std::string _serverId, std::string _us
 		curl_easy_setopt(rawCurl, CURLOPT_CONNECTTIMEOUT, 5L);
 		curl_easy_setopt(rawCurl, CURLOPT_TIMEOUT, 10L);
 		curl_easy_setopt(rawCurl, CURLOPT_PROXY, proxy.c_str());
-		curl_easy_setopt(rawCurl, CURLOPT_PROXYPORT, static_cast<long>(proxyPort));
 
 	    curl_easy_setopt(rawCurl, CURLOPT_WRITEFUNCTION, Curl::DefaultWriteCallback);
 	}
