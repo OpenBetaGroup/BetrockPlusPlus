@@ -31,8 +31,8 @@
 namespace Explosion {
 
 // This function destroys the blocks but does NOT create particle effects / sounds. That is the callers responsibility.
-std::unordered_set<Int3> DoExplosion(WorldManager& _world, Entity* _exploder, Vec3 _position, float _size,
-                                     bool _doFire) {
+std::unordered_set<Int3> DoExplosion(WorldManager& _world, Entity* _exploder, Vec3 _position, float _size, bool _doFire,
+                                     bool _ignoreSpawnProtection) {
 	Java::Random rand;
 	uint8_t rayGridSize = 16;
 	std::unordered_set<Int3> destroyedBlockPositions;
@@ -83,11 +83,11 @@ std::unordered_set<Int3> DoExplosion(WorldManager& _world, Entity* _exploder, Ve
 		destroyedBlockPositions.clear();
 
 	// Do spawn protection check
-	const int radius = Gamerule::Get<int32_t>(Gamerule::Id::SpawnProtectionRadius);
-	if (radius > 0) {
+	const int64_t radius = Gamerule::Get<int32_t>(Gamerule::Id::SpawnProtectionRadius);
+	if (radius > 0 && !_ignoreSpawnProtection) {
 		const Int3 spawn = _world.GetSpawnPoint(/*Adjust=*/false);
 		std::erase_if(destroyedBlockPositions, [&](const Int3& pos) {
-			const int dx = pos.x - spawn.x, dz = pos.z - spawn.z;
+			const int64_t dx = int64_t(pos.x) - spawn.x, dz = int64_t(pos.z) - spawn.z;
 			return dx * dx + dz * dz <= radius * radius;
 		});
 	}

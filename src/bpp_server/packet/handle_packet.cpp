@@ -70,9 +70,12 @@ bool IsValidActionInSpawnRadius(PlayerSessionMP& _session, Server& _server, Int3
 	if (IsOperator(_session, _server))
 		return true;
 
-	Int3 normalPos = _pos - _world.GetSpawnPoint(/*Adjust=*/false);
+	const Int3 spawn = _world.GetSpawnPoint(/*Adjust=*/false);
+	const int64_t dx = int64_t(_pos.x) - spawn.x;
+	const int64_t dz = int64_t(_pos.z) - spawn.z;
+	const int64_t radius = spawnProtection;
 
-	return (normalPos.x * normalPos.x + normalPos.z * normalPos.z) > (spawnProtection * spawnProtection);
+	return dx * dx + dz * dz > radius * radius;
 }
 
 namespace HandlePacket {
@@ -377,6 +380,7 @@ void MineBlock(Packet::MineBlock& _pkt, PlayerSessionMP& _session, WorldManager&
 }
 
 // TODO: This could use a big refactor ngl...
+// Aids: it really could but we are all lazy and it works...
 void PlaceBlock(Packet::PlaceBlock& _pkt, PlayerSessionMP& _session, WorldManager& _world, Runtime& _gameRuntime,
                 Server& _server) {
 	Int3 position = { _pkt.position.x, _pkt.position.y, _pkt.position.z };
@@ -424,22 +428,38 @@ void PlaceBlock(Packet::PlaceBlock& _pkt, PlayerSessionMP& _session, WorldManage
 		}
 	}
 
+	auto canInteract = [&](Int3 _target) -> bool {
+		Vec3& entityPos = _session.entity->position;
+		Vec3 entityEyePos = entityPos.WithOffset(Cardinal::Value::Up, float(_session.entity->GetEyeHeight()));
+		Vec3 blockCenter = { _target.x + 0.5, _target.y + 0.5, _target.z + 0.5 };
+		Vec3 delta = entityEyePos - blockCenter;
+		bool inRange = delta.Length() < MAXIMUM_PLACEMENT_REACH;
+		return inRange && IsValidActionInSpawnRadius(_session, _server, _target, _world, 1);
+	};
+
 	// Function returns true if we can place a block after running the function
 	if (ServerBlock::blockBehaviors[block].onBlockActivated) {
+		if (!canInteract(position)) {
+			resyncBlock(position);
+			return;
+		}
 		if (!ServerBlock::blockBehaviors[block].onBlockActivated(_world, position, _session, _gameRuntime)) {
 			return;
 		}
 	}
 	// The server didn't override our block's behavior so check the base behavior
 	else if (Blocks::blockBehaviors[block].onBlockActivated) {
+		if (!canInteract(position)) {
+			resyncBlock(position);
+			return;
+		}
 		if (!Blocks::blockBehaviors[block].onBlockActivated(_world, position, &_session)) {
 			return;
 		}
 	}
 
-	if (!heldItem) {
+	if (!heldItem)
 		return;
-	}
 
 	// Items skip the block placement check below
 	if (Items::itemBehavior[heldItem->id].onBlockUse && _pkt.face != PacketData::FaceDirection::INVALID_USE) {
