@@ -157,8 +157,9 @@ void PublicServer::LoadConfig() {
 		    { "server-port", "25565" },
 		    //{"allow-nether",true},
 		    { "max-players", "20" },
-		    { "online-mode", "false" },
 		    { "allow-floodgate-prefix", "false" },
+			{ "online-mode", "false" },
+		    { "online-mode-proxy", "http://betacraft.ee:11705" },
 #ifdef BETACRAFT_HEARTBEAT
 		    { "betacraft-heartbeat", "false" },
 		    { "betacraft-name", "A Betrock++ Server" },
@@ -180,6 +181,7 @@ void PublicServer::LoadConfig() {
 	serverPort = config.GetAsNumber<int32_t>("server-port", 25565);
 #ifdef ONLINE_MODE_AUTHENTICATION
 	auth.onlineMode = config.GetAsBoolean("online-mode", false);
+	auth.proxy = config.GetAsString("online-mode-proxy", auth.proxy);
 #endif
 #ifdef BETACRAFT_HEARTBEAT
 	betacraftHeartbeat.Load(config, serverPort);
