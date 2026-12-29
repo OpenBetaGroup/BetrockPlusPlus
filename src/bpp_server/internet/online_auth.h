@@ -22,8 +22,7 @@
 
 struct Authentication {
 	bool onlineMode = false;
-	std::string proxy = "http://betacraft.ee";
-	uint16_t proxyPort = 11705;
+    std::string proxy = "http://betacraft.ee:11705";
 	const std::string baseUrl = "http://www.minecraft.net/game";
 	std::string GenerateAuthHash();
 	bool IsRegisteredUsername(std::string _serverId, std::string _username);
