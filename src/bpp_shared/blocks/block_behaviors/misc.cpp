@@ -288,6 +288,10 @@ void RegisterMiscBehaviors() {
 			return;
 
 		DropItemAt(_world, _pos, static_cast<Items::Id>(int16_t(te->recordItemId)), /*count=*/1, 0);
+
+		// Tell clients to stop the music
+		if (_world.onWorldEvent)
+			_world.onWorldEvent(PacketData::WorldEvent::RECORD_PLAY, _pos, 0, nullptr);
 	};
 
 	// Stairs
