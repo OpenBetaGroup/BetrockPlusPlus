@@ -24,7 +24,7 @@
 #include "generator/chunk_pipeline.h"
 #include "helpers/aabb.h"
 #include "helpers/concurrency.h"
-#include "helpers/explosion.h"
+#include "world/explosion.h"
 #include "inventory/inventory.h"
 #include "items/item_properties.h"
 #include "java_math.h"

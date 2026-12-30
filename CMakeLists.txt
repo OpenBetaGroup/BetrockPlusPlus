@@ -262,6 +262,7 @@ set(SHARED_SOURCES
     src/bpp_shared/world/generator/chunk_pipeline.cpp
     src/bpp_shared/world/managers/random_ticker.cpp
     src/bpp_shared/world/occupancy.cpp
+    src/bpp_shared/world/explosion.cpp
 
     # Dimensions
     src/bpp_shared/world/dimension/nether/dimension_nether.cpp
@@ -314,9 +315,9 @@ set(SHARED_SOURCES
     src/bpp_shared/runtime.cpp
 
     # Generation
-    src/bpp_shared/world/noise/noise_generator.cpp
-    src/bpp_shared/world/noise/noise_perlin.cpp
-    src/bpp_shared/world/noise/noise_simplex.cpp
+    src/bpp_shared/world/generator/noise/noise_generator.cpp
+    src/bpp_shared/world/generator/noise/noise_perlin.cpp
+    src/bpp_shared/world/generator/noise/noise_simplex.cpp
     src/bpp_shared/world/generator/generator.cpp
 
     # Overworld generator
@@ -345,7 +346,6 @@ set(SHARED_SOURCES
 
     # Utilities
     src/bpp_utilities/utilities.cpp
-    src/bpp_shared/helpers/explosion.cpp
     src/bpp_shared/helpers/deflate_pool.cpp
     src/bpp_shared/helpers/direction_fixer.cpp
     src/bpp_shared/enums/biomes.cpp
@@ -449,7 +449,7 @@ include_directories(
     "${PROJECT_SOURCE_DIR}/src/bpp_shared/strings"
     "${PROJECT_SOURCE_DIR}/src/bpp_shared/logger"
     "${PROJECT_SOURCE_DIR}/src/bpp_shared/world"
-    "${PROJECT_SOURCE_DIR}/src/bpp_shared/world/noise"
+    "${PROJECT_SOURCE_DIR}/src/bpp_shared/world/generator/noise"
     "${PROJECT_SOURCE_DIR}/src/bpp_shared/helpers/java"
     "${PROJECT_SOURCE_DIR}/src/bpp_shared/helpers"
 )
