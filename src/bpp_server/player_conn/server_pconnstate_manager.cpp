@@ -146,22 +146,6 @@ void PlayerConnStateManager::HandleLogin(PlayerSessionMP& _session, Server& _ser
 		return;
 	}
 
-	// Reject duplicate usernames
-	const auto& players = _server.GetPlayers();
-
-	// NOTE: We can't just use GetSessionByUsername,
-	// because the session with this username already exists when you're connecting to the server
-	auto it = std::find_if(players.begin(), players.end(),
-	                       [&incoming, &_session](const std::shared_ptr<PlayerSession>& _player) {
-		                       return _player && _player.get() != &_session &&
-		                              UsernameEquals(_player->username, incoming.username);
-	                       });
-
-	if (it != players.end()) {
-		auto session = it->get();
-		DisconnectPlayer(*session, "Logged in from another location!", _server, false);
-	}
-
 	Logger::Info << "Player " << _session.username << " is logging in.\n";
 
 #ifdef ONLINE_MODE_AUTHENTICATION
@@ -202,6 +186,23 @@ void PlayerConnStateManager::HandleVerifyingUsername(PlayerSessionMP& _session, 
 }
 
 void PlayerConnStateManager::FinishLogin(PlayerSessionMP& _session, Server& _server) {
+	// Check again, as the server may have filled up (or a ban been added) during verification
+	if (auto reason = _server.CheckLoginAllowed(_session, _session.username)) {
+		DisconnectPlayer(_session, *reason, _server, false);
+		return;
+	}
+
+	// Replace any session already in the game under this name.
+	// This has to happen after verification, or anyone could kick a player by using their name.
+	for (const auto& other : _server.GetPlayers()) {
+		if (other && other.get() != &_session && other->stream->IsConnected() &&
+		    (other->connState == ConnectionState::WaitingForSpawnChunks ||
+		     other->connState == ConnectionState::Playing) &&
+		    UsernameEquals(other->username, _session.username)) {
+			DisconnectPlayer(*other, "Logged in from another location!", _server);
+		}
+	}
+
 	// Initialize our entity first as the player session depends on it
 	if (!_session.entity)
 		_session.entity = std::make_shared<EntityMPPlayer>(
@@ -298,7 +299,7 @@ void PlayerConnStateManager::DisconnectPlayer(PlayerSessionMP& _session, const s
 	if (_doSave) {
 		if (_session.entity)
 			_session.entity->UnmountEntity();
-		_server.SavePlayer(_session.username);
+		_server.SavePlayer(_session);
 	}
 
 	// Send disconnect reason to the leaving player

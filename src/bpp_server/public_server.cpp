@@ -28,6 +28,7 @@
 #include <random>
 #include <string>
 #include <unordered_map>
+#include <utility>
 
 PublicServer::PublicServer() : config("server.properties"), gamerulesConfig("gamerules.txt") {
 	LoadConfig();
@@ -60,6 +61,14 @@ std::optional<std::string> PublicServer::CheckLoginAllowed(const PlayerSessionMP
 	// User isn't whitelisted, reject
 	if (useWhitelist && !ContainsUsername(whitelistedUsernames, _username))
 		return "You're not whitelisted!";
+
+	const auto playerCount = std::count_if(players.begin(), players.end(), [&_username](const auto& _player) {
+		return _player && _player->stream->IsConnected() && !UsernameEquals(_player->username, _username) &&
+		       (_player->connState == ConnectionState::WaitingForSpawnChunks ||
+		        _player->connState == ConnectionState::Playing);
+	});
+	if (playerCount >= maximumPlayers)
+		return "Server is full!";
 
 	return std::nullopt;
 }
