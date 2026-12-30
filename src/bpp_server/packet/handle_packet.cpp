@@ -895,6 +895,10 @@ void UpdateSign(Packet::UpdateSign& _pkt, PlayerSessionMP& /*_session*/, WorldMa
 	if (blockId != BLOCK_SIGN_STANDING && blockId != BLOCK_SIGN_WALL)
 		return;
 
+		// sanitize in place the same packet is relayed to the viewers below
+	for (auto& line : _pkt.lines)
+		line = TileEntitySign::SanitizeLine(line);
+
 	auto tile = std::make_shared<TileEntitySign>(position);
 
 	tile->text1 = _pkt.lines[0];
