@@ -11,9 +11,14 @@
 #include "numeric_structs.h"
 #include "tile_entity_base.h"
 #include <string>
+#include <cstddef>
 
 // Sign
 struct TileEntitySign : TileEntity {
+	// Vanilla clients disconnect/crash on longer lines (counted in UTF-16 units)
+	static constexpr size_t K_MAX_LINE_LENGTH = 15;
+	// Returns the line unchanged if valid, otherwise "!?" like the vanilla server
+	static std::string SanitizeLine(const std::string& _line);
 	std::string text1 = "";
 	std::string text2 = "";
 	std::string text3 = "";
