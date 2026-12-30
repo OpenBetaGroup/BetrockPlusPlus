@@ -17,6 +17,7 @@
 #include "addon_api.h"
 #include "base_types.h"
 #include "blocks.h"
+#include "helpers/raycast.h"
 #include "blocks/block_behaviors.h"
 #include "blocks/block_properties.h"
 #include "chunk.h"
@@ -246,6 +247,20 @@ void PlayerPositionAndRotation(Packet::PlayerPositionAndRotation& _pkt, PlayerSe
 	}
 }
 
+static bool HasLineOfSight(WorldManager& _world, Vec3 _eyePos, Int3 _target) {
+	// Test several points of the block, so lag doesn't cause false rejections
+	for (double x : { 0.5, 0.05, 0.95 })
+		for (double y : { 0.5, 0.05, 0.95 })
+			for (double z : { 0.5, 0.05, 0.95 }) {
+				Vec3 point = { _target.x + x, _target.y + y, _target.z + z };
+				auto ray = Raycast::Raycast(_world, _eyePos, point, RayCastMode::IGNORE_FLUIDS, true);
+				if (!ray.hit || ray.blockPosition == _target)
+					return true;
+			}
+	return false;
+}
+
+// Femgram: God this was such a pain in the ass to find the physics bug...
 void MineBlock(Packet::MineBlock& _pkt, PlayerSessionMP& _session, WorldManager& _world, Server& _server) {
 	Int3 packetPos = { _pkt.position.x, _pkt.position.y, _pkt.position.z };
 
@@ -272,7 +287,10 @@ void MineBlock(Packet::MineBlock& _pkt, PlayerSessionMP& _session, WorldManager&
 		Vec3 delta = entityEyePos - blockCenter;
 		bool inRange = delta.Length() < MAXIMUM_PLACEMENT_REACH;
 
-		if (!IsValidActionInSpawnRadius(_session, _server, packetPos, _world) || !inRange) {
+				bool hidden = _pkt.status == PacketData::MineStatus::DIGGING_STARTED &&
+		              !HasLineOfSight(_world, entityEyePos, packetPos);
+
+		if (!IsValidActionInSpawnRadius(_session, _server, packetPos, _world) || !inRange || hidden) {
 			resyncBlock(packetPos);
 			return;
 		}
@@ -434,7 +452,8 @@ void PlaceBlock(Packet::PlaceBlock& _pkt, PlayerSessionMP& _session, WorldManage
 		Vec3 blockCenter = { _target.x + 0.5, _target.y + 0.5, _target.z + 0.5 };
 		Vec3 delta = entityEyePos - blockCenter;
 		bool inRange = delta.Length() < MAXIMUM_PLACEMENT_REACH;
-		return inRange && IsValidActionInSpawnRadius(_session, _server, _target, _world, 1);
+				return inRange && IsValidActionInSpawnRadius(_session, _server, _target, _world, 1) &&
+		       HasLineOfSight(_world, entityEyePos, _target);
 	};
 
 	// Function returns true if we can place a block after running the function
