@@ -7,18 +7,23 @@
 */
 
 #include "tile_entity_sign.h"
+#include "ucs2.h"
 #include "tile_entity_base.h"
 #include <unordered_map>
 
+std::string TileEntitySign::SanitizeLine(const std::string& _line) {
+	return ToUCS2(_line).size() > K_MAX_LINE_LENGTH ? "!?" : _line;
+}
+
 void TileEntitySign::Deserialize(const Tag& _tag) {
 	if (_tag.Has("Text1"))
-		this->text1 = _tag.Get("Text1").GetString();
+		this->text1 = SanitizeLine(_tag.Get("Text1").GetString());
 	if (_tag.Has("Text2"))
-		this->text2 = _tag.Get("Text2").GetString();
+		this->text2 = SanitizeLine(_tag.Get("Text2").GetString());
 	if (_tag.Has("Text3"))
-		this->text3 = _tag.Get("Text3").GetString();
+		this->text3 = SanitizeLine(_tag.Get("Text3").GetString());
 	if (_tag.Has("Text4"))
-		this->text4 = _tag.Get("Text4").GetString();
+		this->text4 = SanitizeLine(_tag.Get("Text4").GetString());
 }
 
 Tag TileEntitySign::Serialize() {
