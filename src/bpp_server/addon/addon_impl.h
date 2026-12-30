@@ -13,6 +13,8 @@
 #include "base_types.h"
 #include "inventory/item_stack.h"
 #include "commands/strategos.h"
+#include <list>
+#include <string>
 #include <vector>
 
 struct Entity;
@@ -25,6 +27,7 @@ struct Addon;
 struct bp_cmd_action_ctx {
 	const strategos::CmdNode& cmdNode;
 	CommandContext& cmdCtx;
+	mutable std::list<std::string> stringArgs{};
 };
 
 struct bp_cmd_node : strategos::AbstractNode {

@@ -369,7 +369,7 @@ bp_entity* GetCmdActionExecutor(const bp_cmd_action_ctx* _ctx) {
 
 bool GetCmdStringArg(const bp_cmd_action_ctx* _ctx, const char* _name, const char** _out) {
 	if (auto value = _ctx->cmdNode.get_arg<std::string>(_name)) {
-		*_out = value->c_str();
+		*_out = _ctx->stringArgs.emplace_back(std::move(*value)).c_str();
 		return true;
 	}
 	return false;
