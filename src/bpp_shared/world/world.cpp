@@ -231,8 +231,10 @@ void WorldManager::Shutdown() {
 		}
 
 		// Wait until the chunk is ready
-		while (chunks[cpos]->state.load() < ChunkState::Generated)
+		while (chunks[cpos]->state.load() < ChunkState::Generated && !regionManager->HasFatalIo())
 			chunkPipeline->RunBlockingPass(/*_populateAndLight=*/false);
+		if (regionManager->HasFatalIo())
+			break;
 
 		// Apply the pending writes
 		FlushBleedWrites();
