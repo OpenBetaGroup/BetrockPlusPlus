@@ -63,7 +63,11 @@ Server::~Server() {
 
 void Server::InitializeGame(const std::string& _levelName, const std::string& _seed, int _viewDistance) {
 	// TODO: If seed is 0, have it generate a new seed
-	gameRuntime.Init(_levelName, _seed, _viewDistance);
+	if (!gameRuntime.Init(_levelName, _seed, _viewDistance)) {
+		// Abort
+		RequestShutdown();
+		Stop();
+	}
 	commandManager.Init(this);
 }
 
@@ -326,6 +330,8 @@ void Server::InitializeWorldHooks() {
 }
 
 void Server::PrepareSpawnChunks() {
+	if (shutdownRequested.load() == true)
+		return;
 	// Setup spawn chunks
 	auto overworld = gameRuntime.GetWorldForDimension(Dimension::Overworld);
 
@@ -364,6 +370,8 @@ void Server::PrepareSpawnChunks() {
 		auto start = std::chrono::steady_clock::now();
 		int loadedChunks = 0;
 		while (true) {
+			if (shutdownRequested.load() == true)
+				return;
 			loadedChunks = 0;
 			// Force gen these chunks AS FAST AS POSSIBLE
 			_world.chunkPipeline->RunBlockingPass();

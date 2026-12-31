@@ -175,7 +175,19 @@ struct SaveManager {
 		return LevelInitFailureReason::SUCCESS;
 	}
 
-	bool LoadLevelData() {
+	bool TryBackupLevelData() {
+		if (!std::filesystem::exists(saveDirectory + "/level.dat_old"))
+			return false;
+
+		worldFile = nullptr;
+		if (!Platform::FS::CopyFileOverwrite(saveDirectory + "/level.dat_old", saveDirectory + "/level.dat"))
+			return false;
+
+		worldFile = std::make_unique<FileHandle>(saveDirectory + "/level.dat");
+		return LoadLevelData(/*tryFallback=*/false);
+	}
+
+	bool LoadLevelData(bool _tryFallback = true) {
 		if (!worldFile || !worldFile->Get().is_open())
 			return false;
 
@@ -191,7 +203,7 @@ struct SaveManager {
 		// Decompress gzip
 		auto raw = Deflate::Decompress(Deflate::Format::Gzip, compressed);
 		if (!raw)
-			return false;
+			return _tryFallback ? TryBackupLevelData() : false; // Uh oh!
 
 		// Parse NBT
 		NBTParser parser(raw->data(), raw->size());

@@ -23,6 +23,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+extern std::atomic<bool> shutdownRequested;
 
 struct PlayerSession;
 class Server;
@@ -60,7 +61,7 @@ struct Runtime {
 	void Tick(std::vector<std::shared_ptr<PlayerSession>>& _players, bool _advanceSimulation = true,
 	          TickProfiler* profiler = nullptr);
 
-	void Init(std::string _levelPath, std::string _seedOverride = "", int _renderDistance = BPP_DEFAULT_VIEW_DISTANCE);
+	bool Init(std::string _levelPath, std::string _seedOverride = "", int _renderDistance = BPP_DEFAULT_VIEW_DISTANCE);
 
 private:
 	void InitializeWorld(WorldManager* _world, LevelData& _levelData, std::string _levelPath);

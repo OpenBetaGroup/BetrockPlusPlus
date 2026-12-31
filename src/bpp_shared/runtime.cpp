@@ -114,7 +114,7 @@ void Runtime::Tick(std::vector<std::shared_ptr<PlayerSession>>& _players, bool _
 	}
 }
 
-void Runtime::Init(std::string _levelPath, std::string _seedOverride, int _renderDistance) {
+bool Runtime::Init(std::string _levelPath, std::string _seedOverride, int _renderDistance) {
 	// Override our view distance
 	currentLevelPath = _levelPath;
 	SetViewDistance(_renderDistance);
@@ -131,6 +131,7 @@ void Runtime::Init(std::string _levelPath, std::string _seedOverride, int _rende
 			                                                    : Java::Random().NextLong() })) {
 				Logger::Error << "**** FAILED TO CREATE NEW WORLD! \n";
 				exit(1);
+				return;
 			}
 			Logger::Info << "New world created successfully. \n";
 		};
@@ -157,7 +158,14 @@ void Runtime::Init(std::string _levelPath, std::string _seedOverride, int _rende
 	}
 
 	// Initialize save data with our world objects
-	saveManager.LoadLevelData();
+	bool success = saveManager.LoadLevelData();
+	if (!success) {
+		// Something is SERIOUSLY wrong, ABORT!
+		Logger::Error << "A critical error has occurred trying to load this level file!\n";
+		Logger::Error << "The process has been aborted to prevent further save corruption.\n";
+		exit(1);
+		return false;
+	}
 	auto& thisLevelData = saveManager.GetLevelData();
 	for (auto& it : dimensions) {
 		auto& uPtr = it.second;
@@ -179,6 +187,7 @@ void Runtime::Init(std::string _levelPath, std::string _seedOverride, int _rende
 	}
 
 	Logger::Info << "Game runtime initialized!\n";
+	return true;
 }
 
 void Runtime::InitializeWorld(WorldManager* _world, LevelData& _levelData, std::string _levelPath) {

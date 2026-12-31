@@ -57,8 +57,6 @@ struct Registry {
 		         "How large the radius in which blocks can't be placed is", 16, 0); // Vanilla: 16
 		Register(Id::ZeroDamageKnockback, "zero_damage_knockback",
 		         "Whether 0 damage attack (snowballs, eggs) do knockback", false); // Vanilla: false
-		Register(Id::OverwriteDataCorruption, "overwrite_data_corruption",
-		         "Whether to regenerate chunks instead of crashing on FatalIO", false);
 		Register(Id::BoatDropFix, "boat_drop_fix",
 		         "Whether boats drop themself as an item (true), or break into sticks and planks (false)",
 		         false);                                                                              // Vanilla: false

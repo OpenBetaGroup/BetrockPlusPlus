@@ -326,25 +326,11 @@ void RegionManager::LoadChunk(const Int32_2 _cpos) {
 		MarkLoadFailed(_cpos);
 		return;
 	}
-
-	bool regenChunk = Gamerule::Get<bool>("overwrite_data_corruption");
-
-	iopool.detach_task([_cpos, region, regenChunk, this]() {
+	iopool.detach_task([_cpos, region, this]() {
 		try {
 			Region::ReadStatus status = Region::ReadStatus::Error;
 			auto chunk = region->GetChunk(_cpos, status);
 			if (status == Region::ReadStatus::Missing) {
-				if (regenChunk) {
-					// Drop the bad header entry so the slot reads as "no chunk here"
-					if (!region->InvalidateChunk(_cpos)) {
-						FatalIo("InvalidateChunk failed", _cpos);
-						return;
-					}
-					SetPresence(_cpos, false);
-					Logger::Warning << "Chunk " << _cpos << " had corrupt data; it will be regenerated\n";
-					MarkLoadFailed(_cpos);
-					return;
-				}
 				FatalIo("GetChunk failed (missing chunk data)", _cpos);
 				return;
 			}

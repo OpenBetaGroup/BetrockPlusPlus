@@ -199,6 +199,14 @@ void PlayerConnStateManager::FinishLogin(PlayerSessionMP& _session, Server& _ser
 		    (other->connState == ConnectionState::WaitingForSpawnChunks ||
 		     other->connState == ConnectionState::Playing) &&
 		    UsernameEquals(other->username, _session.username)) {
+
+			// Save our player state before kicking
+			// This was the cause of #230, since returning to the title screen doesn't properly log out a player
+			// So immediately logging back in could give load stale player data before the player died
+			// The alternative was to save on player death... But this was easier! Oh well!
+			Tag otherNbt = other->SerializeToNbt();
+			_server.gameRuntime.saveManager.SavePlayerNbt(
+			    std::string(_session.username.begin(), _session.username.end()), otherNbt);
 			DisconnectPlayer(*other, "Logged in from another location!", _server);
 		}
 	}
