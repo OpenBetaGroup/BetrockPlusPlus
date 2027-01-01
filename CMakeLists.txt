@@ -572,7 +572,6 @@ target_precompile_headers(BetrockPlusPlus PRIVATE
     <unordered_set>
     <deque>
     <span>
-    <glm/glm.hpp>
     "${PROJECT_SOURCE_DIR}/include/BS_thread_pool.hpp"
 )
 
