@@ -158,16 +158,13 @@ bp_player* EntityToPlayer(bp_entity* _entity) {
 
 bp_block GetBlock(bp_world* _world, bp_block_pos _pos) {
 	auto world = reinterpret_cast<WorldManager*>(_world);
-	Int3 blockPos{ _pos.x, _pos.y, _pos.z };
-	BlockType id = world->GetBlockId(blockPos);
-	BlockMeta meta = world->GetMetadata(blockPos);
-	return bp_block{ .id = id, .meta = meta };
+	const Block block = world->GetBlock({ _pos.x, _pos.y, _pos.z });
+	return bp_block{ .id = block.type, .meta = block.meta };
 }
 
 void SetBlock(bp_world* _world, bp_block_pos _pos, bp_block _block) {
 	auto world = reinterpret_cast<WorldManager*>(_world);
-	Int3 blockPos{ _pos.x, _pos.y, _pos.z };
-	world->SetBlock(blockPos, static_cast<BlockType>(_block.id), _block.meta);
+	world->SetBlock({ _pos.x, _pos.y, _pos.z }, static_cast<BlockType>(_block.id), _block.meta);
 }
 
 void SendBlockUpdate(bp_world* _world, bp_block_pos _pos, bp_block _block) {
@@ -178,7 +175,7 @@ void SendBlockUpdate(bp_world* _world, bp_block_pos _pos, bp_block _block) {
 	if (!chunk)
 		return;
 	UInt8_3 local{ uint8_t(_pos.x & 15), uint8_t(_pos.y), uint8_t(_pos.z & 15) };
-	world->onBlockUpdate(PendingBlock{ .block{ .type = static_cast<BlockType>(_block.id), .data = _block.meta },
+	world->onBlockUpdate(PendingBlock{ .block{ .type = static_cast<BlockType>(_block.id), .meta = _block.meta },
 	                                   .blockPos{ _pos.x, _pos.y, _pos.z },
 	                                   .light{ chunk->GetBlockLight(local), chunk->GetSkyLight(local) } },
 	                     chunk->cpos);
@@ -225,7 +222,7 @@ bool GetChunkBlockArray(bp_world* _world, bp_vec2i _pos, int8_t* _out) {
 	if (!chunk)
 		return false;
 	ForEachChunkVoxel(*chunk, [&](const SubChunk& _sub, int _local, size_t _index) {
-		_out[_index] = int8_t(_sub.GetBlock(_local));
+		_out[_index] = int8_t(_sub.GetBlockType(_local));
 	});
 	return true;
 }
@@ -235,7 +232,7 @@ bool GetChunkMetaArray(bp_world* _world, bp_vec2i _pos, uint8_t* _out) {
 	if (!chunk)
 		return false;
 	ForEachChunkVoxel(*chunk, [&](const SubChunk& _sub, int _local, size_t _index) {
-		_out[_index] = _sub.GetMeta(_local);
+		_out[_index] = _sub.GetBlockMeta(_local);
 	});
 	return true;
 }
@@ -245,7 +242,7 @@ bool GetChunkBlockMetaArray(bp_world* _world, bp_vec2i _pos, bp_block* _out) {
 	if (!chunk)
 		return false;
 	ForEachChunkVoxel(*chunk, [&](const SubChunk& _sub, int _local, size_t _index) {
-		_out[_index] = bp_block{ .id = int8_t(_sub.GetBlock(_local)), .meta = _sub.GetMeta(_local) };
+		_out[_index] = bp_block{ .id = int8_t(_sub.GetBlockType(_local)), .meta = _sub.GetBlockMeta(_local) };
 	});
 	return true;
 }

@@ -28,8 +28,8 @@ float GetFluidPercentAir(uint8_t _meta);
 void BreakAndDropBlock(WorldManager& _world, Int3 _pos);
 void BreakAndDropBlockWithChance(WorldManager& _world, Int3 _pos, float _chance);
 // What the block would drop when broken, without touching the world (for blocks that are already gone)
-void DropBlockItemsWithChance(WorldManager& _world, Int3 _pos, BlockType _blockId, uint8_t _meta, float _chance);
-void DropBlockAt(WorldManager& _world, Int3 _pos, BlockType _id, ItemAmount _count, int16_t _data);
+void DropBlockItemsWithChance(WorldManager& _world, Int3 _pos, BlockType _blockType, uint8_t _meta, float _chance);
+void DropBlockAt(WorldManager& _world, Int3 _pos, BlockType _type, ItemAmount _count, int16_t _data);
 void DropItemAt(WorldManager& _world, Int3 _pos, Items::Id _id, ItemAmount _count, int16_t _data);
 bool CanFallAt(WorldAccess& _world, Int3 _position);
 bool CanGenericPlantSurviveAt(WorldAccess& _world, Int3 _pos);
@@ -71,7 +71,7 @@ struct BlockProperties {
 	bool notifySelfOnMetaChange : 1 = true; // Whether to send an update to the client when meta changes
 };
 
-// Indexed by block ID, populated by registerAll()
+// Indexed by block type, populated by registerAll()
 extern BlockProperties blockProperties[BLOCK_MAX];
 
 void RegisterBlockProperties();

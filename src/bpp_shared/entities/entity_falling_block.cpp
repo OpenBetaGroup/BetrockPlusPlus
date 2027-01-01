@@ -27,14 +27,14 @@ void FallingBlockEntity::Tick() {
 	                       MathHelper::FloorDouble(position.z) };
 
 	// Remove the block at our position
-	if (this->world->GetBlockId(blockPosition) == this->block)
+	if (this->world->GetBlockType(blockPosition) == this->block)
 		this->world->SetBlock(blockPosition, BLOCK_AIR, 0);
 
 	if (onGround) {
 		velocity *= { 0.7, -0.5, 0.7 };
 		isDead = true;
 
-		BlockType target = this->world->GetBlockId(blockPosition);
+		BlockType target = this->world->GetBlockType(blockPosition);
 		bool placeable = blockPosition.y > 0 && blockPosition.y < CHUNK_HEIGHT &&
 		                 (target == BLOCK_AIR || Blocks::blockProperties[target].material.isLiquid);
 

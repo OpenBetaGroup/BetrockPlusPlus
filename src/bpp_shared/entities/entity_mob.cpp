@@ -151,7 +151,7 @@ float MobEntity::GetWanderWeight(Int3 _pos) {
 	// Grass underfoot always wins
 	Int3 below = _pos;
 	below.y -= 1;
-	if (world->GetBlockId(below) == BlockType::BLOCK_GRASS)
+	if (world->GetBlockType(below) == BlockType::BLOCK_GRASS)
 		return 10.0f;
 
 	// Otherwise score by how bright the spot is

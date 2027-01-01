@@ -22,17 +22,17 @@
 namespace Blocks {
 
 static void ToggleTrapdoor(WorldManager& _world, Int3 _pos, PlayerSession* _triggeringSession) {
-	BlockMeta meta = _world.GetMetadata(_pos);
-	_world.SetMeta(_pos, uint8_t(meta ^ 0b100)); // XOR bit 2; flips open/closed
+	BlockMeta meta = _world.GetBlockMeta(_pos);
+	_world.SetBlockMeta(_pos, uint8_t(meta ^ 0b100)); // XOR bit 2; flips open/closed
 	if (_world.onWorldEvent)
 		_world.onWorldEvent(PacketData::WorldEvent::DOOR_TOGGLE, _pos, 0, _triggeringSession);
 	return;
 }
 
 static void ToggleDoor(WorldManager& _world, Int3 _pos, PlayerSession* _triggeringSession, BlockType _doorType) {
-	BlockMeta meta = _world.GetMetadata(_pos);
+	BlockMeta meta = _world.GetBlockMeta(_pos);
 	if (meta & 8) {
-		if (_world.GetBlockId({ _pos.x, _pos.y - 1, _pos.z }) != _doorType)
+		if (_world.GetBlockType({ _pos.x, _pos.y - 1, _pos.z }) != _doorType)
 			return;
 		blockBehaviors[_doorType].onBlockActivated(_world, { _pos.x, _pos.y - 1, _pos.z }, _triggeringSession);
 		return;
@@ -41,22 +41,22 @@ static void ToggleDoor(WorldManager& _world, Int3 _pos, PlayerSession* _triggeri
 	Int3 top = { _pos.x, _pos.y + 1, _pos.z };
 	uint8_t newBottomMeta = uint8_t(meta ^ 0b100);
 
-	_world.SetMeta(_pos, newBottomMeta);
+	_world.SetBlockMeta(_pos, newBottomMeta);
 
-	if (_world.GetBlockId(top) == _doorType && (_world.GetMetadata(top) & 8))
-		_world.SetMeta(top, uint8_t(newBottomMeta + 8));
+	if (_world.GetBlockType(top) == _doorType && (_world.GetBlockMeta(top) & 8))
+		_world.SetBlockMeta(top, uint8_t(newBottomMeta + 8));
 
 	if (_world.onWorldEvent)
 		_world.onWorldEvent(PacketData::WorldEvent::DOOR_TOGGLE, _pos, 0, _triggeringSession);
 }
 
 static void BreakDoor(WorldManager& _world, Int3 _pos, BlockType _doorType) {
-	BlockMeta meta = _world.GetMetadata(_pos);
+	BlockMeta meta = _world.GetBlockMeta(_pos);
 	if (meta & 8) {
 		// Offset post down
 		_pos.Offset(Cardinal::Value::Down);
 		// We are the top of the door
-		if (_world.GetBlockId(_pos) != _doorType) {
+		if (_world.GetBlockType(_pos) != _doorType) {
 			// Below us is not the bottom of a door! This is bad!
 			_world.SetBlock(_pos.WithOffset(Cardinal::Value::Up), BLOCK_AIR);
 			return;
@@ -66,7 +66,7 @@ static void BreakDoor(WorldManager& _world, Int3 _pos, BlockType _doorType) {
 	// pointing at the bottom of the door,
 	// we can continue like this
 	Int3 top = _pos.WithOffset(Cardinal::Value::Up);
-	if (_world.GetBlockId(top) == _doorType && (_world.GetMetadata(top) & 8)) {
+	if (_world.GetBlockType(top) == _doorType && (_world.GetBlockMeta(top) & 8)) {
 		_world.SetBlock(top, BLOCK_AIR);
 	}
 	BreakAndDropBlock(_world, _pos);
@@ -76,7 +76,7 @@ static void BreakDoor(WorldManager& _world, Int3 _pos, BlockType _doorType) {
 // #1 is left
 // #2 is right (with flipped state)
 std::optional<std::pair<Int3, Int3>> DoubleDoorsAt(WorldManager& _world, Int3 _pos, BlockType _type) {
-	const Cardinal::Value sourceDoorDirection = GetDirectionFromMeta(_type, _world.GetMetadata(_pos));
+	const Cardinal::Value sourceDoorDirection = GetDirectionFromMeta(_type, _world.GetBlockMeta(_pos));
 	// Door directions are a bit weird...
 	// Imagine the fat part of a (closed) door is _
 	// This means its directions look as follows
@@ -87,13 +87,13 @@ std::optional<std::pair<Int3, Int3>> DoubleDoorsAt(WorldManager& _world, Int3 _p
 	const Int3 leftPos  = _pos.WithOffset(Cardinal::ToRight(sourceDoorDirection));
 	const Int3 rightPos = _pos.WithOffset(sourceDoorDirection);
 
-	const bool neighborOnLeft  = _world.GetBlockId(leftPos)  == _type;
-	const bool neighborOnRight = _world.GetBlockId(rightPos) == _type;
+	const bool neighborOnLeft = _world.GetBlockType(leftPos) == _type;
+	const bool neighborOnRight = _world.GetBlockType(rightPos) == _type;
 	if (!neighborOnLeft && !neighborOnRight)
 		return std::nullopt;
 
 	const Int3 otherDoorPos = neighborOnLeft ? leftPos : rightPos;
-	const Cardinal::Value otherDoorDirection = GetDirectionFromMeta(_type, _world.GetMetadata(otherDoorPos));
+	const Cardinal::Value otherDoorDirection = GetDirectionFromMeta(_type, _world.GetBlockMeta(otherDoorPos));
 
 	// Determine if both doors face the same "closed" direction
 	bool doubleDoorDirected = false;
@@ -114,28 +114,28 @@ std::optional<std::pair<Int3, Int3>> DoubleDoorsAt(WorldManager& _world, Int3 _p
 	return std::nullopt;
 }
 
-static void NeighborUpdateDoor(WorldManager& _world, Int3 _pos, BlockType _blockId) {
-	const BlockType myType = _world.GetBlockId(_pos);
+static void NeighborUpdateDoor(WorldManager& _world, Int3 _pos, BlockType _blockType) {
+	const BlockType myType = _world.GetBlockType(_pos);
 	if (myType != BLOCK_DOOR_IRON && myType != BLOCK_DOOR_WOOD)
 		return;
-	const BlockMeta meta = _world.GetMetadata(_pos);
-	const bool fromPower = RedstoneManager::CanProvidePower(_blockId);
+	const BlockMeta meta = _world.GetBlockMeta(_pos);
+	const bool fromPower = RedstoneManager::CanProvidePower(_blockType);
 
 	if (meta & 8) {
 		// If the bottom half is gone then break
 		const Int3 below = _pos.WithOffset(Cardinal::Value::Down);
-		if (_world.GetBlockId(below) != myType) {
+		if (_world.GetBlockType(below) != myType) {
 			BreakDoor(_world, _pos, myType);
 			return;
 		}
 		if (fromPower)
-			NeighborUpdateDoor(_world, below, _blockId);
+			NeighborUpdateDoor(_world, below, _blockType);
 		return;
 	}
 
 	// If the top half is gone or we don't have support then break
 	const Int3 above = _pos.WithOffset(Cardinal::Value::Up);
-	if (_world.GetBlockId(above) != myType || !_world.IsBlockNormalCube(_pos.WithOffset(Cardinal::Value::Down))) {
+	if (_world.GetBlockType(above) != myType || !_world.IsBlockNormalCube(_pos.WithOffset(Cardinal::Value::Down))) {
 		BreakDoor(_world, _pos, myType);
 		return;
 	}
@@ -196,7 +196,7 @@ void RegisterDoorBehaviors() {
 		},
 	};
 
-	auto onDoorPlace = [](WorldManager& _world, Int3 _pos, Entity& _placer, Cardinal::Value _face, BlockType _blockId,
+	auto onDoorPlace = [](WorldManager& _world, Int3 _pos, Entity& _placer, Cardinal::Value _face, BlockType _blockType,
 	                      uint8_t /*_meta*/) -> bool {
 		// Doors can only be placed by clicking the top face of a block
 		if (_face != Cardinal::Value::Up)
@@ -227,8 +227,9 @@ void RegisterDoorBehaviors() {
 		const int rightSolidBlocks = (_world.IsBlockNormalCube(right) ? 1 : 0) +
 		                             (_world.IsBlockNormalCube(rightTop) ? 1 : 0);
 
-		const bool leftHasDoor = _world.GetBlockId(left) == _blockId || _world.GetBlockId(leftTop) == _blockId;
-		const bool rightHasDoor = _world.GetBlockId(right) == _blockId || _world.GetBlockId(rightTop) == _blockId;
+		const bool leftHasDoor = _world.GetBlockType(left) == _blockType || _world.GetBlockType(leftTop) == _blockType;
+		const bool rightHasDoor = _world.GetBlockType(right) == _blockType ||
+		                          _world.GetBlockType(rightTop) == _blockType;
 
 		bool hingeOnRight = false;
 		if (leftHasDoor && !rightHasDoor) {
@@ -240,12 +241,12 @@ void RegisterDoorBehaviors() {
 		if (hingeOnRight)
 			facing = Cardinal::ToLeft(facing);
 
-		BlockMeta meta = GetMetaFromDirection(_blockId, facing);
+		BlockMeta meta = GetMetaFromDirection(_blockType, facing);
 		if (hingeOnRight)
 			meta |= 4;
 
-		_world.SetBlock(placePos, _blockId, meta);
-		_world.SetBlock(abovePos, _blockId, uint8_t(meta | 8));
+		_world.SetBlock(placePos, _blockType, meta);
+		_world.SetBlock(abovePos, _blockType, uint8_t(meta | 8));
 
 		return true;
 	};
@@ -281,9 +282,9 @@ void RegisterDoorBehaviors() {
 	blockBehaviors[BLOCK_DOOR_IRON].onNeighborBlockChange = NeighborUpdateDoor;
 
 	blockBehaviors[BLOCK_TRAPDOOR].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
-	                                                          BlockType _blockId) -> void {
+	                                                          BlockType _blockType) -> void {
 		// Pop off if we aren't supported
-		BlockMeta meta = _world.GetMetadata(_pos);
+		BlockMeta meta = _world.GetBlockMeta(_pos);
 		auto direction = GetDirectionFromMeta(BLOCK_TRAPDOOR, meta);
 		auto supportPos = _pos.WithOffset(direction);
 
@@ -293,7 +294,7 @@ void RegisterDoorBehaviors() {
 		}
 
 		// Check to see if the updater is from a redstone component
-		if (!RedstoneManager::CanProvidePower(_blockId))
+		if (!RedstoneManager::CanProvidePower(_blockType))
 			return;
 
 		// Clear top-most bit

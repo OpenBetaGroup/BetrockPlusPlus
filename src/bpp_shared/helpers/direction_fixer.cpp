@@ -38,7 +38,7 @@ enum DirectionBlockType : size_t {
 	MAX_DIRECTION_BLOCK_TYPE
 };
 
-// Maps the metadata value to a direction value
+// Maps the block meta value to a direction value
 constexpr Cardinal::Value META_TO_DIRECTION_LUT[MAX_DIRECTION_BLOCK_TYPE][0b111]{
 	// Torches
 	{ Cardinal::Value::None, Cardinal::Value::East, Cardinal::Value::West, Cardinal::Value::South,
@@ -79,10 +79,10 @@ constexpr Cardinal::Value META_TO_DIRECTION_LUT[MAX_DIRECTION_BLOCK_TYPE][0b111]
 };
 
 /**
- * @brief Turn a metadata value into an appropriate direction for the block
+ * @brief Turn a block meta value into an appropriate direction for the block
  * 
  * @param _type Block type
- * @param _meta Metadata value
+ * @param _meta Block meta value
  * @return Cardinal::Value 
  */
 Cardinal::Value GetDirectionFromMeta(const BlockType _type, const uint8_t _meta) {
@@ -129,11 +129,11 @@ Cardinal::Value GetDirectionFromMeta(const BlockType _type, const uint8_t _meta)
 }
 
 /**
- * @brief Turn a direction into an appropriate metadata value for the block
+ * @brief Turn a direction into an appropriate block meta value for the block
  * 
  * @param _type Block type
  * @param _dir Cardinal::Value
- * @return Metadata value 
+ * @return Block meta value 
  */
 BlockMeta GetMetaFromDirection(const BlockType _type, const Cardinal::Value _dir) {
 	switch (_type) {

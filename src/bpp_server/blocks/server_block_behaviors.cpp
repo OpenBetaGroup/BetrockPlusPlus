@@ -124,10 +124,10 @@ void ServerBlock::Initialize() {
 		auto chest = _world.GetTileEntityShared<TileEntityChest>(_position);
 
 		// Are we a double chest?
-		BlockType l = _world.GetBlockId({ _position.x - 1, _position.y, _position.z });
-		BlockType r = _world.GetBlockId({ _position.x + 1, _position.y, _position.z });
-		BlockType f = _world.GetBlockId({ _position.x, _position.y, _position.z - 1 });
-		BlockType b = _world.GetBlockId({ _position.x, _position.y, _position.z + 1 });
+		BlockType l = _world.GetBlockType({ _position.x - 1, _position.y, _position.z });
+		BlockType r = _world.GetBlockType({ _position.x + 1, _position.y, _position.z });
+		BlockType f = _world.GetBlockType({ _position.x, _position.y, _position.z - 1 });
+		BlockType b = _world.GetBlockType({ _position.x, _position.y, _position.z + 1 });
 		bool doubleChest = (l == BLOCK_CHEST || r == BLOCK_CHEST || f == BLOCK_CHEST || b == BLOCK_CHEST);
 
 		if (doubleChest) {
@@ -232,11 +232,11 @@ void ServerBlock::Initialize() {
 		if (_world.dimension->id != Dimension::Overworld && Gamerule::Get<bool>(Gamerule::Id::NetherBedsExplode)) {
 			// TODO: Probably deduplicate this via blockBehaviors[BLOCK_BED].onBlockDestroyedByPlayer
 			Int3 headPos = _position;
-			BlockMeta meta = _world.GetMetadata(headPos);
+			BlockMeta meta = _world.GetBlockMeta(headPos);
 			if (!(meta & 0b1000)) {
 				Cardinal::Value dir = GetDirectionFromMeta(BLOCK_BED, meta);
 				headPos.Offset(dir);
-				meta = _world.GetMetadata(headPos);
+				meta = _world.GetBlockMeta(headPos);
 			}
 			Cardinal::Value bedDir = GetDirectionFromMeta(BLOCK_BED, meta);
 			Int3 footPos = headPos.WithOffset(Cardinal::Opposite(bedDir));
@@ -259,7 +259,7 @@ void ServerBlock::Initialize() {
 		}
 		// If not head, but foot, move to headboard
 		{
-			BlockMeta meta = _world.GetMetadata(_position);
+			BlockMeta meta = _world.GetBlockMeta(_position);
 			if (!(meta & 0b1000)) {
 				Cardinal::Value dir = GetDirectionFromMeta(BLOCK_BED, meta);
 				_position.Offset(dir);

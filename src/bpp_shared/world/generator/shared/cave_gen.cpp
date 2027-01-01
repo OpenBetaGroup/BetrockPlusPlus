@@ -151,7 +151,8 @@ void CaveGenerator::CarveCave(Chunk& _chunk, Vec3 _offset, float _tunnelRadius, 
 					for (int32_t blockZ = zMin; !fluidIsPresent && blockZ < zMax; ++blockZ) {
 						for (int32_t blockY = yMax + 1; !fluidIsPresent && blockY >= yMin - 1; --blockY) {
 							if (blockY >= 0 && blockY < CHUNK_HEIGHT) {
-								BlockType blockType = _chunk.GetBlock({ uint8_t(blockX), uint8_t(blockY), uint8_t(blockZ) });
+								BlockType blockType = _chunk.GetBlockType(
+								    { uint8_t(blockX), uint8_t(blockY), uint8_t(blockZ) });
 								if (!isNetherCave &&
 								    (blockType == BLOCK_WATER_FLOWING || blockType == BLOCK_WATER_STILL))
 									fluidIsPresent = true;
@@ -182,10 +183,10 @@ void CaveGenerator::CarveCave(Chunk& _chunk, Vec3 _offset, float _tunnelRadius, 
 									double centerDy = (double(blockY) + 0.5 - _offset.y) / radiusY;
 									if (centerDy > -0.7 && dx2 + centerDy * centerDy + centerDz * centerDz < 1.0) {
 										const UInt8_3 blockPos{ blockX, uint8_t(blockY + 1), blockZ };
-										BlockType blockType = _chunk.GetBlock(blockPos);
+										BlockType blockType = _chunk.GetBlockType(blockPos);
 										if (isNetherCave && (blockType == BLOCK_NETHERRACK || blockType == BLOCK_DIRT ||
 										                     blockType == BLOCK_GRASS)) {
-											_chunk.SetBlockRaw(blockPos, BLOCK_AIR);
+											_chunk.SetBlockTypeRaw(blockPos, BLOCK_AIR);
 											continue;
 										}
 										if (blockType == BLOCK_GRASS)
@@ -195,15 +196,15 @@ void CaveGenerator::CarveCave(Chunk& _chunk, Vec3 _offset, float _tunnelRadius, 
 											continue;
 										}
 										if (blockY < 10) {
-											_chunk.SetBlockRaw(blockPos, BLOCK_LAVA_FLOWING);
+											_chunk.SetBlockTypeRaw(blockPos, BLOCK_LAVA_FLOWING);
 											continue;
 										}
-										_chunk.SetBlockRaw(blockPos, BLOCK_AIR);
+										_chunk.SetBlockTypeRaw(blockPos, BLOCK_AIR);
 										if (!isGrass)
 											continue;
 										const UInt8_3 belowPos{ blockX, blockY, blockZ };
-										if (_chunk.GetBlock(belowPos) == BLOCK_DIRT) {
-											_chunk.SetBlockRaw(belowPos, BLOCK_GRASS);
+										if (_chunk.GetBlockType(belowPos) == BLOCK_DIRT) {
+											_chunk.SetBlockTypeRaw(belowPos, BLOCK_GRASS);
 										}
 									}
 								}

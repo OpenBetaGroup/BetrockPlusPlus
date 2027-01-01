@@ -38,8 +38,8 @@ namespace Blocks {
 bool CanBlockCatchFire(WorldManager& _world, Int3 _pos) {
 	if (!Gamerule::Get<bool>(Gamerule::Id::FireSpread))
 		return false;
-	BlockType id = _world.GetBlockId(_pos);
-	return flammables.find(id) != flammables.end();
+	BlockType type = _world.GetBlockType(_pos);
+	return flammables.find(type) != flammables.end();
 }
 
 bool CanNeighborBurn(WorldManager& _world, Int3 _pos) {
@@ -64,7 +64,7 @@ static void RegisterFlammable(BlockType _block, int _encouragement, int _ability
 }
 
 static int GetChanceToEncourageFire(WorldManager& _world, Int3 _pos, int _min) {
-	BlockType thisBlock = _world.GetBlockId(_pos);
+	BlockType thisBlock = _world.GetBlockType(_pos);
 	auto found = flammables.find(thisBlock);
 
 	int chance = found == flammables.end() ? 0 : found->second.encouragement;
@@ -89,7 +89,7 @@ static int GetChanceOfNeighborsEncouragingFire(WorldManager& _world, Int3 _pos) 
 static void TryCatchBlockOnFire(WorldManager& _world, Int3 _pos, int _chance, uint8_t _meta) {
 	if (!Gamerule::Get<bool>(Gamerule::Id::FireSpread))
 		return;
-	BlockType thisBlock = _world.GetBlockId(_pos);
+	BlockType thisBlock = _world.GetBlockType(_pos);
 	auto found = flammables.find(thisBlock);
 
 	int ability = found == flammables.end() ? 0 : found->second.abilityToCatch;
@@ -130,7 +130,7 @@ void RegisterFireBehaviors() {
 	// Placement
 	blockBehaviors[BLOCK_FIRE].onBlockAdded = [](WorldManager& _world, Int3 _pos) -> void {
 		TryCreatePortal(_world, _pos);
-		if (_world.GetBlockId(_pos) == BLOCK_FIRE && !CanFireStay(_world, _pos)) {
+		if (_world.GetBlockType(_pos) == BLOCK_FIRE && !CanFireStay(_world, _pos)) {
 			_world.SetBlock(_pos, BLOCK_AIR);
 			return;
 		}
@@ -161,7 +161,7 @@ void RegisterFireBehaviors() {
 	                                       Java::Random& _random) -> void {
 		if (!Gamerule::Get<bool>(Gamerule::Id::FireSpread))
 			return;
-		const bool onNetherrack = _world.GetBlockId(_pos.WithOffset(Cardinal::Value::Down)) == BLOCK_NETHERRACK;
+		const bool onNetherrack = _world.GetBlockType(_pos.WithOffset(Cardinal::Value::Down)) == BLOCK_NETHERRACK;
 
 		auto canRainSeeAroundPosition = [&](Int3 _checkPos) -> bool {
 			return _world.CanRainHitSpot(_checkPos) ||
@@ -176,9 +176,9 @@ void RegisterFireBehaviors() {
 			return;
 		}
 
-		const BlockMeta meta = _world.GetMetadata(_pos);
+		const BlockMeta meta = _world.GetBlockMeta(_pos);
 		if (meta < 15)
-			_world.SetMeta(_pos, meta + _random.NextInt(3) / 2, /*updateNeighbors*/ false);
+			_world.SetBlockMeta(_pos, meta + _random.NextInt(3) / 2, /*updateNeighbors*/ false);
 
 		if (_world.tickScheduler)
 

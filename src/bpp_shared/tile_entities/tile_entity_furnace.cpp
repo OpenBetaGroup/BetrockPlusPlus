@@ -101,8 +101,8 @@ void TileEntityFurnace::Tick(WorldManager& _world) {
 	}
 
 	if (wasBurning != (burnTime > 0)) {
-		// Flip furnace block ID
-		BlockMeta oldMeta = _world.GetMetadata(this->position);
+		// Flip furnace block type
+		BlockMeta oldMeta = _world.GetBlockMeta(this->position);
 		_world.SetBlock(this->position, BlockType(61 + (burnTime > 0)), oldMeta, /*Keep Tile Entity=*/true);
 	}
 

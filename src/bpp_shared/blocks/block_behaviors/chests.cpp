@@ -26,10 +26,10 @@ static bool CanPlaceChest(WorldManager& _world, Int3 _pos) {
 		                              Cardinal::Value::South };
 
 	auto isDoubleChest = [&](Int3 _npos) -> bool {
-		if (_world.GetBlockId(_npos) != BLOCK_CHEST)
+		if (_world.GetBlockType(_npos) != BLOCK_CHEST)
 			return false;
 		for (auto& dir : directions) {
-			if (_world.GetBlockId(_npos.WithOffset(dir)) == BLOCK_CHEST)
+			if (_world.GetBlockType(_npos.WithOffset(dir)) == BLOCK_CHEST)
 				return true;
 		}
 		return false;
@@ -52,10 +52,10 @@ bool CanOpenChest(WorldManager& _world, Int3 _pos) {
 		return false;
 
 	// Check if we are a double chest
-	BlockType l = _world.GetBlockId({ _pos.x - 1, _pos.y, _pos.z });
-	BlockType r = _world.GetBlockId({ _pos.x + 1, _pos.y, _pos.z });
-	BlockType f = _world.GetBlockId({ _pos.x, _pos.y, _pos.z - 1 });
-	BlockType b = _world.GetBlockId({ _pos.x, _pos.y, _pos.z + 1 });
+	BlockType l = _world.GetBlockType({ _pos.x - 1, _pos.y, _pos.z });
+	BlockType r = _world.GetBlockType({ _pos.x + 1, _pos.y, _pos.z });
+	BlockType f = _world.GetBlockType({ _pos.x, _pos.y, _pos.z - 1 });
+	BlockType b = _world.GetBlockType({ _pos.x, _pos.y, _pos.z + 1 });
 	bool doubleChest = (l == BLOCK_CHEST || r == BLOCK_CHEST || f == BLOCK_CHEST || b == BLOCK_CHEST);
 
 	if (doubleChest) {
@@ -81,10 +81,10 @@ bool CanOpenChest(WorldManager& _world, Int3 _pos) {
 void RegisterChestBehaviors() {
 	// Chest
 	blockBehaviors[BLOCK_CHEST].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
-	                                               Cardinal::Value _face, BlockType _blockId, uint8_t _meta) -> bool {
+	                                               Cardinal::Value _face, BlockType _blockType, uint8_t _meta) -> bool {
 		if (!CanPlaceChest(_world, _pos))
 			return false;
-		return GenericPlace(_world, _pos, _placer, _face, _blockId, _meta);
+		return GenericPlace(_world, _pos, _placer, _face, _blockType, _meta);
 	};
 
 	blockBehaviors[BLOCK_CHEST].onBlockAdded = [](WorldManager& _world, Int3 _pos) -> void {

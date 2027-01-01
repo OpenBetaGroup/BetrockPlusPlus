@@ -17,7 +17,7 @@ Int3 RailManager::FindRailConnection(WorldManager& _world, Int3 _pos, Cardinal::
 	Cardinal::Value offsets[3] = { Cardinal::Value::None, Cardinal::Value::Up, Cardinal::Value::Down };
 	for (size_t i = 0; i < 3; i++) {
 		Int3 checkPos = base.WithOffset(offsets[i]);
-		if (RailManager::IsRail(_world.GetBlockId(checkPos)))
+		if (RailManager::IsRail(_world.GetBlockType(checkPos)))
 			return checkPos;
 	}
 	return _pos; // Return our own pos if nothing is found
@@ -25,7 +25,7 @@ Int3 RailManager::FindRailConnection(WorldManager& _world, Int3 _pos, Cardinal::
 
 // TODO: Could this be turned into an array too?
 std::vector<Cardinal::Value> RailManager::GetVerifiedConnections(WorldManager& _world, Int3 _pos) {
-	auto shape = GetRailShape(_world.GetMetadata(_pos), _world.GetBlockId(_pos));
+	auto shape = GetRailShape(_world.GetBlockMeta(_pos), _world.GetBlockType(_pos));
 	auto implied = GetImpliedConnections(shape);
 
 	std::vector<Cardinal::Value> verified;
@@ -35,7 +35,7 @@ std::vector<Cardinal::Value> RailManager::GetVerifiedConnections(WorldManager& _
 			continue; // nothing actually there
 
 		// Does the far rail's OWN shape point back at _pos?
-		auto farShape = GetRailShape(_world.GetMetadata(farPos), _world.GetBlockId(farPos));
+		auto farShape = GetRailShape(_world.GetBlockMeta(farPos), _world.GetBlockType(farPos));
 		bool pointsBack = false;
 		for (auto farDir : GetImpliedConnections(farShape)) {
 			if (FindRailConnection(_world, farPos, farDir) == _pos) {
@@ -124,18 +124,18 @@ static Blocks::RailShape ResolveCleanShape(bool _cn, bool _cs, bool _ce, bool _c
 static Blocks::RailShape ApplySlope(WorldManager& _world, Int3 _pos, Blocks::RailShape _shape) {
 	if (_shape == Blocks::RailShape::FlatNorthSouth) {
 		if (RailManager::IsRail(
-		        _world.GetBlockId(_pos.WithOffset(Cardinal::Value::North).WithOffset(Cardinal::Value::Up))))
+		        _world.GetBlockType(_pos.WithOffset(Cardinal::Value::North).WithOffset(Cardinal::Value::Up))))
 			_shape = Blocks::RailShape::AscendingNorth;
 		if (RailManager::IsRail(
-		        _world.GetBlockId(_pos.WithOffset(Cardinal::Value::South).WithOffset(Cardinal::Value::Up))))
+		        _world.GetBlockType(_pos.WithOffset(Cardinal::Value::South).WithOffset(Cardinal::Value::Up))))
 			_shape = Blocks::RailShape::AscendingSouth;
 	}
 	if (_shape == Blocks::RailShape::FlatEastWest) {
 		if (RailManager::IsRail(
-		        _world.GetBlockId(_pos.WithOffset(Cardinal::Value::East).WithOffset(Cardinal::Value::Up))))
+		        _world.GetBlockType(_pos.WithOffset(Cardinal::Value::East).WithOffset(Cardinal::Value::Up))))
 			_shape = Blocks::RailShape::AscendingEast;
 		if (RailManager::IsRail(
-		        _world.GetBlockId(_pos.WithOffset(Cardinal::Value::West).WithOffset(Cardinal::Value::Up))))
+		        _world.GetBlockType(_pos.WithOffset(Cardinal::Value::West).WithOffset(Cardinal::Value::Up))))
 			_shape = Blocks::RailShape::AscendingWest;
 	}
 	return _shape;
@@ -227,9 +227,9 @@ Blocks::RailShape RailManager::DetermineRailShapeWithAddition(WorldManager& _wor
 }
 
 bool RailManager::IsRailPowered(WorldManager& _world, Int3 _pos) {
-	BlockType block = _world.GetBlockId(_pos);
+	BlockType block = _world.GetBlockType(_pos);
 	if (block == BLOCK_RAIL_POWERED)
-		return _world.GetMetadata(_pos) & 0b1000;
+		return _world.GetBlockMeta(_pos) & 0b1000;
 	return false;
 }
 
@@ -247,10 +247,10 @@ enum : int {
 static bool SearchPoweredLine(WorldManager& _world, Int3 _pos, uint8_t _meta, bool _forward, int _depth);
 
 static bool IsFeedingRail(WorldManager& _world, Int3 _pos, bool _forward, int _depth, int _axis) {
-	if (_world.GetBlockId(_pos) != BLOCK_RAIL_POWERED)
+	if (_world.GetBlockType(_pos) != BLOCK_RAIL_POWERED)
 		return false;
 
-	BlockMeta meta = _world.GetMetadata(_pos);
+	BlockMeta meta = _world.GetBlockMeta(_pos);
 	int shape = meta & 7;
 
 	// Must run along the same axis as us (vanilla doesn't care whether the track actually connects)
@@ -340,7 +340,7 @@ void RailManager::UpdateRailPower(WorldManager& _world, Int3 _pos, BlockType _bl
 	if (_block != BLOCK_RAIL_POWERED)
 		return;
 
-	BlockMeta meta = _world.GetMetadata(_pos);
+	BlockMeta meta = _world.GetBlockMeta(_pos);
 	uint8_t shape = meta & 7;
 
 	bool shouldBePowered = IsRailDirectlyPowered(_world, _pos) || SearchPoweredLine(_world, _pos, meta, true, 0) ||
@@ -349,8 +349,8 @@ void RailManager::UpdateRailPower(WorldManager& _world, Int3 _pos, BlockType _bl
 	if (shouldBePowered == currentlyPowered)
 		return;
 
-	// SetMeta notifies our neighbours, which is what makes the next rail in the line re-check itself
-	_world.SetMeta(_pos, shouldBePowered ? uint8_t(shape | 8) : shape);
+	// SetBlockMeta notifies our neighbours, which is what makes the next rail in the line re-check itself
+	_world.SetBlockMeta(_pos, shouldBePowered ? uint8_t(shape | 8) : shape);
 
 	_world.NotifyNeighborsOfUpdate(_pos.WithOffset(Cardinal::Value::Down), BLOCK_RAIL_POWERED);
 	if (shape >= 2 && shape <= 5)
@@ -358,20 +358,20 @@ void RailManager::UpdateRailPower(WorldManager& _world, Int3 _pos, BlockType _bl
 }
 
 static BlockMeta EncodeMeta(WorldManager& _world, Int3 _pos, BlockType _block, Blocks::RailShape _shape) {
-	BlockMeta oldMeta = _world.GetMetadata(_pos);
+	BlockMeta oldMeta = _world.GetBlockMeta(_pos);
 	uint8_t poweredBit = (_block != BLOCK_RAIL) ? (oldMeta & 0x8) : 0;
 	return static_cast<uint8_t>(_shape) | poweredBit;
 }
 
 void RailManager::RefreshRail(WorldManager& _world, Int3 _pos, BlockType _block, bool _forceWrite) {
-	BlockMeta oldMeta = _world.GetMetadata(_pos);
+	BlockMeta oldMeta = _world.GetBlockMeta(_pos);
 	auto newShape = DetermineRailShape(_world, _pos, _block);
 	BlockMeta newMeta = EncodeMeta(_world, _pos, _block, newShape);
 
 	if (!_forceWrite && newMeta == oldMeta)
 		return;
 
-	_world.SetMeta(_pos, newMeta);
+	_world.SetBlockMeta(_pos, newMeta);
 
 	for (auto& dir : GetImpliedConnections(newShape)) {
 		Int3 neighborPos = FindRailConnection(_world, _pos, dir);
@@ -381,10 +381,10 @@ void RailManager::RefreshRail(WorldManager& _world, Int3 _pos, BlockType _block,
 		if (!CanConnect(_world, _pos, dir))
 			continue;
 
-		BlockType neighborBlock = _world.GetBlockId(neighborPos);
+		BlockType neighborBlock = _world.GetBlockType(neighborPos);
 		auto neighborShape = DetermineRailShapeWithAddition(_world, neighborPos, neighborBlock, Cardinal::Opposite(dir));
 		BlockMeta neighborMeta = EncodeMeta(_world, neighborPos, neighborBlock, neighborShape);
-		_world.SetMeta(neighborPos, neighborMeta);
+		_world.SetBlockMeta(neighborPos, neighborMeta);
 
 		if (neighborBlock == BLOCK_RAIL_POWERED)
 			UpdateRailPower(_world, neighborPos, neighborBlock);

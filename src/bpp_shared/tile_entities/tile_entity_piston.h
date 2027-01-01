@@ -14,7 +14,7 @@
 #include <cstdint>
 
 struct TileEntityPistonMoving : TileEntity {
-	BlockType storedBlock = BLOCK_AIR;
+	BlockType storedBlockType = BLOCK_AIR;
 	uint8_t storedMeta = 0;
 	int orientation = 0;
 	bool extending = false;

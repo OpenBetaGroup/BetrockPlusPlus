@@ -44,7 +44,7 @@ void Chunk::GenerateHeightMapColumn(UInt8_2 _pos, bool _hasSky) {
 			y &= ~(SUB_CHUNK_SIZE - 1);
 			continue;
 		}
-		if (Blocks::blockProperties[sub.GetBlock(SubChunk::LocalIndex({ _pos.x, uint8_t(y), _pos.z }))].lightOpacity >
+		if (Blocks::blockProperties[sub.GetBlockType(SubChunk::LocalIndex({ _pos.x, uint8_t(y), _pos.z }))].lightOpacity >
 		    0) {
 			SetHeightValue(_pos, uint8_t(y + 1));
 			return;
@@ -105,8 +105,8 @@ void Chunk::RecalculateSkyLightColumn(UInt8_2 _pos) {
 
 	int skyLight = 15;
 	for (int y = height - 1; y >= 0; y--) {
-		skyLight -= std::max<int>(1,
-		                          int(Blocks::blockProperties[GetBlock({ _pos.x, uint8_t(y), _pos.z })].lightOpacity));
+		skyLight -= std::max<int>(
+		    1, int(Blocks::blockProperties[GetBlockType({ _pos.x, uint8_t(y), _pos.z })].lightOpacity));
 		skyLight = std::max<int>(0, skyLight);
 		SetSkyLight({ _pos.x, uint8_t(y), _pos.z }, uint8_t(skyLight));
 	}
@@ -154,14 +154,14 @@ std::unique_ptr<T> CopyLayer(const std::unique_ptr<T>& _src) {
 }
 } // namespace
 
-void SubChunk::AllocBlocks() {
+void SubChunk::AllocBlockTypes() {
 	blocks = std::make_unique_for_overwrite<BlockLayer>();
 	blocks->types.fill(blockFill);
 	blocks->counts.fill(0);
 	blocks->counts[size_t(blockFill)] = uint16_t(VOLUME);
 }
 
-void SubChunk::AllocMeta() {
+void SubChunk::AllocBlockMeta() {
 	meta = MakeNibbleLayer(metaFill);
 }
 
@@ -178,14 +178,14 @@ void SubChunk::FillRegion(Int3 _a, Int3 _b, BlockType _type, uint8_t _meta) {
 	const bool fullFootprint = _a.x == 0 && _b.x == SIZE - 1 && _a.z == 0 && _b.z == SIZE - 1;
 
 	if (fullFootprint && _a.y == 0 && _b.y == SIZE - 1) {
-		FillBlocks(_type);
-		FillMeta(_meta);
+		FillBlockTypes(_type);
+		FillBlockMeta(_meta);
 		return;
 	}
 
 	if (blocks || _type != blockFill) {
 		if (!blocks)
-			AllocBlocks();
+			AllocBlockTypes();
 		if (fullFootprint) {
 			FillBlockSpan(size_t(_a.y) * SIZE * SIZE, size_t(_b.y - _a.y + 1) * SIZE * SIZE, _type);
 		} else {
@@ -198,7 +198,7 @@ void SubChunk::FillRegion(Int3 _a, Int3 _b, BlockType _type, uint8_t _meta) {
 
 	if (meta || _meta != metaFill) {
 		if (!meta)
-			AllocMeta();
+			AllocBlockMeta();
 		if (fullFootprint) {
 			const uint8_t packed = uint8_t(_meta | (_meta << 4));
 			std::memset(meta->data.data() + size_t(_a.y) * SIZE * SIZE / 2, packed,
@@ -263,7 +263,7 @@ void Chunk::FillBlockLightRegion(Int3 _a, Int3 _b, uint8_t _val) {
 	isModified = true;
 }
 
-bool SubChunk::CompactBlocks() {
+bool SubChunk::CompactBlockTypes() {
 	if (!blocks)
 		return false;
 
@@ -276,7 +276,7 @@ bool SubChunk::CompactBlocks() {
 	return true;
 }
 
-bool SubChunk::CompactMeta() {
+bool SubChunk::CompactBlockMeta() {
 	uint8_t fill;
 	if (!CompactNibbleLayer(meta, fill))
 		return false;
@@ -301,11 +301,11 @@ bool SubChunk::CompactSkyLight() {
 }
 
 bool SubChunk::Compact() {
-	const bool freedBlocks = CompactBlocks();
-	const bool freedMeta = CompactMeta();
+	const bool freedBlockTypes = CompactBlockTypes();
+	const bool freedBlockMeta = CompactBlockMeta();
 	const bool freedBlockLight = CompactBlockLight();
 	const bool freedSkyLight = CompactSkyLight();
-	return freedBlocks || freedMeta || freedBlockLight || freedSkyLight;
+	return freedBlockTypes || freedBlockMeta || freedBlockLight || freedSkyLight;
 }
 
 void SubChunk::Reset() {

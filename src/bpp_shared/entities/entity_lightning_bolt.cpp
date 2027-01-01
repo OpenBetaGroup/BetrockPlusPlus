@@ -25,7 +25,7 @@ void LightningEntity::TryCatchFire() {
 		return;
 
 	// Set this block on fire
-	if (world->GetBlockId(bpos) == BLOCK_AIR && Blocks::CanFireStay(*world, bpos)) {
+	if (world->GetBlockType(bpos) == BLOCK_AIR && Blocks::CanFireStay(*world, bpos)) {
 		world->SetBlock(bpos, BLOCK_FIRE);
 	}
 
@@ -36,7 +36,7 @@ void LightningEntity::TryCatchFire() {
 		newPos.y += rand.NextInt(3) - 1;
 		newPos.z += rand.NextInt(3) - 1;
 
-		if (world->GetBlockId(newPos) == BLOCK_AIR && Blocks::CanFireStay(*world, newPos)) {
+		if (world->GetBlockType(newPos) == BLOCK_AIR && Blocks::CanFireStay(*world, newPos)) {
 			world->SetBlock(newPos, BLOCK_FIRE);
 		}
 	}
@@ -59,7 +59,7 @@ void LightningEntity::Tick() {
 
 			if (this->world->AABBinValidChunks(colliderAsBlock.Expand(10.0, 0.0, 10.0))) {
 				// Set this block on fire
-				if (world->GetBlockId(bpos) == BLOCK_AIR && Blocks::CanFireStay(*world, bpos)) {
+				if (world->GetBlockType(bpos) == BLOCK_AIR && Blocks::CanFireStay(*world, bpos)) {
 					world->SetBlock(bpos, BLOCK_FIRE);
 				}
 			}

@@ -261,7 +261,7 @@ void MineBlock(Packet::MineBlock& _pkt, PlayerSessionMP& _session, WorldManager&
 		if (!chunk)
 			return;
 		UInt8_3 local{ uint8_t(_pos.x & 15), uint8_t(_pos.y), uint8_t(_pos.z & 15) };
-		_world.onBlockUpdate(PendingBlock{ .block{ chunk->GetBlock(local), chunk->GetMeta(local) },
+		_world.onBlockUpdate(PendingBlock{ .block{ chunk->GetBlockType(local), chunk->GetBlockMeta(local) },
 		                                   .blockPos{ _pos.x, _pos.y, _pos.z },
 		                                   .light{ chunk->GetBlockLight(local), chunk->GetSkyLight(local) } },
 		                     chunk->cpos);
@@ -286,7 +286,7 @@ void MineBlock(Packet::MineBlock& _pkt, PlayerSessionMP& _session, WorldManager&
 		Cardinal::Value clickFace = FaceDirectionToDirection(_pkt.face);
 		if (clickFace != Cardinal::Value::None) {
 			Int3 adjacentPos = packetPos.WithOffset(clickFace);
-			if (_world.GetBlockId(adjacentPos) == BLOCK_FIRE) {
+			if (_world.GetBlockType(adjacentPos) == BLOCK_FIRE) {
 				if (auto fn = Blocks::blockBehaviors[BLOCK_FIRE].onBlockClicked) {
 					fn(_world, adjacentPos, &_session);
 				}
@@ -294,24 +294,24 @@ void MineBlock(Packet::MineBlock& _pkt, PlayerSessionMP& _session, WorldManager&
 		}
 
 		// to support clients that implement fire collision
-		BlockType blockId = _world.GetBlockId(packetPos);
-		if (blockId == BLOCK_FIRE) {
+		BlockType blockType = _world.GetBlockType(packetPos);
+		if (blockType == BLOCK_FIRE) {
 			if (auto fn = Blocks::blockBehaviors[BLOCK_FIRE].onBlockClicked) {
 				fn(_world, packetPos, &_session);
 			}
 			return;
 		}
 
-		_session.pendingBlockBreak = { .lastBlock = blockId, .lastBlockPos = packetPos };
+		_session.pendingBlockBreak = { .lastBlock = blockType, .lastBlockPos = packetPos };
 
-		float hardness = Blocks::blockProperties[blockId].hardness;
+		float hardness = Blocks::blockProperties[blockType].hardness;
 		if (hardness < 0.0f) {
 			resyncBlock(packetPos);
 			_session.pendingBlockBreak.reset();
 			return;
 		}
 
-		if (auto fn = Blocks::blockBehaviors[blockId].onBlockClicked) {
+		if (auto fn = Blocks::blockBehaviors[blockType].onBlockClicked) {
 			fn(_world, packetPos, &_session);
 		}
 
@@ -320,12 +320,12 @@ void MineBlock(Packet::MineBlock& _pkt, PlayerSessionMP& _session, WorldManager&
 		if (heldItem) {
 			auto it = Items::toolBehavior.find(heldItem->id);
 			if (it != Items::toolBehavior.end() && it->second.onBlockStartMining)
-				it->second.onBlockStartMining(heldItem, blockId);
+				it->second.onBlockStartMining(heldItem, blockType);
 		}
 		return;
 	}
 	case PacketData::MineStatus::DIGGING_FINISHED: {
-		BlockType newBlockId = _world.GetBlockId(packetPos);
+		BlockType newBlockType = _world.GetBlockType(packetPos);
 
 		if (!_session.pendingBlockBreak.has_value() || _session.pendingBlockBreak->lastBlockPos != packetPos) {
 			resyncBlock(packetPos);
@@ -333,7 +333,7 @@ void MineBlock(Packet::MineBlock& _pkt, PlayerSessionMP& _session, WorldManager&
 			return;
 		}
 
-		if (_session.pendingBlockBreak->lastBlock != newBlockId) {
+		if (_session.pendingBlockBreak->lastBlock != newBlockType) {
 			resyncBlock(packetPos);
 			_session.pendingBlockBreak.reset();
 			return;
@@ -346,11 +346,11 @@ void MineBlock(Packet::MineBlock& _pkt, PlayerSessionMP& _session, WorldManager&
 		const int heldNetworkSlot = _session.inventory.activeHotbarSlot + 36;
 
 		bp_block_break_event event{ .player = reinterpret_cast<bp_player*>(&_session),
-			                        .world = reinterpret_cast<bp_world*>(&_world),
-			                        .tool = AddonHelper::ToBpStack(heldItem),
-			                        .blockPos = { packetPos.x, packetPos.y, packetPos.z },
-			                        .block = { .id = newBlockId, .meta = _world.GetMetadata(packetPos) },
-			                        .cancel = false };
+		                            .world = reinterpret_cast<bp_world*>(&_world),
+		                            .tool = AddonHelper::ToBpStack(heldItem),
+		                            .blockPos = { packetPos.x, packetPos.y, packetPos.z },
+		                            .block = { .id = newBlockType, .meta = _world.GetBlockMeta(packetPos) },
+		                            .cancel = false };
 
 		const auto oldItem = heldItem ? *heldItem : ItemStack{};
 
@@ -395,7 +395,7 @@ void PlaceBlock(Packet::PlaceBlock& _pkt, PlayerSessionMP& _session, WorldManage
 		return;
 
 	// Block interactions
-	BlockType block = _world.GetBlockId(position);
+	BlockType block = _world.GetBlockType(position);
 
 	auto resyncBlock = [&](Int3 _pos) {
 		if (!_world.onBlockUpdate)
@@ -404,7 +404,7 @@ void PlaceBlock(Packet::PlaceBlock& _pkt, PlayerSessionMP& _session, WorldManage
 		if (!chunk)
 			return;
 		UInt8_3 local{ uint8_t(_pos.x & 15), uint8_t(_pos.y), uint8_t(_pos.z & 15) };
-		_world.onBlockUpdate(PendingBlock{ .block{ chunk->GetBlock(local), chunk->GetMeta(local) },
+		_world.onBlockUpdate(PendingBlock{ .block{ chunk->GetBlockType(local), chunk->GetBlockMeta(local) },
 		                                   .blockPos{ _pos.x, _pos.y, _pos.z },
 		                                   .light{ chunk->GetBlockLight(local), chunk->GetSkyLight(local) } },
 		                     chunk->cpos);
@@ -417,11 +417,11 @@ void PlaceBlock(Packet::PlaceBlock& _pkt, PlayerSessionMP& _session, WorldManage
 
 	{
 		bp_block_use_event event{ .player = reinterpret_cast<bp_player*>(&_session),
-			                      .world = reinterpret_cast<bp_world*>(&_world),
-			                      .heldItem = AddonHelper::ToBpStack(heldItem),
-			                      .blockPos = { position.x, position.y, position.z },
-			                      .block = { block, _world.GetMetadata(position) },
-			                      .cancel = false };
+		                          .world = reinterpret_cast<bp_world*>(&_world),
+		                          .heldItem = AddonHelper::ToBpStack(heldItem),
+		                          .blockPos = { position.x, position.y, position.z },
+		                          .block = { block, _world.GetBlockMeta(position) },
+		                          .cancel = false };
 
 		const auto oldItem = heldItem ? *heldItem : ItemStack{};
 
@@ -566,13 +566,13 @@ void PlaceBlock(Packet::PlaceBlock& _pkt, PlayerSessionMP& _session, WorldManage
 			return;
 		}
 
-		auto blockId = BlockType(heldItem->id.value);
+		auto blockType = BlockType(heldItem->id.value);
 
 		bp_block_place_event event{ .player = reinterpret_cast<bp_player*>(&_session),
-			                        .world = reinterpret_cast<bp_world*>(&_world),
-			                        .blockPos = { placePosition.x, placePosition.y, placePosition.z },
-			                        .blockId = blockId,
-			                        .cancel = false };
+		                            .world = reinterpret_cast<bp_world*>(&_world),
+		                            .blockPos = { placePosition.x, placePosition.y, placePosition.z },
+		                            .blockId = blockType,
+		                            .cancel = false };
 		_server.GetAddonManager().Broadcast(&bp_addon_events::blockPlace, event);
 		if (!event.cancel) {
 			// Do our range check
@@ -583,13 +583,13 @@ void PlaceBlock(Packet::PlaceBlock& _pkt, PlayerSessionMP& _session, WorldManage
 			bool inRange = delta.Length() < MAXIMUM_PLACEMENT_REACH;
 
 			// We can place the block here
-			auto function = Blocks::blockBehaviors[blockId].onBlockPlaced;
+			auto function = Blocks::blockBehaviors[blockType].onBlockPlaced;
 			if (!function || !inRange) {
 				resyncInvalidBlock();
 				return;
 			}
 			bool result = function(_world, placePosition, *_session.entity, FaceDirectionToDirection(_pkt.face),
-			                       blockId, heldItem->data);
+			                       blockType, heldItem->data);
 			if (result) {
 				heldItem->DecrementCount(1);
 				PacketUtilities::SendSlot(_session, 0, heldNetworkSlot, heldItem);
@@ -907,8 +907,8 @@ void Respawn(Packet::Respawn& /*_pkt*/, PlayerSessionMP& _session, Server& _serv
 void UpdateSign(Packet::UpdateSign& _pkt, PlayerSessionMP& /*_session*/, WorldManager& _world,
                 std::vector<std::shared_ptr<PlayerSessionMP>>& _players) {
 	Int3 position = { _pkt.position.x, _pkt.position.y, _pkt.position.z };
-	BlockType blockId = _world.GetBlockId(position);
-	if (blockId != BLOCK_SIGN_STANDING && blockId != BLOCK_SIGN_WALL)
+	BlockType blockType = _world.GetBlockType(position);
+	if (blockType != BLOCK_SIGN_STANDING && blockType != BLOCK_SIGN_WALL)
 		return;
 
 	// sanitize in place the same packet is relayed to the viewers below

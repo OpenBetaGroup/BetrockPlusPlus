@@ -6,6 +6,7 @@
 */
 
 #pragma once
+#include "base_types.h"
 #include "blocks.h"
 #include <cstdint>
 #include <sstream>
@@ -14,10 +15,10 @@
 // Block Struct
 struct Block {
 	BlockType type = BLOCK_AIR;
-	uint8_t data = 0;
+	BlockMeta meta = 0;
 
 	friend std::ostream& operator<<(std::ostream& _os, const Block& _b) {
-		_os << "(" << int32_t(_b.type) << ":" << int32_t(_b.data) << ")";
+		_os << "(" << int32_t(_b.type) << ":" << int32_t(_b.meta) << ")";
 		return _os;
 	}
 

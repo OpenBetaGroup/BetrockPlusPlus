@@ -113,7 +113,7 @@ enum class StairsDirection : uint8_t {
 };
 
 struct StairsBuilder {
-	constexpr explicit StairsBuilder(BlockType _id) : id(_id) {}
+	constexpr explicit StairsBuilder(BlockType _blockType) : blockType(_blockType) {}
 
 	StairsBuilder facing(StairsDirection _direction) const {
 		StairsBuilder b = *this;
@@ -122,19 +122,19 @@ struct StairsBuilder {
 	}
 
 	Block asBlock() const {
-		return Block{ id, static_cast<uint8_t>(direction) };
+		return Block{ blockType, static_cast<uint8_t>(direction) };
 	}
 	operator Block() const {
 		return asBlock();
 	}
 
 private:
-	BlockType id;
+	BlockType blockType;
 	StairsDirection direction = StairsDirection::East;
 };
 
 struct FluidBuilder {
-	constexpr explicit FluidBuilder(BlockType _id) : id(_id) {}
+	constexpr explicit FluidBuilder(BlockType _blockType) : blockType(_blockType) {}
 
 	FluidBuilder level(uint8_t _level) const {
 		FluidBuilder b = *this;
@@ -148,17 +148,17 @@ struct FluidBuilder {
 	}
 
 	Block asBlock() const {
-		uint8_t data = level_ & 0x7;
+		uint8_t meta = level_ & 0x7;
 		if (falling_)
-			data |= 0x8;
-		return Block{ id, data };
+			meta |= 0x8;
+		return Block{ blockType, meta };
 	}
 	operator Block() const {
 		return asBlock();
 	}
 
 private:
-	BlockType id;
+	BlockType blockType;
 	uint8_t level_ = 0;
 	bool falling_ = false;
 };
@@ -176,17 +176,17 @@ struct SaplingBuilder {
 	}
 
 	Block asBlock() const {
-		uint8_t data = static_cast<uint8_t>(type_);
+		uint8_t meta = static_cast<uint8_t>(type_);
 		if (readyToGrow_)
-			data |= 0x8;
-		return Block{ id, data };
+			meta |= 0x8;
+		return Block{ blockType, meta };
 	}
 	operator Block() const {
 		return asBlock();
 	}
 
 private:
-	BlockType id = BLOCK_SAPLING;
+	BlockType blockType = BLOCK_SAPLING;
 	WoodType type_ = WoodType::Oak;
 	bool readyToGrow_ = false;
 };
@@ -199,14 +199,14 @@ struct LogBuilder {
 	}
 
 	Block asBlock() const {
-		return Block{ id, static_cast<uint8_t>(type_) };
+		return Block{ blockType, static_cast<uint8_t>(type_) };
 	}
 	operator Block() const {
 		return asBlock();
 	}
 
 private:
-	BlockType id = BLOCK_LOG;
+	BlockType blockType = BLOCK_LOG;
 	WoodType type_ = WoodType::Oak;
 };
 
@@ -223,17 +223,17 @@ struct LeavesBuilder {
 	}
 
 	Block asBlock() const {
-		uint8_t data = static_cast<uint8_t>(type_);
+		uint8_t meta = static_cast<uint8_t>(type_);
 		if (decaying_)
-			data |= 0x8;
-		return Block{ id, data };
+			meta |= 0x8;
+		return Block{ blockType, meta };
 	}
 	operator Block() const {
 		return asBlock();
 	}
 
 private:
-	BlockType id = BLOCK_LEAVES;
+	BlockType blockType = BLOCK_LEAVES;
 	WoodType type_ = WoodType::Oak;
 	bool decaying_ = false;
 };
@@ -246,14 +246,14 @@ struct TallGrassBuilder {
 	}
 
 	Block asBlock() const {
-		return Block{ id, static_cast<uint8_t>(type_) };
+		return Block{ blockType, static_cast<uint8_t>(type_) };
 	}
 	operator Block() const {
 		return asBlock();
 	}
 
 private:
-	BlockType id = BLOCK_TALLGRASS;
+	BlockType blockType = BLOCK_TALLGRASS;
 	TallGrassType type_ = TallGrassType::TallGrass;
 };
 
@@ -265,19 +265,19 @@ struct WoolBuilder {
 	}
 
 	Block asBlock() const {
-		return Block{ id, static_cast<uint8_t>(color_) };
+		return Block{ blockType, static_cast<uint8_t>(color_) };
 	}
 	operator Block() const {
 		return asBlock();
 	}
 
 private:
-	BlockType id = BLOCK_WOOL;
+	BlockType blockType = BLOCK_WOOL;
 	WoolColor color_ = WoolColor::White;
 };
 
 struct SlabBuilder {
-	constexpr explicit SlabBuilder(BlockType _id) : id(_id) {}
+	constexpr explicit SlabBuilder(BlockType _blockType) : blockType(_blockType) {}
 
 	SlabBuilder type(SlabType _type) const {
 		SlabBuilder b = *this;
@@ -286,19 +286,19 @@ struct SlabBuilder {
 	}
 
 	Block asBlock() const {
-		return Block{ id, static_cast<uint8_t>(type_) };
+		return Block{ blockType, static_cast<uint8_t>(type_) };
 	}
 	operator Block() const {
 		return asBlock();
 	}
 
 private:
-	BlockType id;
+	BlockType blockType;
 	SlabType type_ = SlabType::Stone;
 };
 
 struct TorchBuilder {
-	constexpr explicit TorchBuilder(BlockType _id) : id(_id) {}
+	constexpr explicit TorchBuilder(BlockType _blockType) : blockType(_blockType) {}
 
 	TorchBuilder attachment(TorchAttachment _attachment) const {
 		TorchBuilder b = *this;
@@ -307,19 +307,19 @@ struct TorchBuilder {
 	}
 
 	Block asBlock() const {
-		return Block{ id, static_cast<uint8_t>(attachment_) };
+		return Block{ blockType, static_cast<uint8_t>(attachment_) };
 	}
 	operator Block() const {
 		return asBlock();
 	}
 
 private:
-	BlockType id;
+	BlockType blockType;
 	TorchAttachment attachment_ = TorchAttachment::Floor;
 };
 
 struct WallFacingBuilder {
-	constexpr explicit WallFacingBuilder(BlockType _id) : id(_id) {}
+	constexpr explicit WallFacingBuilder(BlockType _blockType) : blockType(_blockType) {}
 
 	WallFacingBuilder facing(WallFacing _facing) const {
 		WallFacingBuilder b = *this;
@@ -328,14 +328,14 @@ struct WallFacingBuilder {
 	}
 
 	Block asBlock() const {
-		return Block{ id, static_cast<uint8_t>(facing_) };
+		return Block{ blockType, static_cast<uint8_t>(facing_) };
 	}
 	operator Block() const {
 		return asBlock();
 	}
 
 private:
-	BlockType id;
+	BlockType blockType;
 	WallFacing facing_ = WallFacing::North;
 };
 
@@ -357,41 +357,41 @@ struct BedBuilder {
 	}
 
 	Block asBlock() const {
-		uint8_t data;
+		uint8_t meta;
 		switch (direction) {
 		case Cardinal::Value::South:
 		default:
-			data = 0;
+			meta = 0;
 			break;
 		case Cardinal::Value::West:
-			data = 1;
+			meta = 1;
 			break;
 		case Cardinal::Value::North:
-			data = 2;
+			meta = 2;
 			break;
 		case Cardinal::Value::East:
-			data = 3;
+			meta = 3;
 			break;
 		}
 		if (occupied_)
-			data |= 0x4;
+			meta |= 0x4;
 		if (head_)
-			data |= 0x8;
-		return Block{ id, data };
+			meta |= 0x8;
+		return Block{ blockType, meta };
 	}
 	operator Block() const {
 		return asBlock();
 	}
 
 private:
-	BlockType id = BLOCK_BED;
+	BlockType blockType = BLOCK_BED;
 	Cardinal::Value direction = Cardinal::Value::South;
 	bool occupied_ = false;
 	bool head_ = false;
 };
 
 struct PoweredRailBuilder {
-	constexpr explicit PoweredRailBuilder(BlockType _id) : id(_id) {}
+	constexpr explicit PoweredRailBuilder(BlockType _blockType) : blockType(_blockType) {}
 
 	PoweredRailBuilder shape(RailShape _shape) const {
 		PoweredRailBuilder b = *this;
@@ -405,23 +405,23 @@ struct PoweredRailBuilder {
 	}
 
 	Block asBlock() const {
-		uint8_t data = static_cast<uint8_t>(shape_) & 0x7;
+		uint8_t meta = static_cast<uint8_t>(shape_) & 0x7;
 		if (powered_)
-			data |= 0x8;
-		return Block{ id, data };
+			meta |= 0x8;
+		return Block{ blockType, meta };
 	}
 	operator Block() const {
 		return asBlock();
 	}
 
 private:
-	BlockType id;
+	BlockType blockType;
 	RailShape shape_ = RailShape::FlatNorthSouth;
 	bool powered_ = false;
 };
 
 struct PistonBuilder {
-	constexpr explicit PistonBuilder(BlockType _id) : id(_id) {}
+	constexpr explicit PistonBuilder(BlockType _blockType) : blockType(_blockType) {}
 
 	PistonBuilder facing(PistonFacing _facing) const {
 		PistonBuilder b = *this;
@@ -435,17 +435,17 @@ struct PistonBuilder {
 	}
 
 	Block asBlock() const {
-		uint8_t data = static_cast<uint8_t>(facing_);
+		uint8_t meta = static_cast<uint8_t>(facing_);
 		if (extended_)
-			data |= 0x8;
-		return Block{ id, data };
+			meta |= 0x8;
+		return Block{ blockType, meta };
 	}
 	operator Block() const {
 		return asBlock();
 	}
 
 private:
-	BlockType id;
+	BlockType blockType;
 	PistonFacing facing_ = PistonFacing::Up;
 	bool extended_ = false;
 };
@@ -463,23 +463,23 @@ struct PistonHeadBuilder {
 	}
 
 	Block asBlock() const {
-		uint8_t data = static_cast<uint8_t>(facing_);
+		uint8_t meta = static_cast<uint8_t>(facing_);
 		if (sticky_)
-			data |= 0x8;
-		return Block{ id, data };
+			meta |= 0x8;
+		return Block{ blockType, meta };
 	}
 	operator Block() const {
 		return asBlock();
 	}
 
 private:
-	BlockType id = BLOCK_PISTON_HEAD;
+	BlockType blockType = BLOCK_PISTON_HEAD;
 	PistonFacing facing_ = PistonFacing::Up;
 	bool sticky_ = false;
 };
 
 struct DoorBuilder {
-	constexpr explicit DoorBuilder(BlockType _id) : id(_id) {}
+	constexpr explicit DoorBuilder(BlockType _blockType) : blockType(_blockType) {}
 
 	DoorBuilder rotation(uint8_t _rotation) const {
 		DoorBuilder b = *this;
@@ -498,19 +498,19 @@ struct DoorBuilder {
 	}
 
 	Block asBlock() const {
-		uint8_t data = rotation_ & 0x3;
+		uint8_t meta = rotation_ & 0x3;
 		if (open_)
-			data |= 0x4;
+			meta |= 0x4;
 		if (upperHalf_)
-			data |= 0x8;
-		return Block{ id, data };
+			meta |= 0x8;
+		return Block{ blockType, meta };
 	}
 	operator Block() const {
 		return asBlock();
 	}
 
 private:
-	BlockType id;
+	BlockType blockType;
 	uint8_t rotation_ = 0;
 	bool open_ = false;
 	bool upperHalf_ = false;
@@ -524,14 +524,14 @@ struct SignBuilder {
 	}
 
 	Block asBlock() const {
-		return Block{ id, static_cast<uint8_t>(rotation_ & 0xF) };
+		return Block{ blockType, static_cast<uint8_t>(rotation_ & 0xF) };
 	}
 	operator Block() const {
 		return asBlock();
 	}
 
 private:
-	BlockType id = BLOCK_SIGN_STANDING;
+	BlockType blockType = BLOCK_SIGN_STANDING;
 	uint8_t rotation_ = 0;
 };
 
@@ -543,14 +543,14 @@ struct RailBuilder {
 	}
 
 	Block asBlock() const {
-		return Block{ id, static_cast<uint8_t>(shape_) };
+		return Block{ blockType, static_cast<uint8_t>(shape_) };
 	}
 	operator Block() const {
 		return asBlock();
 	}
 
 private:
-	BlockType id = BLOCK_RAIL;
+	BlockType blockType = BLOCK_RAIL;
 	RailShape shape_ = RailShape::FlatNorthSouth;
 };
 
@@ -567,17 +567,17 @@ struct LeverBuilder {
 	}
 
 	Block asBlock() const {
-		uint8_t data = static_cast<uint8_t>(mount_);
+		uint8_t meta = static_cast<uint8_t>(mount_);
 		if (on_)
-			data |= 0x8;
-		return Block{ id, data };
+			meta |= 0x8;
+		return Block{ blockType, meta };
 	}
 	operator Block() const {
 		return asBlock();
 	}
 
 private:
-	BlockType id = BLOCK_LEVER;
+	BlockType blockType = BLOCK_LEVER;
 	LeverMount mount_ = LeverMount::FloorEastWest;
 	bool on_ = false;
 };
@@ -595,17 +595,17 @@ struct ButtonBuilder {
 	}
 
 	Block asBlock() const {
-		uint8_t data = static_cast<uint8_t>(mount_);
+		uint8_t meta = static_cast<uint8_t>(mount_);
 		if (pressed_)
-			data |= 0x8;
-		return Block{ id, data };
+			meta |= 0x8;
+		return Block{ blockType, meta };
 	}
 	operator Block() const {
 		return asBlock();
 	}
 
 private:
-	BlockType id = BLOCK_BUTTON_STONE;
+	BlockType blockType = BLOCK_BUTTON_STONE;
 	ButtonMount mount_ = ButtonMount::WestWall;
 	bool pressed_ = false;
 };
@@ -618,14 +618,14 @@ struct SnowLayerBuilder {
 	}
 
 	Block asBlock() const {
-		return Block{ id, static_cast<uint8_t>(height_ & 0x7) };
+		return Block{ blockType, static_cast<uint8_t>(height_ & 0x7) };
 	}
 	operator Block() const {
 		return asBlock();
 	}
 
 private:
-	BlockType id = BLOCK_SNOW_LAYER;
+	BlockType blockType = BLOCK_SNOW_LAYER;
 	uint8_t height_ = 0;
 };
 
@@ -642,38 +642,38 @@ struct TrapdoorBuilder {
 	}
 
 	Block asBlock() const {
-		uint8_t data;
+		uint8_t meta;
 		switch (direction) {
 		case Cardinal::Value::East:
 		default:
-			data = 0;
+			meta = 0;
 			break;
 		case Cardinal::Value::West:
-			data = 1;
+			meta = 1;
 			break;
 		case Cardinal::Value::North:
-			data = 2;
+			meta = 2;
 			break;
 		case Cardinal::Value::South:
-			data = 3;
+			meta = 3;
 			break;
 		}
 		if (open_)
-			data |= 0x4;
-		return Block{ id, data };
+			meta |= 0x4;
+		return Block{ blockType, meta };
 	}
 	operator Block() const {
 		return asBlock();
 	}
 
 private:
-	BlockType id = BLOCK_TRAPDOOR;
+	BlockType blockType = BLOCK_TRAPDOOR;
 	Cardinal::Value direction = Cardinal::Value::South;
 	bool open_ = false;
 };
 
 struct PumpkinBuilder {
-	constexpr explicit PumpkinBuilder(BlockType _id) : id(_id) {}
+	constexpr explicit PumpkinBuilder(BlockType _blockType) : blockType(_blockType) {}
 
 	PumpkinBuilder facing(Cardinal::Value _direction) const {
 		PumpkinBuilder b = *this;
@@ -682,35 +682,35 @@ struct PumpkinBuilder {
 	}
 
 	Block asBlock() const {
-		uint8_t data;
+		uint8_t meta;
 		switch (direction) {
 		case Cardinal::Value::South:
 		default:
-			data = 0;
+			meta = 0;
 			break;
 		case Cardinal::Value::West:
-			data = 1;
+			meta = 1;
 			break;
 		case Cardinal::Value::North:
-			data = 2;
+			meta = 2;
 			break;
 		case Cardinal::Value::East:
-			data = 3;
+			meta = 3;
 			break;
 		}
-		return Block{ id, data };
+		return Block{ blockType, meta };
 	}
 	operator Block() const {
 		return asBlock();
 	}
 
 private:
-	BlockType id;
+	BlockType blockType;
 	Cardinal::Value direction = Cardinal::Value::South;
 };
 
 struct RepeaterBuilder {
-	constexpr explicit RepeaterBuilder(BlockType _id) : id(_id) {}
+	constexpr explicit RepeaterBuilder(BlockType _blockType) : blockType(_blockType) {}
 
 	RepeaterBuilder facing(Cardinal::Value _direction) const {
 		RepeaterBuilder b = *this;
@@ -728,31 +728,31 @@ struct RepeaterBuilder {
 	}
 
 	Block asBlock() const {
-		uint8_t data;
+		uint8_t meta;
 		switch (direction) {
 		case Cardinal::Value::North:
 		default:
-			data = 0;
+			meta = 0;
 			break;
 		case Cardinal::Value::East:
-			data = 1;
+			meta = 1;
 			break;
 		case Cardinal::Value::South:
-			data = 2;
+			meta = 2;
 			break;
 		case Cardinal::Value::West:
-			data = 3;
+			meta = 3;
 			break;
 		}
-		data |= (delay_ & 0x3) << 2;
-		return Block{ id, data };
+		meta |= (delay_ & 0x3) << 2;
+		return Block{ blockType, meta };
 	}
 	operator Block() const {
 		return asBlock();
 	}
 
 private:
-	BlockType id;
+	BlockType blockType;
 	Cardinal::Value direction = Cardinal::Value::North;
 	uint8_t delay_ = 0;
 };

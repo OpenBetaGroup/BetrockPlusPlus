@@ -46,7 +46,7 @@ bool FeatureGenerator::GenerateOre(BlockType _type, WorldWrapper& _world, Java::
 					continue;
 				for (int32_t z = minZ; z <= maxZ; ++z) {
 					double dz = (double(z) + 0.5 - zC) / (radXZ / 2.0);
-					if (dx * dx + dy * dy + dz * dz < 1.0 && _world.GetBlockId({ x, y, z }) == BLOCK_STONE)
+					if (dx * dx + dy * dy + dz * dz < 1.0 && _world.GetBlockType({ x, y, z }) == BLOCK_STONE)
 						_world.SetBlock({ x, y, z }, _type);
 				}
 			}

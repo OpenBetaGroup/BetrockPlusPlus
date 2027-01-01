@@ -13,10 +13,10 @@
 #include <cstdint>
 
 /**
- * @brief Turn a metadata value into an appropriate direction for the block
+ * @brief Turn a block meta value into an appropriate direction for the block
  * 
  * @param _type Block type
- * @param _meta Metadata value
+ * @param _meta Block meta value
  * @return Cardinal::Value 
  */
 Cardinal::Value GetDirectionFromMeta(const BlockType _type, const uint8_t _meta);

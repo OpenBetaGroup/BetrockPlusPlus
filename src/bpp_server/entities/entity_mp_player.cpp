@@ -460,9 +460,9 @@ void EntityMPPlayer::HandlePositionChecks() {
 			int bx = MathHelper::FloorDouble(position.x);
 			int by = MathHelper::FloorDouble(position.y - 0.2 - yOffset);
 			int bz = MathHelper::FloorDouble(position.z);
-			BlockType block = world->GetBlockId({ bx, by, bz });
-			if (world->GetBlockId({ bx, by - 1, bz }) == BLOCK_FENCE)
-				block = world->GetBlockId({ bx, by - 1, bz });
+			BlockType block = world->GetBlockType({ bx, by, bz });
+			if (world->GetBlockType({ bx, by - 1, bz }) == BLOCK_FENCE)
+				block = world->GetBlockType({ bx, by - 1, bz });
 
 			if (distanceWalkedModified > float(nextStepDistance) && block != BLOCK_AIR) {
 				++nextStepDistance;

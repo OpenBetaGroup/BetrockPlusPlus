@@ -17,7 +17,7 @@ bool FeatureGenerator::GenerateLake(BlockType _type, WorldWrapper& _world, Java:
 	_pos.z -= 8;
 
 	// Sink to first non-air block
-	while (_pos.y > 0 && _world.GetBlockId({ _pos.x, _pos.y, _pos.z }) == BLOCK_AIR)
+	while (_pos.y > 0 && _world.GetBlockType({ _pos.x, _pos.y, _pos.z }) == BLOCK_AIR)
 		--_pos.y;
 
 	_pos.y -= 4;
@@ -56,7 +56,7 @@ bool FeatureGenerator::GenerateLake(BlockType _type, WorldWrapper& _world, Java:
 				                                                 (y > 0 && shapeMask[(x * 16 + z) * 8 + y - 1]));
 				if (!edge)
 					continue;
-				BlockType bt = _world.GetBlockId({ _pos.x + x, _pos.y + y, _pos.z + z });
+				BlockType bt = _world.GetBlockType({ _pos.x + x, _pos.y + y, _pos.z + z });
 				if (y >= 4 && IsLiquid(bt))
 					return false;
 				if (y < 4 && !IsSolid(bt) && bt != _type)
@@ -75,7 +75,7 @@ bool FeatureGenerator::GenerateLake(BlockType _type, WorldWrapper& _world, Java:
 		for (int32_t z = 0; z < 16; ++z)
 			for (int32_t y = 4; y < 8; ++y)
 				if (shapeMask[(x * 16 + z) * 8 + y] &&
-				    _world.GetBlockId({ _pos.x + x, _pos.y + y - 1, _pos.z + z }) == BLOCK_DIRT &&
+				    _world.GetBlockType({ _pos.x + x, _pos.y + y - 1, _pos.z + z }) == BLOCK_DIRT &&
 				    _world.GetSkyLight({ _pos.x + x, _pos.y + y, _pos.z + z }) > 0)
 					_world.SetBlock({ _pos.x + x, _pos.y + y - 1, _pos.z + z }, BLOCK_GRASS);
 
@@ -91,7 +91,7 @@ bool FeatureGenerator::GenerateLake(BlockType _type, WorldWrapper& _world, Java:
 					                                                 (y < 7 && shapeMask[(x * 16 + z) * 8 + y + 1]) ||
 					                                                 (y > 0 && shapeMask[(x * 16 + z) * 8 + y - 1]));
 					if (edge && (y < 4 || _rand.NextInt(2) != 0) &&
-					    IsSolid(_world.GetBlockId({ _pos.x + x, _pos.y + y, _pos.z + z })))
+					    IsSolid(_world.GetBlockType({ _pos.x + x, _pos.y + y, _pos.z + z })))
 						_world.SetBlock({ _pos.x + x, _pos.y + y, _pos.z + z }, BLOCK_STONE);
 				}
 	}

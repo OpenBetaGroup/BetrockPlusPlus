@@ -29,14 +29,14 @@ bool FeatureGenerator::GenerateDungeon(WorldWrapper& _world, Java::Random& _rand
 	for (int32_t xi = _pos.x - dungeonWidthX - 1; xi <= _pos.x + dungeonWidthX + 1; ++xi)
 		for (int32_t yi = _pos.y - 1; yi <= _pos.y + dungeonHeight + 1; ++yi)
 			for (int32_t zi = _pos.z - dungeonWidthZ - 1; zi <= _pos.z + dungeonWidthZ + 1; ++zi) {
-				BlockType bt = _world.GetBlockId({ xi, yi, zi });
+				BlockType bt = _world.GetBlockType({ xi, yi, zi });
 				if (yi == _pos.y - 1 && !IsSolid(bt))
 					return false;
 				if (yi == _pos.y + dungeonHeight + 1 && !IsSolid(bt))
 					return false;
 				bool isWall = (xi == _pos.x - dungeonWidthX - 1 || xi == _pos.x + dungeonWidthX + 1 ||
 				               zi == _pos.z - dungeonWidthZ - 1 || zi == _pos.z + dungeonWidthZ + 1);
-				if (isWall && yi == _pos.y && bt == BLOCK_AIR && _world.GetBlockId({ xi, yi + 1, zi }) == BLOCK_AIR)
+				if (isWall && yi == _pos.y && bt == BLOCK_AIR && _world.GetBlockType({ xi, yi + 1, zi }) == BLOCK_AIR)
 					++validEntries;
 			}
 
@@ -51,9 +51,9 @@ bool FeatureGenerator::GenerateDungeon(WorldWrapper& _world, Java::Random& _rand
 				                 zi != _pos.z - dungeonWidthZ - 1 && zi != _pos.z + dungeonWidthZ + 1);
 				if (interior) {
 					_world.SetBlock({ xi, yi, zi }, BLOCK_AIR);
-				} else if (yi >= 0 && !IsSolid(_world.GetBlockId({ xi, yi - 1, zi }))) {
+				} else if (yi >= 0 && !IsSolid(_world.GetBlockType({ xi, yi - 1, zi }))) {
 					_world.SetBlock({ xi, yi, zi }, BLOCK_AIR);
-				} else if (IsSolid(_world.GetBlockId({ xi, yi, zi }))) {
+				} else if (IsSolid(_world.GetBlockType({ xi, yi, zi }))) {
 					BlockType wall = (yi == _pos.y - 1 && _rand.NextInt(4) != 0) ? BLOCK_COBBLESTONE_MOSSY
 					                                                             : BLOCK_COBBLESTONE;
 					_world.SetBlock({ xi, yi, zi }, wall);
@@ -65,16 +65,16 @@ bool FeatureGenerator::GenerateDungeon(WorldWrapper& _world, Java::Random& _rand
 		for (int32_t attempt = 0; attempt < 3; ++attempt) {
 			int32_t cx = _pos.x + _rand.NextInt(dungeonWidthX * 2 + 1) - dungeonWidthX;
 			int32_t cz = _pos.z + _rand.NextInt(dungeonWidthZ * 2 + 1) - dungeonWidthZ;
-			if (_world.GetBlockId({ cx, _pos.y, cz }) != BLOCK_AIR)
+			if (_world.GetBlockType({ cx, _pos.y, cz }) != BLOCK_AIR)
 				continue;
 			int32_t adj = 0;
-			if (IsSolid(_world.GetBlockId({ cx - 1, _pos.y, cz })))
+			if (IsSolid(_world.GetBlockType({ cx - 1, _pos.y, cz })))
 				++adj;
-			if (IsSolid(_world.GetBlockId({ cx + 1, _pos.y, cz })))
+			if (IsSolid(_world.GetBlockType({ cx + 1, _pos.y, cz })))
 				++adj;
-			if (IsSolid(_world.GetBlockId({ cx, _pos.y, cz - 1 })))
+			if (IsSolid(_world.GetBlockType({ cx, _pos.y, cz - 1 })))
 				++adj;
-			if (IsSolid(_world.GetBlockId({ cx, _pos.y, cz + 1 })))
+			if (IsSolid(_world.GetBlockType({ cx, _pos.y, cz + 1 })))
 				++adj;
 			if (adj == 1) {
 				_world.SetBlock({ cx, _pos.y, cz }, BLOCK_CHEST);

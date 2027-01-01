@@ -28,8 +28,8 @@ std::optional<Tag> ArrowEntity::SerializeToNbt() {
 	tag->Set("xTile", Tag(int16_t(this->tilePosition.x)));
 	tag->Set("yTile", Tag(int16_t(this->tilePosition.y)));
 	tag->Set("zTile", Tag(int16_t(this->tilePosition.z)));
-	tag->Set("inTile", Tag(int8_t(this->inTile)));
-	tag->Set("inData", Tag(int8_t(this->tileMeta)));
+	tag->Set("inTile", Tag(int8_t(this->inBlockType)));
+	tag->Set("inData", Tag(int8_t(this->inBlockMeta)));
 	tag->Set("shake", Tag(int8_t(this->arrowShake)));
 	tag->Set("inGround", Tag(this->arrowInGround));
 	tag->Set("player", Tag(int8_t(this->arrowBelongsToPlayer ? 1 : 0)));
@@ -43,8 +43,8 @@ void ArrowEntity::LoadFromNbt(Tag& _nbt) {
 	this->tilePosition.x = _nbt.Get("xTile").GetShort(-1);
 	this->tilePosition.y = _nbt.Get("yTile").GetShort(-1);
 	this->tilePosition.z = _nbt.Get("zTile").GetShort(-1);
-	this->inTile = BlockType(_nbt.Get("inTile").GetByte(int8_t(BLOCK_AIR)));
-	this->tileMeta = _nbt.Get("inData").GetByte(0);
+	this->inBlockType = BlockType(_nbt.Get("inTile").GetByte(int8_t(BLOCK_AIR)));
+	this->inBlockMeta = _nbt.Get("inData").GetByte(0);
 	this->arrowShake = _nbt.Get("shake").GetByte(0);
 	this->arrowInGround = _nbt.Get("inGround").GetByte(0);
 	this->arrowBelongsToPlayer = _nbt.Get("player").GetBool(false);
@@ -74,9 +74,10 @@ void ArrowEntity::Tick() {
 	}
 
 	// Check if we are in a block
-	BlockType currentTile = world->GetBlockId(this->tilePosition);
-	if (currentTile > BLOCK_AIR) {
-		auto bounds = Blocks::blockBehaviors[currentTile].getCollider(world->GetMetadata(this->tilePosition)).GetBounds();
+	BlockType currentBlockType = world->GetBlockType(this->tilePosition);
+	if (currentBlockType > BLOCK_AIR) {
+		auto bounds =
+		    Blocks::blockBehaviors[currentBlockType].getCollider(world->GetBlockMeta(this->tilePosition)).GetBounds();
 		if (bounds && bounds->Offset(this->tilePosition.x, this->tilePosition.y, this->tilePosition.z)
 		                  .PointIntersects(this->position))
 			this->arrowInGround = true;
@@ -87,9 +88,9 @@ void ArrowEntity::Tick() {
 	}
 
 	if (this->arrowInGround) {
-		BlockType block = world->GetBlockId(this->tilePosition);
-		BlockMeta meta = world->GetMetadata(this->tilePosition);
-		if (block == this->inTile && meta == this->tileMeta) {
+		BlockType block = world->GetBlockType(this->tilePosition);
+		BlockMeta meta = world->GetBlockMeta(this->tilePosition);
+		if (block == this->inBlockType && meta == this->inBlockMeta) {
 			// Despawn after a minute of sitting in the ground
 			this->ticksInGround++;
 			if (this->ticksInGround == 1200)
@@ -157,8 +158,8 @@ void ArrowEntity::Tick() {
 	} else if (blockHit.hit) {
 		// Stick into the block
 		this->tilePosition = blockHit.blockPosition;
-		this->inTile = world->GetBlockId(this->tilePosition);
-		this->tileMeta = world->GetMetadata(this->tilePosition);
+		this->inBlockType = world->GetBlockType(this->tilePosition);
+		this->inBlockMeta = world->GetBlockMeta(this->tilePosition);
 
 		// Vanilla narrows these to float before storing them
 		this->velocity.x = double(float(blockHit.hitPosition.x - this->position.x));

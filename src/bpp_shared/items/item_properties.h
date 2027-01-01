@@ -47,7 +47,7 @@ extern std::unordered_map<ItemId, ItemProperties> itemProperties;
 
 void EatFood(PlayerSession& _session, ItemStack* _stack, Entity& _target);
 
-// Returns max stack size for this item/block id
+// Returns max stack size for this item id/block type
 ItemAmount GetMaxStack(const ItemId _id);
 
 // Returns max durability (0 = not damageable)

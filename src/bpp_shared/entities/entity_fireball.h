@@ -63,7 +63,7 @@ private:
 	// These are leftovers we serialize / deserialize from entity arrow
 	// For vanilla save compat!!
 	Int3 tilePosition = { -1, -1, -1 };
-	//BlockType inTile = BLOCK_AIR;
+	//BlockType inBlockType = BLOCK_AIR;
 	int ticksInAir = 0;
 	//int ticksInGround = 0;
 	//int shake = 0;

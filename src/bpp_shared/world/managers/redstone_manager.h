@@ -87,8 +87,8 @@ inline bool CanTriggerRedstoneUpdate(BlockType _block) {
 	}
 }
 
-inline ComponentProfile GetComponentProfile(BlockType _blockId, uint8_t _meta) {
-	switch (_blockId) {
+inline ComponentProfile GetComponentProfile(BlockType _blockType, uint8_t _meta) {
+	switch (_blockType) {
 	case BLOCK_REDSTONE: {
 		return ComponentProfile{ true, true, true, true, false };
 	}

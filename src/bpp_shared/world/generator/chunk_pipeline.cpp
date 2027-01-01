@@ -257,9 +257,9 @@ void ChunkPipeline::ProcessResults() {
 
 		// Apply any ticks
 		for (auto& ticked : r.wrapper->bleedTicks) {
-			BlockType block = world.GetBlockId(ticked);
+			BlockType block = world.GetBlockType(ticked);
 			if (auto func = Blocks::blockBehaviors[block].onTick) {
-				func(world, ticked, world.GetMetadata(ticked), world.rand);
+				func(world, ticked, world.GetBlockMeta(ticked), world.rand);
 			}
 		}
 

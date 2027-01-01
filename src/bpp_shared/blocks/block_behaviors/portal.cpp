@@ -23,14 +23,14 @@
 namespace Blocks {
 
 void TryCreatePortal(WorldManager& _world, Int3 _pos) {
-	if (_world.GetBlockId(_pos.WithOffset(Cardinal::Value::Down)) != BLOCK_OBSIDIAN)
+	if (_world.GetBlockType(_pos.WithOffset(Cardinal::Value::Down)) != BLOCK_OBSIDIAN)
 		return;
 
-	bool isXAligned = (_world.GetBlockId(_pos + Int3{ 1, -1, 0 }) == BLOCK_OBSIDIAN ||
-	                   _world.GetBlockId(_pos + Int3{ -1, -1, 0 }) == BLOCK_OBSIDIAN);
+	bool isXAligned = (_world.GetBlockType(_pos + Int3{ 1, -1, 0 }) == BLOCK_OBSIDIAN ||
+	                   _world.GetBlockType(_pos + Int3{ -1, -1, 0 }) == BLOCK_OBSIDIAN);
 
-	bool isZAligned = (_world.GetBlockId(_pos + Int3{ 0, -1, 1 }) == BLOCK_OBSIDIAN ||
-	                   _world.GetBlockId(_pos + Int3{ 0, -1, -1 }) == BLOCK_OBSIDIAN);
+	bool isZAligned = (_world.GetBlockType(_pos + Int3{ 0, -1, 1 }) == BLOCK_OBSIDIAN ||
+	                   _world.GetBlockType(_pos + Int3{ 0, -1, -1 }) == BLOCK_OBSIDIAN);
 
 	if (!isXAligned && !isZAligned)
 		return;
@@ -54,12 +54,12 @@ void TryCreatePortal(WorldManager& _world, Int3 _pos) {
 
 		for (const auto& offset : neighbors) {
 			Int3 next = curr + offset;
-			BlockType id = _world.GetBlockId(next);
+			BlockType type = _world.GetBlockType(next);
 
-			if (id == BLOCK_OBSIDIAN)
+			if (type == BLOCK_OBSIDIAN)
 				continue;
 
-			if (id != BLOCK_AIR && id != BLOCK_FIRE && id != BLOCK_NETHER_PORTAL)
+			if (type != BLOCK_AIR && type != BLOCK_FIRE && type != BLOCK_NETHER_PORTAL)
 				return;
 
 			if (std::find(queue.begin(), queue.end(), next) == queue.end()) {
@@ -106,13 +106,13 @@ void TryCreatePortal(WorldManager& _world, Int3 _pos) {
 }
 
 static void GetConnectedPortals(WorldManager& _world, Int3 _pos, std::unordered_set<Int3>& _portals) {
-	if (_world.GetBlockId(_pos) != BLOCK_NETHER_PORTAL)
+	if (_world.GetBlockType(_pos) != BLOCK_NETHER_PORTAL)
 		return;
 
-	bool xAligned = _world.GetBlockId(_pos.WithOffset(Cardinal::Value::West)) == BLOCK_NETHER_PORTAL ||
-	                _world.GetBlockId(_pos.WithOffset(Cardinal::Value::East)) == BLOCK_NETHER_PORTAL;
-	bool zAligned = _world.GetBlockId(_pos.WithOffset(Cardinal::Value::North)) == BLOCK_NETHER_PORTAL ||
-	                _world.GetBlockId(_pos.WithOffset(Cardinal::Value::South)) == BLOCK_NETHER_PORTAL;
+	bool xAligned = _world.GetBlockType(_pos.WithOffset(Cardinal::Value::West)) == BLOCK_NETHER_PORTAL ||
+	                _world.GetBlockType(_pos.WithOffset(Cardinal::Value::East)) == BLOCK_NETHER_PORTAL;
+	bool zAligned = _world.GetBlockType(_pos.WithOffset(Cardinal::Value::North)) == BLOCK_NETHER_PORTAL ||
+	                _world.GetBlockType(_pos.WithOffset(Cardinal::Value::South)) == BLOCK_NETHER_PORTAL;
 	if (xAligned == zAligned)
 		return;
 
@@ -133,10 +133,10 @@ void RegisterPortalBehaviors() {
 	blockBehaviors[BLOCK_NETHER_PORTAL].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
 	                                                               BlockType /*_blockId*/) -> void {
 		BlockType thisBlock = BLOCK_NETHER_PORTAL;
-		bool xAligned = _world.GetBlockId(_pos.WithOffset(Cardinal::Value::West)) == thisBlock ||
-		                _world.GetBlockId(_pos.WithOffset(Cardinal::Value::East)) == thisBlock;
-		bool zAligned = _world.GetBlockId(_pos.WithOffset(Cardinal::Value::North)) == thisBlock ||
-		                _world.GetBlockId(_pos.WithOffset(Cardinal::Value::South)) == thisBlock;
+		bool xAligned = _world.GetBlockType(_pos.WithOffset(Cardinal::Value::West)) == thisBlock ||
+		                _world.GetBlockType(_pos.WithOffset(Cardinal::Value::East)) == thisBlock;
+		bool zAligned = _world.GetBlockType(_pos.WithOffset(Cardinal::Value::North)) == thisBlock ||
+		                _world.GetBlockType(_pos.WithOffset(Cardinal::Value::South)) == thisBlock;
 		if ((xAligned && zAligned) || (!xAligned && !zAligned)) {
 			_world.SetBlock(_pos, BLOCK_AIR);
 		}
@@ -154,7 +154,7 @@ void RegisterPortalBehaviors() {
 			                             Cardinal::Value::South, Cardinal::Value::Up,   Cardinal::Value::Down };
 		for (auto offset : neighbors) {
 			auto checkPos = _pos.WithOffset(offset);
-			BlockType checkBlock = _world.GetBlockId(checkPos);
+			BlockType checkBlock = _world.GetBlockType(checkPos);
 
 			if (checkBlock != BLOCK_NETHER_PORTAL)
 				continue;
@@ -174,7 +174,7 @@ void RegisterPortalBehaviors() {
 			                             Cardinal::Value::South, Cardinal::Value::Up,   Cardinal::Value::Down };
 		for (auto offset : neighbors) {
 			auto checkPos = _pos.WithOffset(offset);
-			BlockType checkBlock = _world.GetBlockId(checkPos);
+			BlockType checkBlock = _world.GetBlockType(checkPos);
 
 			if (checkBlock != BLOCK_NETHER_PORTAL)
 				continue;

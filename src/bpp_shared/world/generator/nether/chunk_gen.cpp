@@ -105,14 +105,14 @@ void NetherGenerator::ReplaceBlocksForBiome(Chunk& _chunk) {
 				UInt8_3 bpos{ uint8_t(z), uint8_t(y), uint8_t(x) };
 				// Place Bedrock at bottom and top with some randomness
 				if (y >= (CHUNK_HEIGHT - 1) - rand.NextInt(5)) {
-					_chunk.SetBlockRaw(bpos, BLOCK_BEDROCK);
+					_chunk.SetBlockTypeRaw(bpos, BLOCK_BEDROCK);
 					continue;
 				} else if (y <= 0 + rand.NextInt(5)) {
-					_chunk.SetBlockRaw(bpos, BLOCK_BEDROCK);
+					_chunk.SetBlockTypeRaw(bpos, BLOCK_BEDROCK);
 					continue;
 				}
 
-				BlockType currentBlock = _chunk.GetBlock(bpos);
+				BlockType currentBlock = _chunk.GetBlockType(bpos);
 				// Ignore air
 				if (currentBlock == BLOCK_AIR) {
 					stoneDepth = -1;
@@ -147,10 +147,10 @@ void NetherGenerator::ReplaceBlocksForBiome(Chunk& _chunk) {
 
 						stoneDepth = stoneActive;
 						// Place filler block if we're under lava
-						_chunk.SetBlockRaw(bpos, (y >= NETHER_BIOME_LAVA_LEVEL - 1) ? topBlock : fillerBlock);
+						_chunk.SetBlockTypeRaw(bpos, (y >= NETHER_BIOME_LAVA_LEVEL - 1) ? topBlock : fillerBlock);
 					} else if (stoneDepth > 0) {
 						--stoneDepth;
-						_chunk.SetBlockRaw(bpos, fillerBlock);
+						_chunk.SetBlockTypeRaw(bpos, fillerBlock);
 					}
 				}
 			}
@@ -224,7 +224,7 @@ void NetherGenerator::GenerateTerrain(Chunk& _chunk) {
 							if (terrainDensity > 0.0)
 								blockType = BLOCK_NETHERRACK;
 
-							_chunk.SetBlockRaw(bpos, blockType);
+							_chunk.SetBlockTypeRaw(bpos, blockType);
 							// Prep for next iteration
 							bpos.z += 1;
 							terrainDensity += densityStepZ;

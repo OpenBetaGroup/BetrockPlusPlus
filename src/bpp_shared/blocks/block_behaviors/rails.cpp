@@ -37,13 +37,13 @@ static void SetDetectorRailState(WorldManager& _world, Int3 _pos, uint8_t _meta)
 	detectedMinecart = minecarts.size() > 0;
 
 	if (detectedMinecart && !powered) {
-		_world.SetMeta(_pos, _meta | 8);
+		_world.SetBlockMeta(_pos, _meta | 8);
 		_world.NotifyNeighborsOfUpdate(_pos, BLOCK_RAIL_DETECTOR);
 		_world.NotifyNeighborsOfUpdate(_pos.WithOffset(Cardinal::Value::Down), BLOCK_RAIL_DETECTOR);
 	}
 
 	if (!detectedMinecart && powered) {
-		_world.SetMeta(_pos, _meta & 7);
+		_world.SetBlockMeta(_pos, _meta & 7);
 		_world.NotifyNeighborsOfUpdate(_pos, BLOCK_RAIL_DETECTOR);
 		_world.NotifyNeighborsOfUpdate(_pos.WithOffset(Cardinal::Value::Down), BLOCK_RAIL_DETECTOR);
 	}
@@ -61,7 +61,7 @@ static bool CanRailStay(WorldManager& _world, Int3 _pos, BlockType _block) {
 	if (!_world.IsBlockNormalCube(_pos.WithOffset(Cardinal::Value::Down)))
 		return false;
 
-	auto shape = RailManager::GetRailShape(_world.GetMetadata(_pos), _block);
+	auto shape = RailManager::GetRailShape(_world.GetBlockMeta(_pos), _block);
 	switch (shape) {
 	case Blocks::RailShape::AscendingEast:
 		return _world.IsBlockNormalCube(_pos.WithOffset(Cardinal::Value::East));
@@ -93,20 +93,21 @@ void RegisterRailBehaviors() {
 
 	// Rail
 	blockBehaviors[BLOCK_RAIL].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
-	                                              Cardinal::Value _face, BlockType _blockId, uint8_t _meta) -> bool {
-		auto newPos = CanPlace(_world, _pos, _placer, _face, _blockId, _meta);
+	                                              Cardinal::Value _face, BlockType _blockType, uint8_t _meta) -> bool {
+		auto newPos = CanPlace(_world, _pos, _placer, _face, _blockType, _meta);
 		if (newPos == Int3{ -1, -1, -1 })
 			return false;
 		if (!CanRailStay(_world, newPos, BLOCK_RAIL))
 			return false;
-		return GenericPlace(_world, _pos, _placer, _face, _blockId, _meta);
+		return GenericPlace(_world, _pos, _placer, _face, _blockType, _meta);
 	};
-	blockBehaviors[BLOCK_RAIL].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos, BlockType _blockId) -> void {
+	blockBehaviors[BLOCK_RAIL].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
+	                                                      BlockType _blockType) -> void {
 		if (!CanRailStay(_world, _pos, BLOCK_RAIL)) {
 			BreakAndDropBlock(_world, _pos);
 			return;
 		}
-		if (RedstoneManager::CanProvidePower(_blockId) && RailManager::GetAdjacentTrackCount(_world, _pos) == 3) {
+		if (RedstoneManager::CanProvidePower(_blockType) && RailManager::GetAdjacentTrackCount(_world, _pos) == 3) {
 			RailManager::RefreshRail(_world, _pos, BLOCK_RAIL, /*_forceWrite=*/false);
 		}
 	};
@@ -116,14 +117,14 @@ void RegisterRailBehaviors() {
 
 	// Detector Rail
 	blockBehaviors[BLOCK_RAIL_DETECTOR].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
-	                                                       Cardinal::Value _face, BlockType _blockId,
+	                                                       Cardinal::Value _face, BlockType _blockType,
 	                                                       uint8_t _meta) -> bool {
-		auto newPos = CanPlace(_world, _pos, _placer, _face, _blockId, _meta);
+		auto newPos = CanPlace(_world, _pos, _placer, _face, _blockType, _meta);
 		if (newPos == Int3{ -1, -1, -1 })
 			return false;
 		if (!CanRailStay(_world, newPos, BLOCK_RAIL_DETECTOR))
 			return false;
-		return GenericPlace(_world, _pos, _placer, _face, _blockId, _meta);
+		return GenericPlace(_world, _pos, _placer, _face, _blockType, _meta);
 	};
 
 	blockBehaviors[BLOCK_RAIL_DETECTOR].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
@@ -141,7 +142,7 @@ void RegisterRailBehaviors() {
 	// Detector update behavior
 	blockBehaviors[BLOCK_RAIL_DETECTOR].onEntityCollidedWithBlock = [](WorldManager& _world, Int3 _pos,
 	                                                                   Entity& /*_entity*/) -> void {
-		BlockMeta meta = _world.GetMetadata(_pos);
+		BlockMeta meta = _world.GetBlockMeta(_pos);
 		if ((meta & 8) == 0)
 			SetDetectorRailState(_world, _pos, meta);
 	};
@@ -154,14 +155,14 @@ void RegisterRailBehaviors() {
 
 	// Powered rail
 	blockBehaviors[BLOCK_RAIL_POWERED].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
-	                                                      Cardinal::Value _face, BlockType _blockId,
+	                                                      Cardinal::Value _face, BlockType _blockType,
 	                                                      uint8_t _meta) -> bool {
-		auto newPos = CanPlace(_world, _pos, _placer, _face, _blockId, _meta);
+		auto newPos = CanPlace(_world, _pos, _placer, _face, _blockType, _meta);
 		if (newPos == Int3{ -1, -1, -1 })
 			return false;
 		if (!CanRailStay(_world, newPos, BLOCK_RAIL_POWERED))
 			return false;
-		bool canPlace = GenericPlace(_world, _pos, _placer, _face, _blockId, _meta);
+		bool canPlace = GenericPlace(_world, _pos, _placer, _face, _blockType, _meta);
 		if (canPlace) {
 			RailManager::UpdateRailPower(_world, _pos, BLOCK_RAIL_POWERED);
 			return true;

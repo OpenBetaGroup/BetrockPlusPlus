@@ -25,9 +25,9 @@ struct PlayerSession;
 
 namespace Blocks {
 
-bool GenericPlace(WorldManager& _world, Int3 _pos, Entity& _placer, Cardinal::Value _face, BlockType _blockId,
+bool GenericPlace(WorldManager& _world, Int3 _pos, Entity& _placer, Cardinal::Value _face, BlockType _blockType,
                   uint8_t _meta);
-Int3 CanPlace(WorldManager& _world, Int3 _pos, Entity& _placer, Cardinal::Value _face, BlockType _blockId,
+Int3 CanPlace(WorldManager& _world, Int3 _pos, Entity& _placer, Cardinal::Value _face, BlockType _blockType,
               uint8_t _meta);
 void GenericBreak(WorldManager& _world, Int3 _pos, Entity& _destroyer);
 void GenericExplode(WorldManager& _world, Int3 _pos);
@@ -39,13 +39,13 @@ bool TrySpawnNightmare(WorldManager& _world, PlayerEntity& _player);
 
 struct BlockBehavior {
 	// Called when we need to get the AABB for the selection box
-	AABB (*getSelectionBox)(uint8_t _metadata) = DefaultAabb;
+	AABB (*getSelectionBox)(uint8_t _meta) = DefaultAabb;
 
 	// Called when we need to check for ray intersections for selection
-	AABB (*getRayBounds)(uint8_t _metadata) = DefaultAabb;
+	AABB (*getRayBounds)(uint8_t _meta) = DefaultAabb;
 
 	// Called when we need to check the collision of this block
-	CollisionShape (*getCollider)(uint8_t _metadata) = DefaultCollider;
+	CollisionShape (*getCollider)(uint8_t _meta) = DefaultCollider;
 
 	// Called each random Tick if ticksOnLoad = true
 	// Also called for scheduled ticks
@@ -58,7 +58,7 @@ struct BlockBehavior {
 	void (*onBlockRemoval)(WorldManager& _world, Int3 _pos) = nullptr;
 
 	// Called when a neighboring block changes
-	void (*onNeighborBlockChange)(WorldManager& _world, Int3 _pos, BlockType _blockId) = nullptr;
+	void (*onNeighborBlockChange)(WorldManager& _world, Int3 _pos, BlockType _blockType) = nullptr;
 
 	// Called when a player left-clicks the block (not breaks, just clicks)
 	// pos is where that block that is interacted with is
@@ -70,7 +70,7 @@ struct BlockBehavior {
 
 	// Called when block is placed by a player
 	// Returns if the placement was successful
-	bool (*onBlockPlaced)(WorldManager& _world, Int3 _pos, Entity& _placer, Cardinal::Value _face, BlockType _blockId,
+	bool (*onBlockPlaced)(WorldManager& _world, Int3 _pos, Entity& _placer, Cardinal::Value _face, BlockType _blockType,
 	                      uint8_t _meta) = GenericPlace;
 
 	// Called when player breaks the block
@@ -100,7 +100,7 @@ struct BlockBehavior {
 
 void RegisterBlockBehaviors();
 
-std::vector<ItemStack> GetBlockDrops(BlockType _blockId, uint8_t _meta, Java::Random& _rng);
+std::vector<ItemStack> GetBlockDrops(BlockType _blockType, uint8_t _meta, Java::Random& _rng);
 
 extern BlockBehavior blockBehaviors[BLOCK_MAX];
 }; // namespace Blocks

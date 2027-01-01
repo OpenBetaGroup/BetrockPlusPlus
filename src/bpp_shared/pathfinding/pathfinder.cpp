@@ -41,14 +41,14 @@ Pathfinder::ColumnResult Pathfinder::GetVerticalOffset(Int3 _origin) {
 		for (int y = _origin.y; y < _origin.y + footprint.y; y++) {
 			for (int z = _origin.z; z < _origin.z + footprint.z; z++) {
 				Int3 pos{ x, y, z };
-				BlockType block = world->GetBlockId(pos);
+				BlockType block = world->GetBlockType(pos);
 				if (block == BlockType::BLOCK_AIR)
 					continue;
 
 				if (block == BlockType::BLOCK_DOOR_WOOD || block == BlockType::BLOCK_DOOR_IRON) {
 					// Bit 0x4 is the open/closed flag on either half of the door.
 					// An open door doesn't block movement; a closed one does.
-					if (!(world->GetMetadata(pos) & 4))
+					if (!(world->GetBlockMeta(pos) & 4))
 						return ColumnResult::Blocked;
 					continue;
 				}

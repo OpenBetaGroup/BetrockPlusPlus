@@ -614,36 +614,36 @@ void Server::OnPlayerBlockBreak(PlayerSessionMP& _session, WorldManager& _world)
 			it->second.onBlockFinishMining(_held, _block);
 	};
 
-	BlockType blockId = _session.pendingBlockBreak->lastBlock;
+	BlockType blockType = _session.pendingBlockBreak->lastBlock;
 	Int3 blockPos = _session.pendingBlockBreak->lastBlockPos;
 	ItemStack* heldItem = _session.inventory.GetHeldItem();
 
 	_session.pendingBlockBreak.reset();
-	if (!Items::CanPlayerHarvest(heldItem, blockId)) {
+	if (!Items::CanPlayerHarvest(heldItem, blockType)) {
 		_world.SetBlock(blockPos, BLOCK_AIR);
 		return;
 	}
 
 	if (_session.entity) {
-		if (auto func = Blocks::blockBehaviors[blockId].onBlockDestroyedByPlayer) {
+		if (auto func = Blocks::blockBehaviors[blockType].onBlockDestroyedByPlayer) {
 			func(_world, blockPos, *_session.entity);
 		} else {
 			Blocks::GenericBreak(_world, blockPos, *_session.entity);
 		}
 	}
 
-	finishMiningWithTool(heldItem, blockId);
+	finishMiningWithTool(heldItem, blockType);
 
 	// Send block break statistic
 	Packet::IncrementStatistic pktStat;
 	pktStat.amount = 1;
-	pktStat.statisticId = (Statistic::BLOCK_BREAK_OFFSET + int32_t(blockId));
+	pktStat.statisticId = (Statistic::BLOCK_BREAK_OFFSET + int32_t(blockType));
 	pktStat.Serialize(*_session.stream);
 
 	// Send the particle packet
 	Packet::WorldEvent pkt;
 	pkt.eventType = PacketData::WorldEvent::BLOCK_BREAK;
-	pkt.data = blockId;
+	pkt.data = blockType;
 	pkt.position = { blockPos.x, int8_t(blockPos.y), blockPos.z };
 	_session.entityTracker->SendPacketToViewers(pkt, _session.entity->id);
 }
@@ -682,22 +682,22 @@ void Server::UpdateBlockBreaking(PlayerSessionMP& _session, WorldManager& _world
 	};
 
 	auto [inWater, onGround] = miningConditions();
-	BlockType blockId = _session.pendingBlockBreak->lastBlock;
+	BlockType blockType = _session.pendingBlockBreak->lastBlock;
 	Int3 blockPos = _session.pendingBlockBreak->lastBlockPos;
 	ItemStack* heldItem = _session.inventory.GetHeldItem();
 
-	float damagePerTick = Items::BlockDamagePerTick(heldItem, blockId, inWater, onGround);
+	float damagePerTick = Items::BlockDamagePerTick(heldItem, blockType, inWater, onGround);
 
 	// Client breaks immediately when blockStrength >= 1
 	if (damagePerTick >= 1.0f) {
 		if (_session.entity) {
-			if (auto func = Blocks::blockBehaviors[blockId].onBlockDestroyedByPlayer) {
+			if (auto func = Blocks::blockBehaviors[blockType].onBlockDestroyedByPlayer) {
 				func(_world, blockPos, *_session.entity);
 			} else {
 				Blocks::BreakAndDropBlock(_world, blockPos);
 			}
 		}
-		finishMiningWithTool(heldItem, blockId);
+		finishMiningWithTool(heldItem, blockType);
 		_session.pendingBlockBreak.reset();
 		return;
 	}
@@ -739,7 +739,7 @@ void Server::ProcessSleeping(Dimension _dimension) {
 
 		// Check if our bed is still there
 		// and check if it's really still night (in case someone used commands)
-		if (world->GetBlockId(session->entity->bedPosition) != BLOCK_BED || !world->IsNight()) {
+		if (world->GetBlockType(session->entity->bedPosition) != BLOCK_BED || !world->IsNight()) {
 			session->entity->WakeUp(/*_confirmSpawn=*/false);
 			continue;
 		}

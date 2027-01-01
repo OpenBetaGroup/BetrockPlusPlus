@@ -80,8 +80,8 @@ void Lighter::PropagateLightAt(int _x, int _y, int _z, LightType _type, WorldMan
 
 	const uint8_t lx = uint8_t(_x & 15);
 	const uint8_t lz = uint8_t(_z & 15);
-	BlockType blockId = chunk->GetBlock({ lx, uint8_t(_y), lz });
-	int opacity = Blocks::blockProperties[blockId].lightOpacity;
+	BlockType blockType = chunk->GetBlockType({ lx, uint8_t(_y), lz });
+	int opacity = Blocks::blockProperties[blockType].lightOpacity;
 	if (opacity == 0)
 		opacity = 1;
 
@@ -135,7 +135,7 @@ void Lighter::PropagateLightAt(int _x, int _y, int _z, LightType _type, WorldMan
 		chunk->SetSkyLight({ lx, uint8_t(_y), lz }, uint8_t(newVal));
 		MarkTouched(cx, cz);
 	} else {
-		int emitted = Blocks::blockProperties[blockId].lightEmission;
+		int emitted = Blocks::blockProperties[blockType].lightEmission;
 		if (opacity < 15) {
 			newVal = std::max<int>(emitted, scanBest() - opacity);
 		} else {

@@ -45,7 +45,7 @@ static bool CanPushBlock(WorldManager& _world, BlockType _block, Int3 _pos, bool
 
 	// If we are a piston check if we are extended
 	if (_block == BLOCK_PISTON || _block == BLOCK_PISTON_STICKY) {
-		return !PistonPowered(_world.GetMetadata(_pos));
+		return !PistonPowered(_world.GetBlockMeta(_pos));
 	}
 
 	const auto& props = Blocks::blockProperties[_block];
@@ -61,7 +61,7 @@ static bool CanPushBlock(WorldManager& _world, BlockType _block, Int3 _pos, bool
 }
 
 static bool CanExtend(WorldManager& _world, Int3 _pos) {
-	BlockMeta meta = _world.GetMetadata(_pos);
+	BlockMeta meta = _world.GetBlockMeta(_pos);
 
 	auto dirVec = GetDirectionVectorFromMeta(meta);
 	int pushCount = 0;
@@ -72,12 +72,12 @@ static bool CanExtend(WorldManager& _world, Int3 _pos) {
 		if (checkPos.y <= 0 || checkPos.y >= CHUNK_HEIGHT - 1)
 			return false;
 
-		BlockType blockId = _world.GetBlockId(checkPos);
-		if (blockId != BLOCK_AIR) {
-			if (!CanPushBlock(_world, blockId, checkPos))
+		BlockType blockType = _world.GetBlockType(checkPos);
+		if (blockType != BLOCK_AIR) {
+			if (!CanPushBlock(_world, blockType, checkPos))
 				return false;
 
-			const auto& props = Blocks::blockProperties[blockId];
+			const auto& props = Blocks::blockProperties[blockType];
 			PushabilityFlag mobilityFlag = props.pushMobilityOverride > 0 ? props.pushMobilityOverride
 			                                                              : props.material.mobilityFlag;
 			if (mobilityFlag != PushabilityFlag::NoPush) {
@@ -99,21 +99,21 @@ static bool CanExtend(WorldManager& _world, Int3 _pos) {
 // Java has one ignoreUpdates flag per Block instance, so one for regular and one for sticky
 static bool ignoreUpdates[2] = { false, false };
 
-static void SetMovingBlock(WorldManager& _world, Int3 _pos, uint8_t _meta, BlockType _stored, uint8_t _storedMeta,
+static void SetMovingBlock(WorldManager& _world, Int3 _pos, uint8_t _meta, BlockType _storedType, uint8_t _storedMeta,
                            int _orientation, bool _extending) {
 	_world.SetBlock(_pos, BLOCK_PISTON_MOVING, _meta, false, false);
 
 	auto pistonMov = std::make_shared<TileEntityPistonMoving>(_pos);
 	pistonMov->extending = _extending;
 	pistonMov->orientation = _orientation;
-	pistonMov->storedBlock = _stored;
+	pistonMov->storedBlockType = _storedType;
 	pistonMov->storedMeta = _storedMeta;
 	_world.CreateTileEntity(pistonMov);
 }
 
 static bool TryExtend(WorldManager& _world, Int3 _pos) {
-	BlockMeta meta = _world.GetMetadata(_pos);
-	BlockType myId = _world.GetBlockId(_pos);
+	BlockMeta meta = _world.GetBlockMeta(_pos);
+	BlockType myType = _world.GetBlockType(_pos);
 	auto orientation = meta & 7;
 
 	auto dirVec = GetDirectionVectorFromMeta(meta);
@@ -125,11 +125,11 @@ static bool TryExtend(WorldManager& _world, Int3 _pos) {
 		if (endPos.y <= 0 || endPos.y >= CHUNK_HEIGHT - 1)
 			return false;
 
-		BlockType blockId = _world.GetBlockId(endPos);
-		if (blockId != BLOCK_AIR) {
-			if (!CanPushBlock(_world, blockId, endPos))
+		BlockType blockType = _world.GetBlockType(endPos);
+		if (blockType != BLOCK_AIR) {
+			if (!CanPushBlock(_world, blockType, endPos))
 				return false;
-			const auto& props = Blocks::blockProperties[blockId];
+			const auto& props = Blocks::blockProperties[blockType];
 			PushabilityFlag mobilityFlag = props.pushMobilityOverride > 0 ? props.pushMobilityOverride
 			                                                              : props.material.mobilityFlag;
 			if (mobilityFlag != PushabilityFlag::NoPush) {
@@ -150,12 +150,12 @@ static bool TryExtend(WorldManager& _world, Int3 _pos) {
 	// Walk backwards from the end, turning each spot into a moving block
 	while (endPos.x != _pos.x || endPos.y != _pos.y || endPos.z != _pos.z) {
 		Int3 prevPos = endPos - dirVec;
-		BlockType prevBlock = _world.GetBlockId(prevPos);
-		BlockMeta prevMeta = _world.GetMetadata(prevPos);
+		BlockType prevBlock = _world.GetBlockType(prevPos);
+		BlockMeta prevMeta = _world.GetBlockMeta(prevPos);
 
 		if (prevPos == _pos) {
 			// The block behind us is our base, so this spot gets the head
-			uint8_t headMeta = uint8_t(orientation | (myId == BLOCK_PISTON_STICKY ? 8 : 0));
+			uint8_t headMeta = uint8_t(orientation | (myType == BLOCK_PISTON_STICKY ? 8 : 0));
 			SetMovingBlock(_world, endPos, headMeta, BLOCK_PISTON_HEAD, headMeta, orientation, true);
 		} else {
 			SetMovingBlock(_world, endPos, prevMeta, prevBlock, prevMeta, orientation, true);
@@ -167,10 +167,10 @@ static bool TryExtend(WorldManager& _world, Int3 _pos) {
 }
 
 static void Retract(WorldManager& _world, Int3 _pos) {
-	BlockType myId = _world.GetBlockId(_pos);
-	int orientation = _world.GetMetadata(_pos) & 7;
+	BlockType myType = _world.GetBlockType(_pos);
+	int orientation = _world.GetBlockMeta(_pos) & 7;
 	auto dirVec = GetDirectionVectorFromMeta(uint8_t(orientation));
-	bool sticky = myId == BLOCK_PISTON_STICKY;
+	bool sticky = myType == BLOCK_PISTON_STICKY;
 	bool& ignore = ignoreUpdates[sticky ? 1 : 0];
 	Int3 headPos = _pos + dirVec;
 
@@ -179,29 +179,29 @@ static void Retract(WorldManager& _world, Int3 _pos) {
 		te->InstantFinish(_world);
 
 	// The base itself becomes a moving block while it retracts
-	SetMovingBlock(_world, _pos, uint8_t(orientation), myId, uint8_t(orientation), orientation, false);
+	SetMovingBlock(_world, _pos, uint8_t(orientation), myType, uint8_t(orientation), orientation, false);
 
 	if (sticky) {
 		Int3 pullPos = headPos + dirVec;
-		BlockType pullId = _world.GetBlockId(pullPos);
-		BlockMeta pullMeta = _world.GetMetadata(pullPos);
+		BlockType pullType = _world.GetBlockType(pullPos);
+		BlockMeta pullMeta = _world.GetBlockMeta(pullPos);
 		bool wasMoving = false;
 
-		if (pullId == BLOCK_PISTON_MOVING) {
+		if (pullType == BLOCK_PISTON_MOVING) {
 			auto te = _world.GetTileEntityShared<TileEntityPistonMoving>(pullPos);
 			if (te && te->orientation == orientation && te->extending) {
 				te->InstantFinish(_world);
-				pullId = te->storedBlock;
+				pullType = te->storedBlockType;
 				pullMeta = te->storedMeta;
 				wasMoving = true;
 			}
 		}
-		const auto& props = Blocks::blockProperties[pullId];
+		const auto& props = Blocks::blockProperties[pullType];
 		PushabilityFlag mobilityFlag = props.pushMobilityOverride > 0 ? props.pushMobilityOverride
 		                                                              : props.material.mobilityFlag;
-		bool cantPull = wasMoving || pullId == BLOCK_AIR || !CanPushBlock(_world, pullId, pullPos, false) ||
-		                (mobilityFlag != PushabilityFlag::Normal && pullId != BLOCK_PISTON &&
-		                 pullId != BLOCK_PISTON_STICKY);
+		bool cantPull = wasMoving || pullType == BLOCK_AIR || !CanPushBlock(_world, pullType, pullPos, false) ||
+		                (mobilityFlag != PushabilityFlag::Normal && pullType != BLOCK_PISTON &&
+		                 pullType != BLOCK_PISTON_STICKY);
 		if (cantPull) {
 			if (!wasMoving) {
 				ignore = false;
@@ -212,7 +212,7 @@ static void Retract(WorldManager& _world, Int3 _pos) {
 			ignore = false;
 			_world.SetBlock(pullPos, BLOCK_AIR);
 			ignore = true;
-			SetMovingBlock(_world, headPos, pullMeta, pullId, pullMeta, orientation, false);
+			SetMovingBlock(_world, headPos, pullMeta, pullType, pullMeta, orientation, false);
 		}
 	} else {
 		ignore = false;
@@ -223,17 +223,17 @@ static void Retract(WorldManager& _world, Int3 _pos) {
 
 // Had to port this SPECIFICALLY for pistons, thanks notch
 static bool IsProvidingPowerTo(WorldManager& _world, Int3 _src, Cardinal::Value _dir) {
-	const BlockType id = _world.GetBlockId(_src);
-	if (id == BLOCK_AIR)
+	const BlockType type = _world.GetBlockType(_src);
+	if (type == BLOCK_AIR)
 		return false;
 
 	// Normal cubes pass on whatever power they are receiving
 	if (_world.IsBlockNormalCube(_src))
 		return RedstoneManager::GetBlockPowerProfile(_world, _src).powered;
 
-	BlockMeta meta = _world.GetMetadata(_src);
+	BlockMeta meta = _world.GetBlockMeta(_src);
 
-	switch (id) {
+	switch (type) {
 	case BLOCK_REDSTONE_TORCH_ON: {
 		// Powers every side except the block it's attached to
 		Cardinal::Value adir = Cardinal::Value::None;
@@ -327,22 +327,22 @@ static bool ShouldPistonBePowered(WorldManager& _world, Int3 _pos, int _orientat
 }
 
 static void UpdatePistonState(WorldManager& _world, Int3 _pos) {
-	BlockType myId = _world.GetBlockId(_pos);
-	if (myId != BLOCK_PISTON && myId != BLOCK_PISTON_STICKY)
+	BlockType myType = _world.GetBlockType(_pos);
+	if (myType != BLOCK_PISTON && myType != BLOCK_PISTON_STICKY)
 		return;
-	BlockMeta meta = _world.GetMetadata(_pos);
+	BlockMeta meta = _world.GetBlockMeta(_pos);
 	auto orientation = meta & 7;
 	if (orientation > 5)
 		return;
 	auto shouldBeExtended = ShouldPistonBePowered(_world, _pos, orientation);
-	bool& ignore = ignoreUpdates[myId == BLOCK_PISTON_STICKY ? 1 : 0];
+	bool& ignore = ignoreUpdates[myType == BLOCK_PISTON_STICKY ? 1 : 0];
 
 	// Extend
 	if (shouldBeExtended && !PistonPowered(meta)) {
 		if (CanExtend(_world, _pos)) {
 			ignore = true;
 			if (TryExtend(_world, _pos))
-				_world.SetMeta(_pos, orientation | 8);
+				_world.SetBlockMeta(_pos, orientation | 8);
 			ignore = false;
 			_world.PlayNoteAt(_pos, 0, orientation);
 		}
@@ -351,7 +351,7 @@ static void UpdatePistonState(WorldManager& _world, Int3 _pos) {
 
 	// Retract
 	if (!shouldBeExtended && PistonPowered(meta)) {
-		_world.SetBlockRaw(_pos, myId, uint8_t(orientation));
+		_world.SetBlockRaw(_pos, myType, uint8_t(orientation));
 		ignore = true;
 		Retract(_world, _pos);
 		ignore = false;
@@ -370,8 +370,8 @@ void RegisterPistonBehaviors() {
 	};
 
 	// Pistons
-	auto onPistonPlace = [](WorldManager& _world, Int3 _pos, Entity& _placer, Cardinal::Value _face, BlockType _blockId,
-	                        uint8_t /*_meta*/) -> bool {
+	auto onPistonPlace = [](WorldManager& _world, Int3 _pos, Entity& _placer, Cardinal::Value _face,
+	                        BlockType _blockType, uint8_t /*_meta*/) -> bool {
 		uint8_t orientation;
 
 		if (std::abs(_placer.position.x - _pos.x) < 2.0 && std::abs(_placer.position.z - _pos.z) < 2.0) {
@@ -389,7 +389,7 @@ void RegisterPistonBehaviors() {
 			orientation = meta[GetDirectionFromYaw(_placer.rotationYaw, 4)];
 		}
 
-		return GenericPlace(_world, _pos, _placer, _face, _blockId, orientation);
+		return GenericPlace(_world, _pos, _placer, _face, _blockType, orientation);
 	};
 
 	blockBehaviors[BLOCK_PISTON].onBlockPlaced = onPistonPlace;
@@ -419,54 +419,54 @@ void RegisterPistonBehaviors() {
 	// This removes any invalid heads
 	blockBehaviors[BLOCK_PISTON_HEAD].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
 	                                                             BlockType /*_blockId*/) -> void {
-		int orientation = _world.GetMetadata(_pos) & 7;
+		int orientation = _world.GetBlockMeta(_pos) & 7;
 		if (orientation > 5)
 			return;
 		Int3 basePos = _pos - GetDirectionVectorFromMeta(uint8_t(orientation));
-		BlockType baseId = _world.GetBlockId(basePos);
+		BlockType baseType = _world.GetBlockType(basePos);
 
-		if (baseId != BLOCK_PISTON && baseId != BLOCK_PISTON_STICKY) {
+		if (baseType != BLOCK_PISTON && baseType != BLOCK_PISTON_STICKY) {
 			_world.SetBlock(_pos, BLOCK_AIR);
 			return;
 		}
 
 		// Forward to the base, respecting its ignore flag like Java does
-		if (!ignoreUpdates[baseId == BLOCK_PISTON_STICKY ? 1 : 0])
+		if (!ignoreUpdates[baseType == BLOCK_PISTON_STICKY ? 1 : 0])
 			UpdatePistonState(_world, basePos);
 	};
 
 	blockBehaviors[BLOCK_PISTON_HEAD].onBlockRemoval = [](WorldManager& _world, Int3 _pos) -> void {
-		Int3 basePos = _pos - GetDirectionVectorFromMeta(_world.GetMetadata(_pos));
-		BlockType baseId = _world.GetBlockId(basePos);
-		if ((baseId == BLOCK_PISTON || baseId == BLOCK_PISTON_STICKY) && PistonPowered(_world.GetMetadata(basePos)))
+		Int3 basePos = _pos - GetDirectionVectorFromMeta(_world.GetBlockMeta(_pos));
+		BlockType baseType = _world.GetBlockType(basePos);
+		if ((baseType == BLOCK_PISTON || baseType == BLOCK_PISTON_STICKY) && PistonPowered(_world.GetBlockMeta(basePos)))
 			BreakAndDropBlock(_world, basePos);
 	};
 
 	// Breaking the head breaks the base
 	blockBehaviors[BLOCK_PISTON_HEAD].onBlockDestroyedByPlayer = [](WorldManager& _world, Int3 _pos,
 	                                                                Entity& _destroyer) -> void {
-		BlockMeta meta = _world.GetMetadata(_pos);
+		BlockMeta meta = _world.GetBlockMeta(_pos);
 		GenericBreak(_world, _pos, _destroyer);
 
 		Int3 basePos = _pos - GetDirectionVectorFromMeta(meta);
-		BlockType baseId = _world.GetBlockId(basePos);
-		if ((baseId == BLOCK_PISTON || baseId == BLOCK_PISTON_STICKY) && PistonPowered(_world.GetMetadata(basePos)))
+		BlockType baseType = _world.GetBlockType(basePos);
+		if ((baseType == BLOCK_PISTON || baseType == BLOCK_PISTON_STICKY) && PistonPowered(_world.GetBlockMeta(basePos)))
 			BreakAndDropBlock(_world, basePos);
 	};
 
 	// So moving blocks still drop
 	blockBehaviors[BLOCK_PISTON_MOVING].onBlockDestroyedByExplosion = [](WorldManager& _world, Int3 _pos) -> void {
-		BlockType stored = BLOCK_AIR;
+		BlockType storedType = BLOCK_AIR;
 		BlockMeta storedMeta = 0;
 		if (auto te = _world.GetTileEntityAs<TileEntityPistonMoving>(_pos)) {
-			stored = te->storedBlock;
+			storedType = te->storedBlockType;
 			storedMeta = te->storedMeta;
 		}
 
 		_world.SetBlock(_pos, BLOCK_AIR);
 
-		if (stored != BLOCK_AIR && stored != BLOCK_PISTON_MOVING)
-			DropBlockItemsWithChance(_world, _pos, stored, storedMeta, 1.0f);
+		if (storedType != BLOCK_AIR && storedType != BLOCK_PISTON_MOVING)
+			DropBlockItemsWithChance(_world, _pos, storedType, storedMeta, 1.0f);
 	};
 }
 }; // namespace Blocks

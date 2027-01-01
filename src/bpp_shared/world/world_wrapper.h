@@ -60,7 +60,7 @@ public:
 	double GetTemperatureAt(const Int2 _wpos) override;
 
 	double GetHumidityAt(const Int2 _wpos) override;
-	BlockType GetBlockId(const Int3 _wpos) override;
+	BlockType GetBlockType(const Int3 _wpos) override;
 	void SetBlock(const Int3 _wpos, const BlockType _type, const uint8_t _meta = 0, const bool _keepTileEntity = false,
 	              const bool _updateNeighbors = true) override;
 	uint8_t GetSkyLight(const Int3 _wpos) override;

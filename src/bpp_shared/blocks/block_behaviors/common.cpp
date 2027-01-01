@@ -23,7 +23,7 @@
 namespace Blocks {
 
 bool IsReplaceable(WorldManager& _world, Int3 _pos) {
-	BlockType existing = _world.GetBlockId(_pos);
+	BlockType existing = _world.GetBlockType(_pos);
 	return existing == BLOCK_AIR || existing == BLOCK_WATER_FLOWING || existing == BLOCK_WATER_STILL ||
 	       existing == BLOCK_LAVA_FLOWING || existing == BLOCK_LAVA_STILL || existing == BLOCK_FIRE ||
 	       existing == BLOCK_SNOW_LAYER;
@@ -46,18 +46,18 @@ void GenericBreak(WorldManager& _world, Int3 _pos, Entity& /*_destroyer*/) {
 }
 
 // Returns the position the block could be placed at; (-1, -1, -1) if invalid
-Int3 CanPlace(WorldManager& _world, Int3 _pos, Entity& /*_placer*/, Cardinal::Value _face, BlockType _blockId,
+Int3 CanPlace(WorldManager& _world, Int3 _pos, Entity& /*_placer*/, Cardinal::Value _face, BlockType _blockType,
               uint8_t _meta) {
 	Int3 invalid = { -1, -1, -1 };
 	if (!_world.InBounds(_pos.y))
 		return invalid;
 
-	BlockType existing = _world.GetBlockId(_pos);
+	BlockType existing = _world.GetBlockType(_pos);
 	Int3 sourceBlock = _pos.WithOffset(Cardinal::Opposite(_face));
 
 	// Check if we can replace snow
 	Int3 targetPos = _pos;
-	if (_world.GetBlockId(sourceBlock) == BLOCK_SNOW_LAYER) {
+	if (_world.GetBlockType(sourceBlock) == BLOCK_SNOW_LAYER) {
 		targetPos = sourceBlock;
 	} else {
 		// Check if this block is replaceable
@@ -70,8 +70,8 @@ Int3 CanPlace(WorldManager& _world, Int3 _pos, Entity& /*_placer*/, Cardinal::Va
 	}
 
 	// Check to see if any entities overlap our block's collider
-	if (Blocks::blockProperties[_blockId].isCollidable) {
-		auto blockCollider = Blocks::blockBehaviors[_blockId].getCollider(_meta).Offset(
+	if (Blocks::blockProperties[_blockType].isCollidable) {
+		auto blockCollider = Blocks::blockBehaviors[_blockType].getCollider(_meta).Offset(
 		    targetPos.x, targetPos.y,
 		    targetPos.z); // Block colliders are at the origin so shift to world space
 		auto entitiesInBlock = _world.entityManager->GetEntitiesWithinAabb(
@@ -87,17 +87,17 @@ Int3 CanPlace(WorldManager& _world, Int3 _pos, Entity& /*_placer*/, Cardinal::Va
 	return targetPos;
 }
 
-bool GenericPlace(WorldManager& _world, Int3 _pos, Entity& _placer, Cardinal::Value _face, BlockType _blockId,
+bool GenericPlace(WorldManager& _world, Int3 _pos, Entity& _placer, Cardinal::Value _face, BlockType _blockType,
                   uint8_t _meta) {
-	Int3 placePos = CanPlace(_world, _pos, _placer, _face, _blockId, _meta);
+	Int3 placePos = CanPlace(_world, _pos, _placer, _face, _blockType, _meta);
 
 	if (placePos == Int3{ -1, -1, -1 })
 		return false;
 
-	if (Blocks::blockProperties[_blockId].material.isSolid && placePos.y >= CHUNK_HEIGHT - 1)
+	if (Blocks::blockProperties[_blockType].material.isSolid && placePos.y >= CHUNK_HEIGHT - 1)
 		return false;
 
-	_world.SetBlock(placePos, _blockId, _meta);
+	_world.SetBlock(placePos, _blockType, _meta);
 	return true;
 }
 

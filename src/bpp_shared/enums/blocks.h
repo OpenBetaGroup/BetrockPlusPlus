@@ -6,6 +6,7 @@
 */
 
 #pragma once
+#include "base_types.h"
 #include <cstdint>
 
 #define MAX_CROP_SIZE 7

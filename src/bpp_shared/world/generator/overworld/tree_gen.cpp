@@ -45,7 +45,7 @@ bool GenerateTree(WorldAccess& _world, Java::Random& _rand, Int3 _pos, bool _bir
 				for (check.z = _pos.z - width; check.z <= _pos.z + width; ++check.z) {
 					// Only test blocks that're within chunk boundaries
 					if (check.y >= 0 && check.y < CHUNK_HEIGHT) {
-						BlockType blockTest = _world.GetBlockId(check);
+						BlockType blockTest = _world.GetBlockType(check);
 						if (blockTest != BLOCK_AIR && blockTest != BLOCK_LEAVES) {
 							return false;
 						}
@@ -57,7 +57,7 @@ bool GenerateTree(WorldAccess& _world, Java::Random& _rand, Int3 _pos, bool _bir
 		}
 
 		// Check if the bock under the source block is grass or dirt
-		BlockType soilType = _world.GetBlockId(Int3{ _pos.x, _pos.y - 1, _pos.z });
+		BlockType soilType = _world.GetBlockType(Int3{ _pos.x, _pos.y - 1, _pos.z });
 		if ((soilType == BLOCK_GRASS || soilType == BLOCK_DIRT) && _pos.y < CHUNK_HEIGHT - treeHeight - 1) {
 			// Replace the underlying block with dir
 			_world.SetBlock(Int3{ _pos.x, _pos.y - 1, _pos.z }, BLOCK_DIRT);
@@ -77,7 +77,7 @@ bool GenerateTree(WorldAccess& _world, Java::Random& _rand, Int3 _pos, bool _bir
 						// and replace any non-opaque block
 						if (((JavaMath::Abs(xLeaf) != treeWidth || JavaMath::Abs(zLeaf) != treeWidth ||
 						      (_rand.NextInt(2) != 0 && widthBase != 0))) &&
-						    !IsOpaque(_world.GetBlockId(offset))) {
+						    !IsOpaque(_world.GetBlockType(offset))) {
 							_world.SetBlock(offset, BLOCK_LEAVES, uint8_t(_birch ? TreeType::Birch : TreeType::Oak));
 						}
 					}
@@ -86,7 +86,7 @@ bool GenerateTree(WorldAccess& _world, Java::Random& _rand, Int3 _pos, bool _bir
 
 			// Replace air and leaves with trunk
 			for (int32_t h = 0; h < treeHeight; ++h) {
-				BlockType futureLog = _world.GetBlockId(Int3{ _pos.x, _pos.y + h, _pos.z });
+				BlockType futureLog = _world.GetBlockType(Int3{ _pos.x, _pos.y + h, _pos.z });
 				if (futureLog == BLOCK_AIR || futureLog == BLOCK_LEAVES) {
 					_world.SetBlock(Int3{ _pos.x, _pos.y + h, _pos.z }, BLOCK_LOG,
 					                uint8_t(_birch ? TreeType::Birch : TreeType::Oak));
@@ -254,7 +254,7 @@ void BigTree::PlaceCircularLayer(Int3 _centerPos, float _radius, BranchAxis _axi
 				continue;
 
 			currentPos[axisV] = _centerPos[axisV] + dv;
-			BlockType otherType = wm->GetBlockId(currentPos);
+			BlockType otherType = wm->GetBlockType(currentPos);
 
 			// Only place if block can be overwritten
 			if (otherType == BLOCK_AIR || otherType == BLOCK_LEAVES) {
@@ -450,7 +450,7 @@ int32_t BigTree::CheckIfPathClear(Int3 _startPos, Int3 _endPos) {
 		                                                 double(distanceAlongAxis) * secondaryRatioA);
 		currentPos[secondaryB] = MathHelper::FloorDouble(double(_startPos[secondaryB]) +
 		                                                 double(distanceAlongAxis) * secondaryRatioB);
-		BlockType blockType = wm->GetBlockId(currentPos);
+		BlockType blockType = wm->GetBlockType(currentPos);
 		if (blockType != BLOCK_AIR && blockType != BLOCK_LEAVES) {
 			break;
 		}
@@ -469,7 +469,7 @@ int32_t BigTree::CheckIfPathClear(Int3 _startPos, Int3 _endPos) {
 bool BigTree::ValidPlacement() {
 	Int3 endPos = Int3{ basePos.x, basePos.y + totalHeight - 1, basePos.z };
 	// Check if ground block is valid
-	BlockType soilType = wm->GetBlockId(Int3{ basePos.x, basePos.y - 1, basePos.z });
+	BlockType soilType = wm->GetBlockType(Int3{ basePos.x, basePos.y - 1, basePos.z });
 	if (soilType != BLOCK_GRASS && soilType != BLOCK_DIRT)
 		return false;
 	int32_t clearLength = CheckIfPathClear(basePos, endPos);
@@ -510,7 +510,7 @@ bool GenerateTaiga(WorldAccess& _world, Java::Random& _rand, Int3 _pos) {
 			for (int32_t x = _pos.x - currentLeafRadius; x <= _pos.x + currentLeafRadius; ++x) {
 				for (int32_t z = _pos.z - currentLeafRadius; z <= _pos.z + currentLeafRadius; ++z) {
 					if (y >= 0 && y < CHUNK_HEIGHT) {
-						BlockType blockType = _world.GetBlockId(Int3{ x, y, z });
+						BlockType blockType = _world.GetBlockType(Int3{ x, y, z });
 						if (blockType != BLOCK_AIR && blockType != BLOCK_LEAVES) {
 							return false;
 						}
@@ -522,7 +522,7 @@ bool GenerateTaiga(WorldAccess& _world, Java::Random& _rand, Int3 _pos) {
 		}
 
 		// Check if we're attempting to place it on a valid soil block
-		BlockType soilType = _world.GetBlockId(Int3{ _pos.x, _pos.y - 1, _pos.z });
+		BlockType soilType = _world.GetBlockType(Int3{ _pos.x, _pos.y - 1, _pos.z });
 		if ((soilType == BLOCK_GRASS || soilType == BLOCK_DIRT) && _pos.y < CHUNK_HEIGHT - height - 1) {
 			_world.SetBlock(Int3{ _pos.x, _pos.y - 1, _pos.z }, BLOCK_DIRT);
 			currentLeafRadius = 0;
@@ -535,7 +535,7 @@ bool GenerateTaiga(WorldAccess& _world, Java::Random& _rand, Int3 _pos) {
 						int32_t zOffset = z - _pos.z;
 						if ((JavaMath::Abs(xOffset) != currentLeafRadius ||
 						     JavaMath::Abs(zOffset) != currentLeafRadius || currentLeafRadius <= 0) &&
-						    !IsOpaque(_world.GetBlockId(Int3{ x, y, z }))) {
+						    !IsOpaque(_world.GetBlockType(Int3{ x, y, z }))) {
 							// Spruce leaves
 							_world.SetBlock(Int3{ x, y, z }, BLOCK_LEAVES, uint8_t(TreeType::Spruce));
 						}
@@ -550,7 +550,7 @@ bool GenerateTaiga(WorldAccess& _world, Java::Random& _rand, Int3 _pos) {
 			}
 			// Place the trunk
 			for (int32_t logY = 0; logY < height - 1; ++logY) {
-				BlockType type = _world.GetBlockId(Int3{ _pos.x, _pos.y + logY, _pos.z });
+				BlockType type = _world.GetBlockType(Int3{ _pos.x, _pos.y + logY, _pos.z });
 				if (type == BLOCK_AIR || type == BLOCK_LEAVES) {
 					_world.SetBlock(Int3{ _pos.x, _pos.y + logY, _pos.z }, BLOCK_LOG, uint8_t(TreeType::Spruce));
 				}
@@ -587,7 +587,7 @@ bool GenerateAltTaiga(WorldAccess& _world, Java::Random& _rand, Int3 _pos) {
 			for (int32_t xOffset = _pos.x - currentLeafRadius; xOffset <= _pos.x + currentLeafRadius; ++xOffset) {
 				for (int32_t zOffset = _pos.z - currentLeafRadius; zOffset <= _pos.z + currentLeafRadius; ++zOffset) {
 					if (y >= 0 && y < CHUNK_HEIGHT) {
-						BlockType type = _world.GetBlockId(Int3{ xOffset, y, zOffset });
+						BlockType type = _world.GetBlockType(Int3{ xOffset, y, zOffset });
 						if (type != 0 && type != BLOCK_LEAVES) {
 							return false;
 						}
@@ -599,7 +599,7 @@ bool GenerateAltTaiga(WorldAccess& _world, Java::Random& _rand, Int3 _pos) {
 		}
 
 		// Check if we're attempting to place it on a valid soil block
-		BlockType soilType = _world.GetBlockId(Int3{ _pos.x, _pos.y - 1, _pos.z });
+		BlockType soilType = _world.GetBlockType(Int3{ _pos.x, _pos.y - 1, _pos.z });
 		if ((soilType == BLOCK_GRASS || soilType == BLOCK_DIRT) && _pos.y < CHUNK_HEIGHT - height - 1) {
 			_world.SetBlock(Int3{ _pos.x, _pos.y - 1, _pos.z }, BLOCK_DIRT);
 			int32_t currentLeafRadius = _rand.NextInt(2);
@@ -616,7 +616,7 @@ bool GenerateAltTaiga(WorldAccess& _world, Java::Random& _rand, Int3 _pos) {
 						int32_t zOffset = z - _pos.z;
 						if ((JavaMath::Abs(xOffset) != currentLeafRadius ||
 						     JavaMath::Abs(zOffset) != currentLeafRadius || currentLeafRadius <= 0) &&
-						    !IsOpaque(_world.GetBlockId(Int3{ x, yLevel, z }))) {
+						    !IsOpaque(_world.GetBlockType(Int3{ x, yLevel, z }))) {
 							_world.SetBlock(Int3{ x, yLevel, z }, BLOCK_LEAVES, uint8_t(TreeType::Spruce));
 						}
 					}
@@ -636,7 +636,7 @@ bool GenerateAltTaiga(WorldAccess& _world, Java::Random& _rand, Int3 _pos) {
 
 			int32_t logOffset = _rand.NextInt(3);
 			for (int32_t logY = 0; logY < height - logOffset; ++logY) {
-				BlockType type = _world.GetBlockId(Int3{ _pos.x, _pos.y + logY, _pos.z });
+				BlockType type = _world.GetBlockType(Int3{ _pos.x, _pos.y + logY, _pos.z });
 				if (type == BLOCK_AIR || type == BLOCK_LEAVES) {
 					_world.SetBlock(Int3{ _pos.x, _pos.y + logY, _pos.z }, BLOCK_LOG, uint8_t(TreeType::Spruce));
 				}

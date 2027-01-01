@@ -32,7 +32,7 @@ void CraftingTableInventoryInteraction::WriteBack() {
 }
 
 bool CraftingTableInventoryInteraction::CanExist(PlayerEntity& _player) {
-	return world.GetBlockId(blockPosition) == BLOCK_CRAFTING_TABLE &&
+	return world.GetBlockType(blockPosition) == BLOCK_CRAFTING_TABLE &&
 	       (GetDistSquared(_player.position, { blockPosition.x + 0.5, blockPosition.y + 0.5, blockPosition.z + 0.5 }) <
 	        64.0);
 }

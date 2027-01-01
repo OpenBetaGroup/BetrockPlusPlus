@@ -24,7 +24,7 @@ public:
 	virtual uint8_t GetHeightValue(const Int2 _wpos) = 0;
 	virtual double GetTemperatureAt(const Int2 _wpos) = 0;
 	virtual double GetHumidityAt(const Int2 _wpos) = 0;
-	virtual BlockType GetBlockId(const Int3 _wpos) = 0;
+	virtual BlockType GetBlockType(const Int3 _wpos) = 0;
 	virtual void SetBlock(const Int3 _wpos, const BlockType _type, const uint8_t _meta = 0,
 	                      const bool _keepTileEntity = false, const bool _updateNeighbors = true) = 0;
 	virtual uint8_t GetSkyLight(const Int3 _wpos) = 0;
@@ -32,6 +32,6 @@ public:
 	virtual uint8_t GetBlockLightRaw(const Int3 _wpos) = 0;
 
 	Material GetMaterial(const Int3 _wpos) {
-		return Blocks::blockProperties[GetBlockId(_wpos)].material;
+		return Blocks::blockProperties[GetBlockType(_wpos)].material;
 	}
 };

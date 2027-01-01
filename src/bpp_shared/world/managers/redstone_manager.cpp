@@ -43,11 +43,11 @@ static bool IsPoweredByAttachedLeverOrButton(WorldManager& _world, Int3 _pos) {
 	};
 	for (auto dir : ALL_DIRS) {
 		Int3 neighborPos = _pos.WithOffset(dir);
-		BlockType neighborBlock = _world.GetBlockId(neighborPos);
+		BlockType neighborBlock = _world.GetBlockType(neighborPos);
 		if (neighborBlock != BLOCK_LEVER && neighborBlock != BLOCK_BUTTON_STONE)
 			continue;
 
-		BlockMeta neighborMeta = _world.GetMetadata(neighborPos);
+		BlockMeta neighborMeta = _world.GetBlockMeta(neighborPos);
 		if (!(neighborMeta & 0b1000))
 			continue; // Not switched on
 
@@ -82,7 +82,7 @@ ComponentProfile RedstoneManager::GetRedstoneDustConnectivity(WorldManager& _wor
 			int32_t dx = rdx + _pos.x;
 			int32_t dz = rdz + _pos.z;
 
-			BlockType neighborBlock = _world.GetBlockId({ dx, dy, dz });
+			BlockType neighborBlock = _world.GetBlockType({ dx, dy, dz });
 			bool canConnect = (dy == _pos.y) || (CanBridgeVertical(_world, _pos, rdx, rdz, dy - _pos.y) &&
 			                                     RedstoneManager::CanProvidePower(neighborBlock));
 
@@ -93,7 +93,7 @@ ComponentProfile RedstoneManager::GetRedstoneDustConnectivity(WorldManager& _wor
 			    (neighborBlock == BLOCK_REDSTONE_REPEATER_ON || neighborBlock == BLOCK_REDSTONE_REPEATER_OFF)) {
 				continuesHere = false;
 				auto profile = RedstoneManager::GetComponentProfile(BLOCK_REDSTONE_REPEATER_ON,
-				                                                    _world.GetMetadata({ dx, dy, dz }));
+				                                                    _world.GetBlockMeta({ dx, dy, dz }));
 				if (rdx == -1) {
 					if (profile.powerNX)
 						continuesHere = true;
@@ -133,7 +133,7 @@ ComponentProfile RedstoneManager::GetRedstoneDustConnectivity(WorldManager& _wor
 }
 
 bool RedstoneManager::DustPowersToward(WorldManager& _world, Int3 _dustPos, int _dx, int _dz) {
-	if (_world.GetBlockId(_dustPos) != BLOCK_REDSTONE || _world.GetMetadata(_dustPos) == 0)
+	if (_world.GetBlockType(_dustPos) != BLOCK_REDSTONE || _world.GetBlockMeta(_dustPos) == 0)
 		return false;
 
 	auto c = GetRedstoneDustConnectivity(_world, _dustPos);
@@ -164,8 +164,8 @@ PowerProfile RedstoneManager::GetBlockPowerProfile(WorldManager& _world, Int3 _p
 	}
 
 	// Is a powered pressure plate above us?
-	BlockType above = _world.GetBlockId(_pos.WithOffset(Cardinal::Value::Up));
-	BlockMeta aboveMeta = _world.GetMetadata(_pos.WithOffset(Cardinal::Value::Up));
+	BlockType above = _world.GetBlockType(_pos.WithOffset(Cardinal::Value::Up));
+	BlockMeta aboveMeta = _world.GetBlockMeta(_pos.WithOffset(Cardinal::Value::Up));
 	if (above == BLOCK_PRESSURE_PLATE_STONE || above == BLOCK_PRESSURE_PLATE_WOOD) {
 		if (aboveMeta == 1)
 			return { true, true };
@@ -178,7 +178,7 @@ PowerProfile RedstoneManager::GetBlockPowerProfile(WorldManager& _world, Int3 _p
 	}
 
 	// Check below us
-	if (_world.GetBlockId({ _pos.x, _pos.y - 1, _pos.z }) == BLOCK_REDSTONE_TORCH_ON) {
+	if (_world.GetBlockType({ _pos.x, _pos.y - 1, _pos.z }) == BLOCK_REDSTONE_TORCH_ON) {
 		return { true, true };
 	}
 
@@ -203,8 +203,8 @@ PowerProfile RedstoneManager::GetBlockPowerProfile(WorldManager& _world, Int3 _p
 			softPowered = true;
 
 		// This is a repeater, see if it is facing us and powered
-		if (_world.GetBlockId(thisPos) == BLOCK_REDSTONE_REPEATER_ON) {
-			auto grc = RedstoneManager::GetComponentProfile(BLOCK_REDSTONE_REPEATER_ON, _world.GetMetadata(thisPos));
+		if (_world.GetBlockType(thisPos) == BLOCK_REDSTONE_REPEATER_ON) {
+			auto grc = RedstoneManager::GetComponentProfile(BLOCK_REDSTONE_REPEATER_ON, _world.GetBlockMeta(thisPos));
 			if (rdx == 1) {
 				if (grc.powerNX)
 					return { true, true };
@@ -228,8 +228,8 @@ PowerProfile RedstoneManager::GetBlockPowerProfile(WorldManager& _world, Int3 _p
 }
 
 static int GetDustPowerLevel(WorldManager& _world, Int3 _pos) {
-	//auto thisBlock = _world.GetBlockId(_pos);
-	//BlockMeta thisMeta = _world.GetMetadata(_pos);
+	//auto thisBlock = _world.GetBlockType(_pos);
+	//BlockMeta thisMeta = _world.GetBlockMeta(_pos);
 
 	// Is the block under us being hard powered?
 	if (RedstoneManager::GetBlockPowerProfile(_world, _pos.WithOffset(Cardinal::Value::Down)).hardPowered)
@@ -240,8 +240,8 @@ static int GetDustPowerLevel(WorldManager& _world, Int3 _pos) {
 		return 15;
 
 	// Can the block above us power us?
-	if (RedstoneManager::GetComponentProfile(_world.GetBlockId(_pos.WithOffset(Cardinal::Value::Up)),
-	                                         _world.GetMetadata(_pos.WithOffset(Cardinal::Value::Up)))
+	if (RedstoneManager::GetComponentProfile(_world.GetBlockType(_pos.WithOffset(Cardinal::Value::Up)),
+	                                         _world.GetBlockMeta(_pos.WithOffset(Cardinal::Value::Up)))
 	        .powerBelow)
 		return 15;
 
@@ -256,14 +256,14 @@ static int GetDustPowerLevel(WorldManager& _world, Int3 _pos) {
 
 		for (int dy = _pos.y - 1; dy <= _pos.y + 1; dy++) {
 			Int3 dPos = { dx, dy, dz };
-			BlockType checkId = _world.GetBlockId(dPos);
-			BlockMeta checkMeta = _world.GetMetadata(dPos);
+			BlockType checkType = _world.GetBlockType(dPos);
+			BlockMeta checkMeta = _world.GetBlockMeta(dPos);
 			// We only care if we are being hard powered from the same Y level
 			if (dy == _pos.y && RedstoneManager::GetBlockPowerProfile(_world, dPos).hardPowered)
 				return 15;
 
 			// A torch sitting directly beside us
-			if (dy == _pos.y && checkId == BLOCK_REDSTONE_TORCH_ON) {
+			if (dy == _pos.y && checkType == BLOCK_REDSTONE_TORCH_ON) {
 				BlockMeta torchMeta = checkMeta;
 				auto torchProfile = RedstoneManager::GetComponentProfile(BLOCK_REDSTONE_TORCH_ON, torchMeta);
 
@@ -283,7 +283,7 @@ static int GetDustPowerLevel(WorldManager& _world, Int3 _pos) {
 			}
 
 			// A repeater sitting directly beside us
-			if (dy == _pos.y && checkId == BLOCK_REDSTONE_REPEATER_ON) {
+			if (dy == _pos.y && checkType == BLOCK_REDSTONE_REPEATER_ON) {
 				BlockMeta repeaterMeta = checkMeta;
 				auto repeaterProfile = RedstoneManager::GetComponentProfile(BLOCK_REDSTONE_REPEATER_ON, repeaterMeta);
 
@@ -303,11 +303,11 @@ static int GetDustPowerLevel(WorldManager& _world, Int3 _pos) {
 			}
 
 			// A lever or button or pressure plate sitting directly beside us
-			if (dy == _pos.y &&
-			    (checkId == BLOCK_LEVER || checkId == BLOCK_BUTTON_STONE || checkId == BLOCK_PRESSURE_PLATE_STONE ||
-			     checkId == BLOCK_PRESSURE_PLATE_WOOD || checkId == BLOCK_RAIL_DETECTOR)) {
-				BlockType neighborBlock = _world.GetBlockId(dPos);
-				BlockMeta neighborMeta = _world.GetMetadata(dPos);
+			if (dy == _pos.y && (checkType == BLOCK_LEVER || checkType == BLOCK_BUTTON_STONE ||
+			                     checkType == BLOCK_PRESSURE_PLATE_STONE || checkType == BLOCK_PRESSURE_PLATE_WOOD ||
+			                     checkType == BLOCK_RAIL_DETECTOR)) {
+				BlockType neighborBlock = _world.GetBlockType(dPos);
+				BlockMeta neighborMeta = _world.GetBlockMeta(dPos);
 				auto neighborProfile = RedstoneManager::GetComponentProfile(neighborBlock, neighborMeta);
 
 				// Direction FROM the lever/button TOWARD us
@@ -327,9 +327,9 @@ static int GetDustPowerLevel(WorldManager& _world, Int3 _pos) {
 
 			// Check if we are a valid connection (same level, or a valid vertical bridge)
 			bool canConnect = (dy == _pos.y) || RedstoneManager::CanBridgeVertical(_world, _pos, rdx, rdz, dy - _pos.y);
-			if (_world.GetBlockId(dPos) == BLOCK_REDSTONE && canConnect) {
+			if (_world.GetBlockType(dPos) == BLOCK_REDSTONE && canConnect) {
 				// This is a dust so use its current power level directly
-				BlockMeta neighborLevel = _world.GetMetadata(dPos);
+				BlockMeta neighborLevel = _world.GetBlockMeta(dPos);
 				if (neighborLevel > best)
 					best = neighborLevel;
 			}
@@ -349,8 +349,8 @@ bool RedstoneManager::IsPositionPowered(WorldManager& _world, Int3 _pos) {
 		return true;
 
 	// Can the block above us power us?
-	if (RedstoneManager::GetComponentProfile(_world.GetBlockId(_pos.WithOffset(Cardinal::Value::Up)),
-	                                         _world.GetMetadata(_pos.WithOffset(Cardinal::Value::Up)))
+	if (RedstoneManager::GetComponentProfile(_world.GetBlockType(_pos.WithOffset(Cardinal::Value::Up)),
+	                                         _world.GetBlockMeta(_pos.WithOffset(Cardinal::Value::Up)))
 	        .powerBelow)
 		return true;
 
@@ -360,7 +360,7 @@ bool RedstoneManager::IsPositionPowered(WorldManager& _world, Int3 _pos) {
 		int32_t rdx = d[i];
 		int32_t rdz = d[3 - i];
 		Int3 dPos = { rdx + _pos.x, _pos.y, rdz + _pos.z };
-		BlockType neighborBlock = _world.GetBlockId(dPos);
+		BlockType neighborBlock = _world.GetBlockType(dPos);
 
 		if (RedstoneManager::GetBlockPowerProfile(_world, dPos).powered)
 			return true;
@@ -369,7 +369,7 @@ bool RedstoneManager::IsPositionPowered(WorldManager& _world, Int3 _pos) {
 		    neighborBlock == BLOCK_LEVER || neighborBlock == BLOCK_BUTTON_STONE ||
 		    neighborBlock == BLOCK_PRESSURE_PLATE_STONE || neighborBlock == BLOCK_PRESSURE_PLATE_WOOD ||
 		    neighborBlock == BLOCK_RAIL_DETECTOR) {
-			auto neighborProfile = RedstoneManager::GetComponentProfile(neighborBlock, _world.GetMetadata(dPos));
+			auto neighborProfile = RedstoneManager::GetComponentProfile(neighborBlock, _world.GetBlockMeta(dPos));
 
 			// Direction FROM the neighbor TOWARD us
 			bool poweredTowardUs = false;
@@ -396,7 +396,7 @@ bool RedstoneManager::IsPositionPowered(WorldManager& _world, Int3 _pos) {
 
 static void GetNeighbors(WorldManager& _world, Int3 _pos, std::unordered_set<Int3>& _visited, std::vector<Int3>& _order,
                          bool _forceDisableProfileCheck = false) {
-	BlockType thisBlock = _world.GetBlockId(_pos);
+	BlockType thisBlock = _world.GetBlockType(_pos);
 	bool doProfileCheck = false;
 
 	// Only mark visited if we are redstone dust
@@ -409,8 +409,10 @@ static void GetNeighbors(WorldManager& _world, Int3 _pos, std::unordered_set<Int
 	ComponentProfile thisProfile;
 	if (thisBlock != BLOCK_REDSTONE && !_forceDisableProfileCheck) {
 		// Make the profile getter use the powered repeater since the unpowered repeater will return false for every direction
-		thisProfile = RedstoneManager::GetComponentProfile(
-		    thisBlock == BLOCK_REDSTONE_REPEATER_OFF ? BLOCK_REDSTONE_REPEATER_ON : thisBlock, _world.GetMetadata(_pos));
+		thisProfile = RedstoneManager::GetComponentProfile(thisBlock == BLOCK_REDSTONE_REPEATER_OFF
+		                                                       ? BLOCK_REDSTONE_REPEATER_ON
+		                                                       : thisBlock,
+		                                                   _world.GetBlockMeta(_pos));
 		doProfileCheck = true;
 	}
 
@@ -445,7 +447,7 @@ static void GetNeighbors(WorldManager& _world, Int3 _pos, std::unordered_set<Int
 
 			bool canConnect = (dy == _pos.y) || RedstoneManager::CanBridgeVertical(_world, _pos, rdx, rdz, dy - _pos.y);
 
-			if (_world.GetBlockId({ dx, dy, dz }) == BLOCK_REDSTONE && canConnect)
+			if (_world.GetBlockType({ dx, dy, dz }) == BLOCK_REDSTONE && canConnect)
 				if (!_visited.count({ dx, dy, dz }))
 					neighbors.push_back({ dx, dy, dz });
 		}
@@ -463,7 +465,7 @@ static bool ResolvePowerLevels(WorldManager& _world, const std::vector<Int3>& _p
 	// Returns if values actually changed this time around
 	bool hasChanged = false;
 	for (auto& pos : _positions) {
-		BlockMeta oldLevel = _world.GetMetadata(pos);
+		BlockMeta oldLevel = _world.GetBlockMeta(pos);
 		auto newLevel = GetDustPowerLevel(_world, pos);
 		if (oldLevel != newLevel) {
 			_world.SetBlock(pos, BLOCK_REDSTONE, newLevel, false, false);
@@ -482,7 +484,7 @@ static void SolveRedstoneNetwork(WorldManager& _world, Int3 _pos) {
 
 	std::unordered_map<Int3, uint8_t> oldLevels;
 	for (auto& pos : order) {
-		oldLevels.insert({ pos, _world.GetMetadata(pos) });
+		oldLevels.insert({ pos, _world.GetBlockMeta(pos) });
 	}
 
 	while (ResolvePowerLevels(_world, order))
@@ -491,7 +493,7 @@ static void SolveRedstoneNetwork(WorldManager& _world, Int3 _pos) {
 	// Each redstone wire will try and reach further out if it went from 0->powered or powered->0
 	for (auto& pos : order) {
 		auto oldLevel = oldLevels.find(pos)->second;
-		BlockMeta newLevel = _world.GetMetadata(pos);
+		BlockMeta newLevel = _world.GetBlockMeta(pos);
 		if (oldLevel != newLevel && (oldLevel == 0 || newLevel == 0)) {
 			// Always notify this wire tile's own direct neighbors
 			_world.NotifyNeighborsOfUpdate(pos, BLOCK_REDSTONE);
@@ -502,7 +504,7 @@ static void SolveRedstoneNetwork(WorldManager& _world, Int3 _pos) {
 				{ pos.x, pos.y + 1, pos.z }, { pos.x, pos.y, pos.z - 1 }, { pos.x, pos.y, pos.z + 1 },
 			};
 			for (auto& npos : neighbors) {
-				if (_world.GetBlockId(npos) != BLOCK_REDSTONE) {
+				if (_world.GetBlockType(npos) != BLOCK_REDSTONE) {
 					_world.NotifyNeighborsOfUpdate(npos, BLOCK_REDSTONE);
 				}
 			}
@@ -522,7 +524,7 @@ void RedstoneManager::TriggerRedstoneUpdate(WorldManager& _world, Int3 _pos, Blo
 		_world.NotifyNeighborsOfUpdate({ _pos.x, _pos.y + 1, _pos.z }, BLOCK_REDSTONE);
 
 		auto notifyWireNeighbor = [&_world](Int3 _neighborPos) -> void {
-			if (_world.GetBlockId(_neighborPos) != BLOCK_REDSTONE)
+			if (_world.GetBlockType(_neighborPos) != BLOCK_REDSTONE)
 				return;
 
 			_world.NotifyNeighborsOfUpdate(_neighborPos, BLOCK_REDSTONE); // the neighbor itself
@@ -593,8 +595,8 @@ bool IsValidPoweringComponent(BlockType _block) {
 bool RedstoneManager::IsRepeaterInputPowered(WorldManager& _world, Int3 _pos, uint8_t _meta) {
 	const auto dir = GetDirectionFromMeta(BLOCK_REDSTONE_REPEATER_OFF, _meta & 3);
 	Int3 inputPos = _pos.WithOffset(Cardinal::Opposite(dir));
-	BlockType block = _world.GetBlockId(inputPos);
-	BlockMeta meta = _world.GetMetadata(inputPos);
+	BlockType block = _world.GetBlockType(inputPos);
+	BlockMeta meta = _world.GetBlockMeta(inputPos);
 	if (IsValidPoweringComponent(block) && GetProfileInDirection(RedstoneManager::GetComponentProfile(block, meta), dir))
 		return true;
 	if (RedstoneManager::GetBlockPowerProfile(_world, inputPos).powered)

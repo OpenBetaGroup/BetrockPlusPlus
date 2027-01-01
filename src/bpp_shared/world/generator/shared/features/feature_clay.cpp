@@ -13,7 +13,7 @@
 #include <cstdint>
 
 bool FeatureGenerator::GenerateClay(WorldWrapper& _world, Java::Random& _rand, Int3 _pos, int32_t _blobSize) {
-	BlockType at = _world.GetBlockId(_pos);
+	BlockType at = _world.GetBlockType(_pos);
 	if (at != BLOCK_WATER_STILL && at != BLOCK_WATER_FLOWING)
 		return false;
 
@@ -45,7 +45,7 @@ bool FeatureGenerator::GenerateClay(WorldWrapper& _world, Java::Random& _rand, I
 					double dx = (double(x) + 0.5 - xC) / (radXZ / 2.0);
 					double dy = (double(y) + 0.5 - yC) / (radY / 2.0);
 					double dz = (double(z) + 0.5 - zC) / (radXZ / 2.0);
-					if (dx * dx + dy * dy + dz * dz < 1.0 && _world.GetBlockId({ x, y, z }) == BLOCK_SAND)
+					if (dx * dx + dy * dy + dz * dz < 1.0 && _world.GetBlockType({ x, y, z }) == BLOCK_SAND)
 						_world.SetBlock({ x, y, z }, BLOCK_CLAY);
 				}
 	}

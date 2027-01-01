@@ -57,7 +57,7 @@ static void TryLavaHarden(WorldManager& _world, Int3 _pos) {
 
 	// We can harden
 	if (canHarden) {
-		BlockMeta myLevel = _world.GetMetadata(_pos);
+		BlockMeta myLevel = _world.GetBlockMeta(_pos);
 		if (myLevel == 0) {
 			// Obsidian
 			_world.SetBlock(_pos, BLOCK_OBSIDIAN);
@@ -85,9 +85,9 @@ static bool IsDisplaceable(BlockType _block, MaterialType _fluidMaterialType) {
 }
 
 static bool IsOpenForFlow(WorldManager& _world, Int3 _pos, MaterialType _fluidMaterialType) {
-	BlockType block = _world.GetBlockId(_pos);
+	BlockType block = _world.GetBlockType(_pos);
 	auto material = _world.GetMaterial(_pos);
-	return !BlocksFlow(block) && (material.type != _fluidMaterialType || _world.GetMetadata(_pos) != 0);
+	return !BlocksFlow(block) && (material.type != _fluidMaterialType || _world.GetBlockMeta(_pos) != 0);
 }
 
 static constexpr Cardinal::Value FLOW_DIR[4] = { Cardinal::Value::West, Cardinal::Value::East, Cardinal::Value::North,
@@ -105,7 +105,7 @@ static int CalculateFlowCost(WorldManager& _world, Int3 _pos, int _depth, int _c
 		if (!IsOpenForFlow(_world, neighborPos, _fluidMaterialType))
 			continue;
 
-		if (!BlocksFlow(_world.GetBlockId(neighborPos.WithOffset(Cardinal::Value::Down))))
+		if (!BlocksFlow(_world.GetBlockType(neighborPos.WithOffset(Cardinal::Value::Down))))
 			return _depth;
 
 		if (_depth >= 4)
@@ -118,14 +118,14 @@ static int CalculateFlowCost(WorldManager& _world, Int3 _pos, int _depth, int _c
 	return lowest;
 }
 
-// Vanilla getFlowDecay: -1 if the block isn't this fluid, otherwise its metadata
+// Vanilla getFlowDecay: -1 if the block isn't this fluid, otherwise its block meta
 static int GetFlowDecay(WorldManager& _world, Int3 _pos, MaterialType _fluidMaterialType) {
 	if (_world.GetMaterial(_pos).type != _fluidMaterialType)
 		return -1;
-	return _world.GetMetadata(_pos);
+	return _world.GetBlockMeta(_pos);
 }
 
-static void FlowingFluidTick(WorldManager& _world, Int3 _pos, BlockType _flowingId, BlockType _stillId,
+static void FlowingFluidTick(WorldManager& _world, Int3 _pos, BlockType _flowingType, BlockType _stillType,
                              MaterialType _fluid, int _tickRate, Java::Random& _random) {
 	const bool isLava = _fluid == MaterialType::Lava;
 	const int decayStep = (isLava && _world.GetDimension() != Dimension::Nether) ? 2 : 1;
@@ -166,7 +166,7 @@ static void FlowingFluidTick(WorldManager& _world, Int3 _pos, BlockType _flowing
 			Material belowMaterial = _world.GetMaterial(belowPos);
 			if (belowMaterial.isSolid)
 				newLevel = 0;
-			else if (belowMaterial.type == _fluid && _world.GetMetadata(_pos) == 0)
+			else if (belowMaterial.type == _fluid && _world.GetBlockMeta(_pos) == 0)
 				newLevel = 0;
 		}
 
@@ -182,30 +182,30 @@ static void FlowingFluidTick(WorldManager& _world, Int3 _pos, BlockType _flowing
 				_world.SetBlock(_pos, BLOCK_AIR);
 				// Vanilla keeps going with level == -1 (see the downward flow below)
 			} else {
-				_world.SetMeta(_pos, uint8_t(level));
+				_world.SetBlockMeta(_pos, uint8_t(level));
 				if (_world.tickScheduler)
-					_world.tickScheduler->ScheduleUpdateTick(_pos, _flowingId, _tickRate);
-				_world.NotifyNeighborsOfUpdate(_pos, _flowingId);
+					_world.tickScheduler->ScheduleUpdateTick(_pos, _flowingType, _tickRate);
+				_world.NotifyNeighborsOfUpdate(_pos, _flowingType);
 			}
 		} else if (settle) {
-			_world.SetBlockRaw(_pos, _stillId, uint8_t(level));
+			_world.SetBlockRaw(_pos, _stillType, uint8_t(level));
 			if (isLava)
 				TryLavaHarden(_world, _pos);
 		}
 	} else {
-		_world.SetBlockRaw(_pos, _stillId, uint8_t(level));
+		_world.SetBlockRaw(_pos, _stillType, uint8_t(level));
 		if (isLava)
 			TryLavaHarden(_world, _pos);
 	}
 
 	// Flow down
-	if (IsDisplaceable(_world.GetBlockId(belowPos), _fluid)) {
-		_world.SetBlock(belowPos, _flowingId, uint8_t(level >= 8 ? level : level + 8));
+	if (IsDisplaceable(_world.GetBlockType(belowPos), _fluid)) {
+		_world.SetBlock(belowPos, _flowingType, uint8_t(level >= 8 ? level : level + 8));
 		return;
 	}
 
 	// Spread sideways if we're a source or something below us blocks the flow
-	if (level < 0 || (level != 0 && !BlocksFlow(_world.GetBlockId(belowPos))))
+	if (level < 0 || (level != 0 && !BlocksFlow(_world.GetBlockType(belowPos))))
 		return;
 
 	// getOptimalFlowDirections
@@ -215,7 +215,7 @@ static void FlowingFluidTick(WorldManager& _world, Int3 _pos, BlockType _flowing
 		Int3 neighborPos = _pos.WithOffset(FLOW_DIR[i]);
 		if (!IsOpenForFlow(_world, neighborPos, _fluid))
 			continue;
-		if (!BlocksFlow(_world.GetBlockId(neighborPos.WithOffset(Cardinal::Value::Down))))
+		if (!BlocksFlow(_world.GetBlockType(neighborPos.WithOffset(Cardinal::Value::Down))))
 			costs[i] = 0;
 		else
 			costs[i] = CalculateFlowCost(_world, neighborPos, 1, i, _fluid);
@@ -233,11 +233,11 @@ static void FlowingFluidTick(WorldManager& _world, Int3 _pos, BlockType _flowing
 		if (costs[i] != minCost)
 			continue;
 		Int3 newPos = _pos.WithOffset(FLOW_DIR[i]);
-		if (!IsDisplaceable(_world.GetBlockId(newPos), _fluid))
+		if (!IsDisplaceable(_world.GetBlockType(newPos), _fluid))
 			continue;
 		if (!isLava)
 			BreakAndDropBlock(_world, newPos);
-		_world.SetBlock(newPos, _flowingId, uint8_t(outLevel));
+		_world.SetBlock(newPos, _flowingType, uint8_t(outLevel));
 	}
 }
 
@@ -247,7 +247,7 @@ static Vec3 GetFluidFlowVector(WorldManager& _world, Int3 _pos) {
 	auto getEffectiveFlowDecay = [&](WorldManager& _lWorld, Int3 _lPos, Material _lMaterial) {
 		if (_lWorld.GetMaterial(_lPos) != _lMaterial)
 			return -1;
-		BlockMeta meta = _lWorld.GetMetadata(_lPos);
+		BlockMeta meta = _lWorld.GetBlockMeta(_lPos);
 		if (meta >= 8)
 			meta = 0;
 
@@ -293,7 +293,7 @@ static Vec3 GetFluidFlowVector(WorldManager& _world, Int3 _pos) {
 	};
 
 	// If we're a falling fluid segment, check whether we're clinging to a wall
-	if (_world.GetMetadata(_pos) >= 8) {
+	if (_world.GetBlockMeta(_pos) >= 8) {
 		bool nearWall = false;
 
 		if (!nearWall && isFluidWall(_pos.WithOffset(Cardinal::Value::North)))
@@ -384,7 +384,7 @@ void RegisterFluidBehaviors() {
 	blockBehaviors[BLOCK_LAVA_STILL].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
 	                                                            BlockType /*_blockId*/) -> void {
 		// Stack overflow if this was regular set block!
-		_world.SetBlockRaw(_pos, BLOCK_LAVA_FLOWING, _world.GetMetadata(_pos));
+		_world.SetBlockRaw(_pos, BLOCK_LAVA_FLOWING, _world.GetBlockMeta(_pos));
 		if (_world.tickScheduler)
 			_world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_LAVA_FLOWING,
 		                                        _world.GetDimension() == Dimension::Nether ? 10 : 30);
@@ -408,8 +408,8 @@ void RegisterFluidBehaviors() {
 			p.x += _random.NextInt(3) - 1;
 			p.y += 1;
 			p.z += _random.NextInt(3) - 1;
-			BlockType id = _world.GetBlockId(p);
-			if (id == BLOCK_AIR) {
+			BlockType type = _world.GetBlockType(p);
+			if (type == BLOCK_AIR) {
 				if (IsBurningMaterial(_world, p.WithOffset(Cardinal::Value::West)) ||
 				    IsBurningMaterial(_world, p.WithOffset(Cardinal::Value::East)) ||
 				    IsBurningMaterial(_world, p.WithOffset(Cardinal::Value::North)) ||
@@ -419,7 +419,7 @@ void RegisterFluidBehaviors() {
 					_world.SetBlock(p, BLOCK_FIRE);
 					return;
 				}
-			} else if (Blocks::blockProperties[id].material.isSolid) {
+			} else if (Blocks::blockProperties[type].material.isSolid) {
 				return;
 			}
 		}
@@ -440,7 +440,7 @@ void RegisterFluidBehaviors() {
 	blockBehaviors[BLOCK_WATER_STILL].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
 	                                                             BlockType /*_blockId*/) -> void {
 		// Stack overflow if this was regular set block!
-		_world.SetBlockRaw(_pos, BLOCK_WATER_FLOWING, _world.GetMetadata(_pos));
+		_world.SetBlockRaw(_pos, BLOCK_WATER_FLOWING, _world.GetBlockMeta(_pos));
 		if (_world.tickScheduler)
 			_world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_WATER_FLOWING, 5);
 	};

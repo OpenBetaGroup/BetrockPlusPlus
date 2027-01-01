@@ -48,12 +48,12 @@ static bool EatCake(WorldManager& _world, Int3 _pos, PlayerSession* _triggeringS
 		return false;
 	if (_triggeringSession->entity->health >= _triggeringSession->entity->maxHealth)
 		return false;
-	BlockMeta meta = _world.GetMetadata(_pos);
+	BlockMeta meta = _world.GetBlockMeta(_pos);
 	if (meta >= 6) {
 		_world.SetBlock(_pos, BLOCK_AIR);
 		return false;
 	}
-	_world.SetMeta(_pos, ++meta);
+	_world.SetBlockMeta(_pos, ++meta);
 	_triggeringSession->entity->Heal(Items::GetRegenerationAmount(BLOCK_CAKE));
 	return false;
 }
@@ -72,7 +72,7 @@ void RegisterMiscBehaviors() {
 	// Vanilla sponge removal notifies every position in a 5x5x5 region. Like coral!
 	blockBehaviors[BLOCK_SPONGE].onBlockRemoval = [](WorldManager& _world, Int3 _pos) {
 		ForEachBlockInVolume(_pos, 2, [&](Int3 _blockPos) {
-			_world.NotifyNeighborsOfUpdate(_blockPos, _world.GetBlockId(_blockPos));
+			_world.NotifyNeighborsOfUpdate(_blockPos, _world.GetBlockType(_blockPos));
 		});
 	};
 
@@ -122,9 +122,9 @@ void RegisterMiscBehaviors() {
 
 	// Cake
 	blockBehaviors[BlockType::BLOCK_CAKE].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
-	                                                         Cardinal::Value _face, BlockType _blockId,
+	                                                         Cardinal::Value _face, BlockType _blockType,
 	                                                         uint8_t _meta) -> bool {
-		auto place = CanPlace(_world, _pos, _placer, _face, _blockId, _meta);
+		auto place = CanPlace(_world, _pos, _placer, _face, _blockType, _meta);
 		if (place == Int3{ -1, -1, -1 })
 			return false;
 		bool canPlace = CanCakeSurviveAt(_world, place);
@@ -148,28 +148,28 @@ void RegisterMiscBehaviors() {
 
 	// Shared overrides
 	auto onFurnaceDispenserPlace = [](WorldManager& _world, Int3 _pos, Entity& _placer, Cardinal::Value _face,
-	                                  BlockType _blockId, uint8_t /*_meta*/) -> bool {
+	                                  BlockType _blockType, uint8_t /*_meta*/) -> bool {
 		int meta[] = { 2, 5, 3, 4 };
-		return GenericPlace(_world, _pos, _placer, _face, _blockId, meta[GetDirectionFromYaw(_placer.rotationYaw, 4)]);
+		return GenericPlace(_world, _pos, _placer, _face, _blockType, meta[GetDirectionFromYaw(_placer.rotationYaw, 4)]);
 	};
 
 	// Fence
 	blockBehaviors[BLOCK_FENCE].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
-	                                               Cardinal::Value _face, BlockType _blockId, uint8_t _meta) -> bool {
-		const bool fenceBelow = (_world.GetBlockId(_pos.WithOffset(Cardinal::Value::Down)) == BLOCK_FENCE);
+	                                               Cardinal::Value _face, BlockType _blockType, uint8_t _meta) -> bool {
+		const bool fenceBelow = (_world.GetBlockType(_pos.WithOffset(Cardinal::Value::Down)) == BLOCK_FENCE);
 
 		if (!fenceBelow && !_world.GetMaterial(_pos.WithOffset(Cardinal::Value::Down)).isSolid)
 			return false;
 
-		return GenericPlace(_world, _pos, _placer, _face, _blockId, _meta);
+		return GenericPlace(_world, _pos, _placer, _face, _blockType, _meta);
 	};
 
 	// Slabs
 	blockBehaviors[BLOCK_SLAB].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
-	                                              Cardinal::Value _face, BlockType _blockId, uint8_t _meta) -> bool {
+	                                              Cardinal::Value _face, BlockType _blockType, uint8_t _meta) -> bool {
 		auto sourcePos = _pos.WithOffset(Cardinal::Opposite(_face));
-		BlockType sourceBlock = _world.GetBlockId(sourcePos);
-		BlockMeta sourceMeta = _world.GetMetadata(sourcePos);
+		BlockType sourceBlock = _world.GetBlockType(sourcePos);
+		BlockMeta sourceMeta = _world.GetBlockMeta(sourcePos);
 		if (sourceBlock == BLOCK_SLAB && _face == Cardinal::Value::Up && sourceMeta == _meta) {
 			// Vanilla does this weird but this seems to match its behavior
 			auto slabPlacePos = CanPlace(_world, _pos, _placer, _face, BLOCK_SLAB, _meta);
@@ -182,7 +182,7 @@ void RegisterMiscBehaviors() {
 				_world.SetBlock(sourcePos, BLOCK_SLAB, _meta, /*KeepTileEntity=*/true, /*updateNeighbors=*/false);
 			}
 		}
-		return GenericPlace(_world, _pos, _placer, _face, _blockId, _meta);
+		return GenericPlace(_world, _pos, _placer, _face, _blockType, _meta);
 	};
 
 	// Mob spawner
@@ -201,7 +201,7 @@ void RegisterMiscBehaviors() {
 	};
 	blockBehaviors[BLOCK_SNOW_LAYER].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
 	                                                            BlockType /*_blockId*/) -> void {
-		const BlockType below = _world.GetBlockId(_pos.WithOffset(Cardinal::Value::Down));
+		const BlockType below = _world.GetBlockType(_pos.WithOffset(Cardinal::Value::Down));
 		const bool canStay = (below != BLOCK_AIR) && Blocks::blockProperties[below].isOpaqueCube &&
 		                     Blocks::blockProperties[below].material.isSolid;
 		if (!canStay)
@@ -236,12 +236,12 @@ void RegisterMiscBehaviors() {
 
 	// Pumpkin
 	auto onPumpkinPlace = [](WorldManager& _world, Int3 _pos, Entity& _placer, Cardinal::Value _face,
-	                         BlockType _blockId, uint8_t /*_meta*/) -> bool {
+	                         BlockType _blockType, uint8_t /*_meta*/) -> bool {
 		int meta[] = { 2, 3, 0, 1 };
 		auto belowBlockMaterial = _world.GetMaterial({ _pos.x, _pos.y - 1, _pos.z });
 		if (!belowBlockMaterial.isOpaque)
 			return false;
-		return GenericPlace(_world, _pos, _placer, _face, _blockId, meta[GetDirectionFromYaw(_placer.rotationYaw, 4)]);
+		return GenericPlace(_world, _pos, _placer, _face, _blockType, meta[GetDirectionFromYaw(_placer.rotationYaw, 4)]);
 	};
 
 	blockBehaviors[BLOCK_PUMPKIN].onBlockPlaced = onPumpkinPlace;
@@ -291,10 +291,10 @@ void RegisterMiscBehaviors() {
 	};
 
 	// Stairs
-	auto onStairPlace = [](WorldManager& _world, Int3 _pos, Entity& _placer, Cardinal::Value _face, BlockType _blockId,
-	                       uint8_t /*_meta*/) -> bool {
+	auto onStairPlace = [](WorldManager& _world, Int3 _pos, Entity& _placer, Cardinal::Value _face,
+	                       BlockType _blockType, uint8_t /*_meta*/) -> bool {
 		int meta[] = { 2, 1, 3, 0 };
-		return GenericPlace(_world, _pos, _placer, _face, _blockId, meta[GetDirectionFromYaw(_placer.rotationYaw, 4)]);
+		return GenericPlace(_world, _pos, _placer, _face, _blockType, meta[GetDirectionFromYaw(_placer.rotationYaw, 4)]);
 	};
 
 	blockBehaviors[BLOCK_STAIRS_COBBLESTONE].onBlockPlaced = onStairPlace;
@@ -309,8 +309,8 @@ void RegisterMiscBehaviors() {
 		}
 	};
 	// Powered by a neighbor
-	blockBehaviors[BLOCK_TNT].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos, BlockType _blockId) -> void {
-		if (RedstoneManager::CanProvidePower(_blockId) && RedstoneManager::IsPositionPowered(_world, _pos)) {
+	blockBehaviors[BLOCK_TNT].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos, BlockType _blockType) -> void {
+		if (RedstoneManager::CanProvidePower(_blockType) && RedstoneManager::IsPositionPowered(_world, _pos)) {
 			_world.SetBlock(_pos, BLOCK_AIR);
 			IgniteTnt(_world, _pos);
 		}
@@ -339,7 +339,7 @@ void RegisterMiscBehaviors() {
 	// Ladder
 	blockBehaviors[BLOCK_LADDER].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
 	                                                        BlockType /*_blockId*/) -> void {
-		blockBehaviors[BLOCK_LADDER].onTick(_world, _pos, _world.GetMetadata(_pos), _world.rand);
+		blockBehaviors[BLOCK_LADDER].onTick(_world, _pos, _world.GetBlockMeta(_pos), _world.rand);
 	};
 	blockBehaviors[BLOCK_LADDER].onTick = [](WorldManager& _world, Int3 _pos, uint8_t _meta,
 	                                         Java::Random& /*_random*/) -> void {
@@ -348,23 +348,23 @@ void RegisterMiscBehaviors() {
 			BreakAndDropBlock(_world, _pos);
 	};
 	blockBehaviors[BLOCK_LADDER].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
-	                                                Cardinal::Value _face, BlockType _blockId,
+	                                                Cardinal::Value _face, BlockType _blockType,
 	                                                uint8_t /*_meta*/) -> bool {
 		Int3 targetPos = _pos;
 		const Int3 sourceBlock = _pos.WithOffset(Cardinal::Opposite(_face));
-		if (_world.GetBlockId(sourceBlock) == BLOCK_SNOW_LAYER)
+		if (_world.GetBlockType(sourceBlock) == BLOCK_SNOW_LAYER)
 			targetPos = sourceBlock;
 
 		static constexpr std::array<Cardinal::Value, 4> CHECK_ORDER = { Cardinal::Value::North, Cardinal::Value::South,
 			                                                            Cardinal::Value::West, Cardinal::Value::East };
 
 		if (Cardinal::IsHorizontal(_face) && IsSupported(_world, _pos, _face)) {
-			return GenericPlace(_world, _pos, _placer, _face, _blockId, GetMetaFromDirection(BLOCK_LADDER, _face));
+			return GenericPlace(_world, _pos, _placer, _face, _blockType, GetMetaFromDirection(BLOCK_LADDER, _face));
 		}
 
 		for (Cardinal::Value dir : CHECK_ORDER) {
 			if (IsSupported(_world, _pos, dir)) {
-				return GenericPlace(_world, _pos, _placer, _face, _blockId, GetMetaFromDirection(BLOCK_LADDER, dir));
+				return GenericPlace(_world, _pos, _placer, _face, _blockType, GetMetaFromDirection(BLOCK_LADDER, dir));
 			}
 		}
 		return false;
@@ -381,16 +381,16 @@ void RegisterMiscBehaviors() {
 			BreakAndDropBlock(_world, _pos);
 	};
 	blockBehaviors[BLOCK_SIGN_WALL].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
-	                                                   Cardinal::Value _face, BlockType _blockId,
+	                                                   Cardinal::Value _face, BlockType _blockType,
 	                                                   uint8_t _meta) -> bool {
 		if (!IsWallSignSupported(_world, _pos, _meta))
 			return false;
-		return GenericPlace(_world, _pos, _placer, _face, _blockId, _meta);
+		return GenericPlace(_world, _pos, _placer, _face, _blockType, _meta);
 	};
 
 	blockBehaviors[BLOCK_SIGN_WALL].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
 	                                                           BlockType /*_blockId*/) -> void {
-		blockBehaviors[BLOCK_SIGN_WALL].onTick(_world, _pos, _world.GetMetadata(_pos), _world.rand);
+		blockBehaviors[BLOCK_SIGN_WALL].onTick(_world, _pos, _world.GetBlockMeta(_pos), _world.rand);
 	};
 
 	blockBehaviors[BlockType::BLOCK_SIGN_STANDING] = {
@@ -404,11 +404,11 @@ void RegisterMiscBehaviors() {
 			BreakAndDropBlock(_world, _pos);
 	};
 	blockBehaviors[BLOCK_SIGN_STANDING].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
-	                                                       Cardinal::Value _face, BlockType _blockId,
+	                                                       Cardinal::Value _face, BlockType _blockType,
 	                                                       uint8_t _meta) -> bool {
 		if (!IsStandingSignSupported(_world, _pos))
 			return false;
-		return GenericPlace(_world, _pos, _placer, _face, _blockId, _meta);
+		return GenericPlace(_world, _pos, _placer, _face, _blockType, _meta);
 	};
 	blockBehaviors[BLOCK_SIGN_STANDING].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
 	                                                               BlockType /*_blockId*/) -> void {

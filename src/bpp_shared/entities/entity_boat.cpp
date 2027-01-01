@@ -176,7 +176,7 @@ void BoatEntity::Tick() {
 		int cx = MathHelper::FloorDouble(position.x + (double(corner % 2) - 0.5) * 0.8);
 		int cy = MathHelper::FloorDouble(position.y);
 		int cz = MathHelper::FloorDouble(position.z + (double(corner / 2) - 0.5) * 0.8);
-		if (world->GetBlockId({ cx, cy, cz }) == BlockType::BLOCK_SNOW_LAYER)
+		if (world->GetBlockType({ cx, cy, cz }) == BlockType::BLOCK_SNOW_LAYER)
 			world->SetBlock({ cx, cy, cz }, BlockType::BLOCK_AIR);
 	}
 

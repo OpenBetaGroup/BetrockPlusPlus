@@ -12,10 +12,10 @@
 
 bool FeatureGenerator::GenerateNetherGlowstone(WorldWrapper& _world, Java::Random& _rand, Int3 _pos) {
 	// Exit if tested block isn't air
-	if (_world.GetBlockId(_pos) != BLOCK_AIR)
+	if (_world.GetBlockType(_pos) != BLOCK_AIR)
 		return false;
 	// Exit if block above tested block isn't netherrack
-	if (_world.GetBlockId(_pos + Int3{ 0, 1, 0 }) != BLOCK_NETHERRACK)
+	if (_world.GetBlockType(_pos + Int3{ 0, 1, 0 }) != BLOCK_NETHERRACK)
 		return false;
 	_world.SetBlock(_pos, BLOCK_GLOWSTONE);
 	for (int i = 0; i < 1500; ++i) {
@@ -25,7 +25,7 @@ bool FeatureGenerator::GenerateNetherGlowstone(WorldWrapper& _world, Java::Rando
 			_pos.z + _rand.NextInt(8) - _rand.NextInt(8),
 		};
 		// Skip non-air blocks
-		if (_world.GetBlockId(testPos) != BLOCK_AIR)
+		if (_world.GetBlockType(testPos) != BLOCK_AIR)
 			continue;
 		int adjacentGlowstoneCount = 0;
 		// Check for adjacent glowstone blocks
@@ -33,22 +33,22 @@ bool FeatureGenerator::GenerateNetherGlowstone(WorldWrapper& _world, Java::Rando
 			BlockType adjacentBlock = BLOCK_AIR;
 			switch (direction) {
 			case 0:
-				adjacentBlock = _world.GetBlockId(testPos + Int3{ -1, 0, 0 });
+				adjacentBlock = _world.GetBlockType(testPos + Int3{ -1, 0, 0 });
 				break;
 			case 1:
-				adjacentBlock = _world.GetBlockId(testPos + Int3{ +1, 0, 0 });
+				adjacentBlock = _world.GetBlockType(testPos + Int3{ +1, 0, 0 });
 				break;
 			case 2:
-				adjacentBlock = _world.GetBlockId(testPos + Int3{ 0, -1, 0 });
+				adjacentBlock = _world.GetBlockType(testPos + Int3{ 0, -1, 0 });
 				break;
 			case 3:
-				adjacentBlock = _world.GetBlockId(testPos + Int3{ 0, +1, 0 });
+				adjacentBlock = _world.GetBlockType(testPos + Int3{ 0, +1, 0 });
 				break;
 			case 4:
-				adjacentBlock = _world.GetBlockId(testPos + Int3{ 0, 0, -1 });
+				adjacentBlock = _world.GetBlockType(testPos + Int3{ 0, 0, -1 });
 				break;
 			case 5:
-				adjacentBlock = _world.GetBlockId(testPos + Int3{ 0, 0, +1 });
+				adjacentBlock = _world.GetBlockType(testPos + Int3{ 0, 0, +1 });
 				break;
 			default:
 				break;

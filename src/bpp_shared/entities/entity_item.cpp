@@ -100,10 +100,10 @@ void ItemEntity::Tick() {
 		int bx = MathHelper::FloorDouble(position.x);
 		int by = MathHelper::FloorDouble(collider.minY) - 1;
 		int bz = MathHelper::FloorDouble(position.z);
-		BlockType blockId = world->GetBlockId({ bx, by, bz });
-		belowBlock = Blocks::blockProperties[blockId];
+		BlockType blockType = world->GetBlockType({ bx, by, bz });
+		belowBlock = Blocks::blockProperties[blockType];
 
-		if (blockId > BLOCK_AIR)
+		if (blockType > BLOCK_AIR)
 			horizontalDrag = belowBlock.slipperiness * 0.98f;
 	}
 

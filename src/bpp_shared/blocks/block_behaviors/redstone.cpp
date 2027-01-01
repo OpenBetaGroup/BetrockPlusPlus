@@ -47,10 +47,10 @@ static void PlayNoteblock(WorldManager& _world, Int3 _pos) {
 	if (!noteblockTe)
 		return;
 
-	if (_world.GetBlockId(_pos.WithOffset(Cardinal::Value::Up)) != BLOCK_AIR)
+	if (_world.GetBlockType(_pos.WithOffset(Cardinal::Value::Up)) != BLOCK_AIR)
 		return;
 
-	BlockType belowBlock = _world.GetBlockId(_pos.WithOffset(Cardinal::Value::Down));
+	BlockType belowBlock = _world.GetBlockType(_pos.WithOffset(Cardinal::Value::Down));
 	switch (Blocks::blockProperties[belowBlock].material.type) {
 	case MaterialType::Wood:
 		_world.PlayNoteAt(_pos, PacketData::NoteInstrument::BASS, noteblockTe->note);
@@ -180,12 +180,13 @@ static bool TorchHasAnySupport(WorldManager& _world, Int3 _pos) {
 	return false;
 }
 
-static bool PlaceTorchLike(WorldManager& _world, Int3 _pos, Entity& _placer, Cardinal::Value _face, BlockType _blockId) {
+static bool PlaceTorchLike(WorldManager& _world, Int3 _pos, Entity& _placer, Cardinal::Value _face,
+                           BlockType _blockType) {
 	Int3 target = _pos;
 	Cardinal::Value attachFace = _face;
 
 	// Snow forces meta 0
-	if (_world.GetBlockId(_pos.WithOffset(Cardinal::Opposite(_face))) == BLOCK_SNOW_LAYER) {
+	if (_world.GetBlockType(_pos.WithOffset(Cardinal::Opposite(_face))) == BLOCK_SNOW_LAYER) {
 		target = _pos.WithOffset(Cardinal::Opposite(_face));
 		attachFace = Cardinal::Value::Down;
 	}
@@ -194,16 +195,16 @@ static bool PlaceTorchLike(WorldManager& _world, Int3 _pos, Entity& _placer, Car
 	if (!TorchHasAnySupport(_world, target))
 		return false;
 
-	BlockMeta meta = CanTorchAttachTo(_world, target, attachFace) ? GetMetaFromDirection(_blockId, attachFace) : 0;
-	if (!GenericPlace(_world, _pos, _placer, _face, _blockId, 0))
+	BlockMeta meta = CanTorchAttachTo(_world, target, attachFace) ? GetMetaFromDirection(_blockType, attachFace) : 0;
+	if (!GenericPlace(_world, _pos, _placer, _face, _blockType, 0))
 		return false;
-	if (meta != 0 && _world.GetBlockId(target) == _blockId)
-		_world.SetMeta(target, meta);
+	if (meta != 0 && _world.GetBlockType(target) == _blockType)
+		_world.SetBlockMeta(target, meta);
 	return true;
 }
 
-static void NotifyAttachedSupportBlock(WorldManager& _world, Int3 _pos, BlockType _blockId, uint8_t _meta) {
-	Cardinal::Value dir = GetDirectionFromMeta(_blockId, _meta);
+static void NotifyAttachedSupportBlock(WorldManager& _world, Int3 _pos, BlockType _blockType, uint8_t _meta) {
+	Cardinal::Value dir = GetDirectionFromMeta(_blockType, _meta);
 	Int3 support = _pos.WithOffset(Cardinal::Opposite(dir));
 
 	static constexpr Cardinal::Value ALL_DIRS[6] = {
@@ -214,15 +215,15 @@ static void NotifyAttachedSupportBlock(WorldManager& _world, Int3 _pos, BlockTyp
 		if (d == dir)
 			continue;
 		Int3 neighborPos = support.WithOffset(d);
-		BlockType block = _world.GetBlockId(neighborPos);
+		BlockType block = _world.GetBlockType(neighborPos);
 		auto updateFunction = Blocks::blockBehaviors[block].onNeighborBlockChange;
 		if (updateFunction)
-			updateFunction(_world, neighborPos, _blockId);
+			updateFunction(_world, neighborPos, _blockType);
 	}
 }
 
 static void SetPressurePlateState(WorldManager& _world, Int3 _pos, BlockType _type) {
-	bool powered = _world.GetMetadata(_pos) == 1;
+	bool powered = _world.GetBlockMeta(_pos) == 1;
 	double horizontalInset = 0.125;
 	double veritcalInset = 0.25;
 
@@ -243,13 +244,13 @@ static void SetPressurePlateState(WorldManager& _world, Int3 _pos, BlockType _ty
 	bool triggered = entities.size() > 0;
 
 	if (triggered && !powered) {
-		_world.SetMeta(_pos, 1);
+		_world.SetBlockMeta(_pos, 1);
 		_world.NotifyNeighborsOfUpdate(_pos, _type);
 		_world.NotifyNeighborsOfUpdate(_pos.WithOffset(Cardinal::Value::Down), _type);
 	}
 
 	if (!triggered && powered) {
-		_world.SetMeta(_pos, 0);
+		_world.SetBlockMeta(_pos, 0);
 		_world.NotifyNeighborsOfUpdate(_pos, _type);
 		_world.NotifyNeighborsOfUpdate(_pos.WithOffset(Cardinal::Value::Down), _type);
 	}
@@ -266,8 +267,8 @@ void RegisterRedstoneBehaviors() {
 		.getSelectionBox = RedstoneDustAabb,
 		.getRayBounds = RedstoneDustAabb,
 		.getCollider = EmptyCollider,
-		.onNeighborBlockChange = [](WorldManager& _world, Int3 _pos, BlockType _blockId) -> void {
-		    if (_blockId != BLOCK_REDSTONE)
+		.onNeighborBlockChange = [](WorldManager& _world, Int3 _pos, BlockType _blockType) -> void {
+		    if (_blockType != BLOCK_REDSTONE)
 			    RedstoneManager::RefreshWireAt(_world, _pos);
 		    if (!CanRedstoneComponentStay(_world, _pos)) {
 			    BreakAndDropBlock(_world, _pos);
@@ -292,17 +293,17 @@ void RegisterRedstoneBehaviors() {
 		.getCollider = EmptyCollider,
 		.onTick = [](WorldManager& _world, Int3 _pos, uint8_t _meta, Java::Random& /*_random*/) -> void {
 		    if (_meta & 0b1000) {
-			    _world.SetMeta(_pos, _meta & 0b111);
+			    _world.SetBlockMeta(_pos, _meta & 0b111);
 			    NotifyAttachedSupportBlock(_world, _pos, BLOCK_BUTTON_STONE, _meta);
 		    }
 		},
 		.onNeighborBlockChange = [](WorldManager& _world, Int3 _pos, BlockType /*_blockId*/) -> void {
-		    if (!IsSupported(_world, _pos, GetDirectionFromMeta(BLOCK_BUTTON_STONE, _world.GetMetadata(_pos))))
+		    if (!IsSupported(_world, _pos, GetDirectionFromMeta(BLOCK_BUTTON_STONE, _world.GetBlockMeta(_pos))))
 			    BreakAndDropBlock(_world, _pos);
 		},
 		.onBlockClicked = [](WorldManager& _world, Int3 _pos, PlayerSession* /*_triggeringSession*/) -> void {
-		    BlockMeta newMeta = _world.GetMetadata(_pos) | 0b1000;
-		    _world.SetMeta(_pos, newMeta);
+		    BlockMeta newMeta = _world.GetBlockMeta(_pos) | 0b1000;
+		    _world.SetBlockMeta(_pos, newMeta);
 		    NotifyAttachedSupportBlock(_world, _pos, BLOCK_BUTTON_STONE, newMeta);
 		    if (_world.tickScheduler)
 			    _world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_BUTTON_STONE, 20);
@@ -313,14 +314,15 @@ void RegisterRedstoneBehaviors() {
 		    blockBehaviors[BLOCK_BUTTON_STONE].onBlockClicked(_world, _pos, _triggeringSession);
 		    return false;
 		},
-		.onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer, Cardinal::Value _face, BlockType _blockId,
-		                    uint8_t /*_meta*/) -> bool {
+		.onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer, Cardinal::Value _face,
+		                    BlockType _blockType, uint8_t /*_meta*/) -> bool {
 		    const Int3 clicked = _pos.WithOffset(Cardinal::Opposite(_face));
-		    if (_world.GetBlockId(clicked) == BLOCK_SNOW_LAYER)
+		    if (_world.GetBlockType(clicked) == BLOCK_SNOW_LAYER)
 			    return false;
 		    if (!Cardinal::IsHorizontal(_face) || !_world.IsBlockNormalCube(clicked))
 			    return false;
-		    return GenericPlace(_world, _pos, _placer, _face, _blockId, GetMetaFromDirection(BLOCK_BUTTON_STONE, _face));
+		    return GenericPlace(_world, _pos, _placer, _face, _blockType,
+			                    GetMetaFromDirection(BLOCK_BUTTON_STONE, _face));
 		},
 	};
 
@@ -358,13 +360,13 @@ void RegisterRedstoneBehaviors() {
 	};
 
 	blockBehaviors[BLOCK_REDSTONE_TORCH_ON].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
-	                                                           Cardinal::Value _face, BlockType _blockId,
+	                                                           Cardinal::Value _face, BlockType _blockType,
 	                                                           uint8_t /*_meta*/) -> bool {
-		return PlaceTorchLike(_world, _pos, _placer, _face, _blockId);
+		return PlaceTorchLike(_world, _pos, _placer, _face, _blockType);
 	};
 
 	blockBehaviors[BLOCK_REDSTONE_TORCH_ON].onBlockAdded = [](WorldManager& _world, Int3 _pos) -> void {
-		const auto currentFace = GetDirectionFromMeta(BLOCK_REDSTONE_TORCH_ON, _world.GetMetadata(_pos));
+		const auto currentFace = GetDirectionFromMeta(BLOCK_REDSTONE_TORCH_ON, _world.GetBlockMeta(_pos));
 		if (CanTorchAttachTo(_world, _pos, currentFace))
 			return; // Already valid
 
@@ -376,7 +378,7 @@ void RegisterRedstoneBehaviors() {
 		// Attach to the first support block we find
 		for (Cardinal::Value face : CHECK_ORDER) {
 			if (CanTorchAttachTo(_world, _pos, face)) {
-				_world.SetMeta(_pos, GetMetaFromDirection(BLOCK_REDSTONE_TORCH_ON, face));
+				_world.SetBlockMeta(_pos, GetMetaFromDirection(BLOCK_REDSTONE_TORCH_ON, face));
 				return;
 			}
 		}
@@ -386,7 +388,7 @@ void RegisterRedstoneBehaviors() {
 
 	blockBehaviors[BLOCK_REDSTONE_TORCH_ON].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
 	                                                                   BlockType /*_blockId*/) -> void {
-		auto dir = GetDirectionFromMeta(BLOCK_REDSTONE_TORCH_ON, _world.GetMetadata(_pos));
+		auto dir = GetDirectionFromMeta(BLOCK_REDSTONE_TORCH_ON, _world.GetBlockMeta(_pos));
 		if (!CanTorchAttachTo(_world, _pos, dir)) {
 			BreakAndDropBlock(_world, _pos);
 			return;
@@ -415,7 +417,7 @@ void RegisterRedstoneBehaviors() {
 	};
 
 	blockBehaviors[BLOCK_REDSTONE_TORCH_OFF].onBlockAdded = [](WorldManager& _world, Int3 _pos) -> void {
-		const auto dir = GetDirectionFromMeta(BLOCK_REDSTONE_TORCH_OFF, _world.GetMetadata(_pos));
+		const auto dir = GetDirectionFromMeta(BLOCK_REDSTONE_TORCH_OFF, _world.GetBlockMeta(_pos));
 		if (CanTorchAttachTo(_world, _pos, dir))
 			return; // Already valid
 
@@ -425,7 +427,7 @@ void RegisterRedstoneBehaviors() {
 
 		for (Cardinal::Value face : CHECK_ORDER) {
 			if (CanTorchAttachTo(_world, _pos, face)) {
-				_world.SetMeta(_pos, GetMetaFromDirection(BLOCK_REDSTONE_TORCH_OFF, face));
+				_world.SetBlockMeta(_pos, GetMetaFromDirection(BLOCK_REDSTONE_TORCH_OFF, face));
 				return;
 			}
 		}
@@ -435,7 +437,7 @@ void RegisterRedstoneBehaviors() {
 
 	blockBehaviors[BLOCK_REDSTONE_TORCH_OFF].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
 	                                                                    BlockType /*_blockId*/) -> void {
-		const auto dir = GetDirectionFromMeta(BLOCK_REDSTONE_TORCH_OFF, _world.GetMetadata(_pos));
+		const auto dir = GetDirectionFromMeta(BLOCK_REDSTONE_TORCH_OFF, _world.GetBlockMeta(_pos));
 		if (!CanTorchAttachTo(_world, _pos, dir)) {
 			BreakAndDropBlock(_world, _pos);
 			return;
@@ -464,36 +466,38 @@ void RegisterRedstoneBehaviors() {
 	};
 
 	blockBehaviors[BLOCK_REDSTONE_REPEATER_OFF].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
-	                                                               Cardinal::Value _face, BlockType _blockId,
+	                                                               Cardinal::Value _face, BlockType _blockType,
 	                                                               uint8_t /*_meta*/) -> bool {
 		const auto dir = Cardinal::FromAngle(_placer.rotationYaw);
 		const BlockMeta meta = GetMetaFromDirection(BLOCK_REDSTONE_REPEATER_OFF, dir);
-		const Int3 target = CanPlace(_world, _pos, _placer, _face, _blockId, meta);
+		const Int3 target = CanPlace(_world, _pos, _placer, _face, _blockType, meta);
 		if (target == Int3{ -1, -1, -1 })
 			return false;
 		if (!CanRedstoneComponentStay(_world, target))
 			return false;
-		_world.SetBlock(target, _blockId, meta);
+		_world.SetBlock(target, _blockType, meta);
 		if (RedstoneManager::IsRepeaterInputPowered(_world, target, meta))
 			if (_world.tickScheduler)
-				_world.tickScheduler->ScheduleUpdateTick(target, _blockId, 1);
+				_world.tickScheduler->ScheduleUpdateTick(target, _blockType, 1);
 		return true;
 	};
 
 	blockBehaviors[BLOCK_REDSTONE].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
-	                                                  Cardinal::Value _face, BlockType _blockId, uint8_t _meta) -> bool {
-		BlockType existing = _world.GetBlockId(_pos);
+	                                                  Cardinal::Value _face, BlockType _blockType,
+	                                                  uint8_t _meta) -> bool {
+		BlockType existing = _world.GetBlockType(_pos);
 		Int3 sourceBlock = _pos.WithOffset(Cardinal::Opposite(_face));
 
 		// Check if we can replace snow
 		Int3 targetPos = _pos;
-		if (_world.GetBlockId(sourceBlock) == BLOCK_SNOW_LAYER) {
+		if (_world.GetBlockType(sourceBlock) == BLOCK_SNOW_LAYER) {
 			targetPos = sourceBlock;
 		} else {
 			if (existing != BLOCK_AIR)
 				return false;
 		}
-		if (!CanRedstoneComponentStay(_world, targetPos) || !GenericPlace(_world, _pos, _placer, _face, _blockId, _meta))
+		if (!CanRedstoneComponentStay(_world, targetPos) ||
+		    !GenericPlace(_world, _pos, _placer, _face, _blockType, _meta))
 			return false;
 		return true;
 	};
@@ -504,10 +508,10 @@ void RegisterRedstoneBehaviors() {
 			BreakAndDropBlock(_world, _pos);
 			return;
 		}
-		BlockMeta meta = _world.GetMetadata(_pos);
-		BlockType thisBlock = _world.GetBlockId(_pos);
+		BlockMeta meta = _world.GetBlockMeta(_pos);
+		BlockType thisBlock = _world.GetBlockType(_pos);
 		bool inputPowered = RedstoneManager::IsRepeaterInputPowered(_world, _pos, meta);
-		bool isPoweredRepeater = _world.GetBlockId(_pos) ==
+		bool isPoweredRepeater = _world.GetBlockType(_pos) ==
 		                         BLOCK_REDSTONE_REPEATER_ON; // Powered repeater calls this function too
 		int delaySetting = (meta & 12) >> 2;
 		int delayTicks = (delaySetting + 1) * 2;
@@ -524,7 +528,7 @@ void RegisterRedstoneBehaviors() {
 	blockBehaviors[BLOCK_REDSTONE_REPEATER_OFF].onTick = [](WorldManager& _world, Int3 _pos, uint8_t _meta,
 	                                                        Java::Random& /*_random*/) -> void {
 		bool inputPowered = RedstoneManager::IsRepeaterInputPowered(_world, _pos, _meta);
-		bool isPoweredRepeater = _world.GetBlockId(_pos) ==
+		bool isPoweredRepeater = _world.GetBlockType(_pos) ==
 		                         BLOCK_REDSTONE_REPEATER_ON; // Powered repeater calls this function too
 
 		if (isPoweredRepeater && !inputPowered) {
@@ -544,8 +548,8 @@ void RegisterRedstoneBehaviors() {
 	};
 
 	blockBehaviors[BLOCK_REDSTONE_REPEATER_ON].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
-	                                                                      BlockType _blockId) -> void {
-		blockBehaviors[BLOCK_REDSTONE_REPEATER_OFF].onNeighborBlockChange(_world, _pos, _blockId);
+	                                                                      BlockType _blockType) -> void {
+		blockBehaviors[BLOCK_REDSTONE_REPEATER_OFF].onNeighborBlockChange(_world, _pos, _blockType);
 	};
 
 	blockBehaviors[BLOCK_REDSTONE_REPEATER_ON].onTick = [](WorldManager& _world, Int3 _pos, uint8_t _meta,
@@ -554,15 +558,16 @@ void RegisterRedstoneBehaviors() {
 	};
 
 	blockBehaviors[BLOCK_REDSTONE_REPEATER_ON].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
-	                                                              Cardinal::Value _face, BlockType _blockId,
+	                                                              Cardinal::Value _face, BlockType _blockType,
 	                                                              uint8_t _meta) -> bool {
-		return blockBehaviors[BLOCK_REDSTONE_REPEATER_OFF].onBlockPlaced(_world, _pos, _placer, _face, _blockId, _meta);
+		return blockBehaviors[BLOCK_REDSTONE_REPEATER_OFF].onBlockPlaced(_world, _pos, _placer, _face, _blockType,
+		                                                                 _meta);
 	};
 
 	blockBehaviors[BLOCK_LEVER].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
-	                                               Cardinal::Value _face, BlockType _blockId,
+	                                               Cardinal::Value _face, BlockType _blockType,
 	                                               uint8_t /*_meta*/) -> bool {
-		if (_world.GetBlockId(_pos.WithOffset(Cardinal::Opposite(_face))) == BLOCK_SNOW_LAYER)
+		if (_world.GetBlockType(_pos.WithOffset(Cardinal::Opposite(_face))) == BLOCK_SNOW_LAYER)
 			return false;
 
 		if (_face == Cardinal::Value::Down || _face == Cardinal::Value::None)
@@ -574,11 +579,11 @@ void RegisterRedstoneBehaviors() {
 		if (_face == Cardinal::Value::Up)
 			meta = 5 + _world.rand.NextInt(2);
 
-		return GenericPlace(_world, _pos, _placer, _face, _blockId, meta);
+		return GenericPlace(_world, _pos, _placer, _face, _blockType, meta);
 	};
 
 	blockBehaviors[BLOCK_LEVER].onBlockAdded = [](WorldManager& _world, Int3 _pos) -> void {
-		const auto currentFace = GetDirectionFromMeta(BLOCK_LEVER, _world.GetMetadata(_pos));
+		const auto currentFace = GetDirectionFromMeta(BLOCK_LEVER, _world.GetBlockMeta(_pos));
 		if (CanTorchAttachTo(_world, _pos, currentFace))
 			return; // Already valid
 
@@ -590,7 +595,7 @@ void RegisterRedstoneBehaviors() {
 		// Attach to the first support block we find
 		for (Cardinal::Value face : CHECK_ORDER) {
 			if (CanTorchAttachTo(_world, _pos, face)) {
-				_world.SetMeta(_pos, GetMetaFromDirection(BLOCK_LEVER, face));
+				_world.SetBlockMeta(_pos, GetMetaFromDirection(BLOCK_LEVER, face));
 				return;
 			}
 		}
@@ -600,7 +605,7 @@ void RegisterRedstoneBehaviors() {
 
 	blockBehaviors[BLOCK_LEVER].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
 	                                                       BlockType /*_blockId*/) -> void {
-		auto dir = GetDirectionFromMeta(BLOCK_LEVER, _world.GetMetadata(_pos));
+		auto dir = GetDirectionFromMeta(BLOCK_LEVER, _world.GetBlockMeta(_pos));
 		if (!CanTorchAttachTo(_world, _pos, dir)) {
 			BreakAndDropBlock(_world, _pos);
 			return;
@@ -609,8 +614,8 @@ void RegisterRedstoneBehaviors() {
 
 	blockBehaviors[BLOCK_LEVER].onBlockClicked = [](WorldManager& _world, Int3 _pos,
 	                                                PlayerSession* /*_triggeringSession*/) -> void {
-		BlockMeta newMeta = _world.GetMetadata(_pos) ^ 0b1000;
-		_world.SetMeta(_pos, newMeta);
+		BlockMeta newMeta = _world.GetBlockMeta(_pos) ^ 0b1000;
+		_world.SetBlockMeta(_pos, newMeta);
 		NotifyAttachedSupportBlock(_world, _pos, BLOCK_LEVER, newMeta);
 		//if (_world.onWorldEvent)
 		//	_world.onWorldEvent(PacketData::WorldEvent::DISPENSER_CLICK_EMPTY, _pos, 0, _triggeringSession);
@@ -621,14 +626,14 @@ void RegisterRedstoneBehaviors() {
 		return false;
 	},
 	blockBehaviors[BLOCK_LEVER].onBlockRemoval = [](WorldManager& _world, Int3 _pos) -> void {
-		const BlockMeta meta = _world.GetMetadata(_pos);
+		const BlockMeta meta = _world.GetBlockMeta(_pos);
 		if (!(meta & 0b1000))
 			return;
 		_world.NotifyNeighborsOfUpdate(_pos, BLOCK_LEVER);
 		NotifyAttachedSupportBlock(_world, _pos, BLOCK_LEVER, meta);
 	};
 	blockBehaviors[BLOCK_BUTTON_STONE].onBlockRemoval = [](WorldManager& _world, Int3 _pos) -> void {
-		const BlockMeta meta = _world.GetMetadata(_pos);
+		const BlockMeta meta = _world.GetBlockMeta(_pos);
 		if (!(meta & 0b1000))
 			return;
 		_world.NotifyNeighborsOfUpdate(_pos, BLOCK_BUTTON_STONE);
@@ -636,13 +641,13 @@ void RegisterRedstoneBehaviors() {
 	};
 
 	blockBehaviors[BLOCK_TORCH].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
-	                                               Cardinal::Value _face, BlockType _blockId,
+	                                               Cardinal::Value _face, BlockType _blockType,
 	                                               uint8_t /*_meta*/) -> bool {
-		return PlaceTorchLike(_world, _pos, _placer, _face, _blockId);
+		return PlaceTorchLike(_world, _pos, _placer, _face, _blockType);
 	};
 
 	blockBehaviors[BLOCK_TORCH].onBlockAdded = [](WorldManager& _world, Int3 _pos) -> void {
-		const auto currentFace = GetDirectionFromMeta(BLOCK_TORCH, _world.GetMetadata(_pos));
+		const auto currentFace = GetDirectionFromMeta(BLOCK_TORCH, _world.GetBlockMeta(_pos));
 		if (CanTorchAttachTo(_world, _pos, currentFace))
 			return; // Already valid
 
@@ -654,7 +659,7 @@ void RegisterRedstoneBehaviors() {
 		// Attach to the first support block we find
 		for (Cardinal::Value face : CHECK_ORDER) {
 			if (CanTorchAttachTo(_world, _pos, face)) {
-				_world.SetMeta(_pos, GetMetaFromDirection(BLOCK_TORCH, face));
+				_world.SetBlockMeta(_pos, GetMetaFromDirection(BLOCK_TORCH, face));
 				return;
 			}
 		}
@@ -664,7 +669,7 @@ void RegisterRedstoneBehaviors() {
 
 	blockBehaviors[BLOCK_TORCH].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
 	                                                       BlockType /*_blockId*/) -> void {
-		const auto dir = GetDirectionFromMeta(BLOCK_TORCH, _world.GetMetadata(_pos));
+		const auto dir = GetDirectionFromMeta(BLOCK_TORCH, _world.GetBlockMeta(_pos));
 		if (!CanTorchAttachTo(_world, _pos, dir))
 			BreakAndDropBlock(_world, _pos);
 	};
@@ -673,10 +678,10 @@ void RegisterRedstoneBehaviors() {
 	blockBehaviors[BLOCK_REDSTONE_REPEATER_OFF].onBlockActivated = [](WorldManager& _world, Int3 _pos,
 	                                                                  PlayerSession* /*_triggeringSession*/) -> bool {
 		// Increase and loop delay
-		BlockMeta meta = _world.GetMetadata(_pos);
+		BlockMeta meta = _world.GetBlockMeta(_pos);
 		int delay = (meta & 12) >> 2;
 		delay = (delay + 1) << 2 & 12;
-		_world.SetMeta(_pos, delay | (meta & 3));
+		_world.SetBlockMeta(_pos, delay | (meta & 3));
 		return false;
 	};
 	blockBehaviors[BLOCK_REDSTONE_REPEATER_ON].onBlockActivated = [](WorldManager& _world, Int3 _pos,
@@ -686,7 +691,7 @@ void RegisterRedstoneBehaviors() {
 
 	// Wooden Pressure Plate
 	blockBehaviors[BLOCK_PRESSURE_PLATE_WOOD].onBlockRemoval = [](WorldManager& _world, Int3 _pos) -> void {
-		BlockMeta meta = _world.GetMetadata(_pos);
+		BlockMeta meta = _world.GetBlockMeta(_pos);
 		if (meta > 0) {
 			_world.NotifyNeighborsOfUpdate(_pos, BLOCK_PRESSURE_PLATE_WOOD);
 			_world.NotifyNeighborsOfUpdate(_pos.WithOffset(Cardinal::Value::Down), BLOCK_PRESSURE_PLATE_WOOD);
@@ -694,9 +699,9 @@ void RegisterRedstoneBehaviors() {
 	};
 
 	blockBehaviors[BLOCK_PRESSURE_PLATE_WOOD].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
-	                                                             Cardinal::Value _face, BlockType _blockId,
+	                                                             Cardinal::Value _face, BlockType _blockType,
 	                                                             uint8_t _meta) -> bool {
-		if (!CanRedstoneComponentStay(_world, _pos) || !GenericPlace(_world, _pos, _placer, _face, _blockId, _meta))
+		if (!CanRedstoneComponentStay(_world, _pos) || !GenericPlace(_world, _pos, _placer, _face, _blockType, _meta))
 			return false;
 		return true;
 	};
@@ -717,14 +722,14 @@ void RegisterRedstoneBehaviors() {
 
 	blockBehaviors[BLOCK_PRESSURE_PLATE_WOOD].onEntityCollidedWithBlock = [](WorldManager& _world, Int3 _pos,
 	                                                                         Entity& /*_entity*/) -> void {
-		BlockMeta meta = _world.GetMetadata(_pos);
+		BlockMeta meta = _world.GetBlockMeta(_pos);
 		if (meta != 1)
 			SetPressurePlateState(_world, _pos, BLOCK_PRESSURE_PLATE_WOOD);
 	};
 
 	// Stone Pressure Plate
 	blockBehaviors[BLOCK_PRESSURE_PLATE_STONE].onBlockRemoval = [](WorldManager& _world, Int3 _pos) -> void {
-		BlockMeta meta = _world.GetMetadata(_pos);
+		BlockMeta meta = _world.GetBlockMeta(_pos);
 		if (meta > 0) {
 			_world.NotifyNeighborsOfUpdate(_pos, BLOCK_PRESSURE_PLATE_STONE);
 			_world.NotifyNeighborsOfUpdate(_pos.WithOffset(Cardinal::Value::Down), BLOCK_PRESSURE_PLATE_STONE);
@@ -732,9 +737,9 @@ void RegisterRedstoneBehaviors() {
 	};
 
 	blockBehaviors[BLOCK_PRESSURE_PLATE_STONE].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
-	                                                              Cardinal::Value _face, BlockType _blockId,
+	                                                              Cardinal::Value _face, BlockType _blockType,
 	                                                              uint8_t _meta) -> bool {
-		if (!CanRedstoneComponentStay(_world, _pos) || !GenericPlace(_world, _pos, _placer, _face, _blockId, _meta))
+		if (!CanRedstoneComponentStay(_world, _pos) || !GenericPlace(_world, _pos, _placer, _face, _blockType, _meta))
 			return false;
 		return true;
 	};
@@ -755,7 +760,7 @@ void RegisterRedstoneBehaviors() {
 
 	blockBehaviors[BLOCK_PRESSURE_PLATE_STONE].onEntityCollidedWithBlock = [](WorldManager& _world, Int3 _pos,
 	                                                                          Entity& /*_entity*/) -> void {
-		BlockMeta meta = _world.GetMetadata(_pos);
+		BlockMeta meta = _world.GetBlockMeta(_pos);
 		if (meta != 1)
 			SetPressurePlateState(_world, _pos, BLOCK_PRESSURE_PLATE_STONE);
 	};
@@ -775,8 +780,8 @@ void RegisterRedstoneBehaviors() {
 	};
 
 	blockBehaviors[BLOCK_DISPENSER].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
-	                                                           BlockType _blockId) -> void {
-		if (!RedstoneManager::CanProvidePower(_blockId))
+	                                                           BlockType _blockType) -> void {
+		if (!RedstoneManager::CanProvidePower(_blockType))
 			return;
 
 		if (RedstoneManager::IsPositionPowered(_world, _pos) ||
@@ -805,8 +810,8 @@ void RegisterRedstoneBehaviors() {
 	};
 
 	blockBehaviors[BLOCK_NOTEBLOCK].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
-	                                                           BlockType _blockId) -> void {
-		if (!RedstoneManager::CanProvidePower(_blockId))
+	                                                           BlockType _blockType) -> void {
+		if (!RedstoneManager::CanProvidePower(_blockType))
 			return;
 
 		auto* noteblockTe = _world.GetTileEntityAs<TileEntityNoteblock>(_pos);

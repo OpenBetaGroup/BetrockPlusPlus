@@ -49,9 +49,9 @@ inline bool Deserialize(Chunk& _chunk, const std::vector<uint8_t>* _data, size_t
 	}
 
 	// blocks -> meta -> blockLight -> skyLight
-	const uint8_t* blockData = raw.data();
-	const uint8_t* metaData = blockData + blocks;
-	const uint8_t* blockLight = metaData + nibbles;
+	const uint8_t* typeArray = raw.data();
+	const uint8_t* metaArray = typeArray + blocks;
+	const uint8_t* blockLight = metaArray + nibbles;
 	const uint8_t* skyLight = blockLight + nibbles;
 
 	for (size_t slabStart = _ymin; slabStart < _ymax;) {
@@ -65,8 +65,8 @@ inline bool Deserialize(Chunk& _chunk, const std::vector<uint8_t>* _data, size_t
 					const unsigned shift = (i & 1) ? 4u : 0u;
 					const int local = SubChunk::LocalIndex({ uint8_t(x), uint8_t(y), uint8_t(z) });
 
-					sub.SetBlock(local, static_cast<BlockType>(blockData[i]));
-					sub.SetMeta(local, uint8_t((metaData[byte] >> shift) & 0x0Fu));
+					sub.SetBlockType(local, static_cast<BlockType>(typeArray[i]));
+					sub.SetBlockMeta(local, uint8_t((metaArray[byte] >> shift) & 0x0Fu));
 					sub.SetBlockLight(local, uint8_t((blockLight[byte] >> shift) & 0x0Fu));
 					sub.SetSkyLight(local, uint8_t((skyLight[byte] >> shift) & 0x0Fu));
 				}
@@ -97,9 +97,9 @@ inline std::vector<uint8_t> Serialize(std::shared_ptr<Chunk> _chunk, size_t _xmi
 	// Most chunk serializations should only take a few KB on average!
 	thread_local std::vector<uint8_t> raw;
 	raw.assign(size_t(total), 0);
-	uint8_t* blockData = raw.data();
-	uint8_t* metaData = blockData + blocks;
-	uint8_t* blockLight = metaData + nibbles;
+	uint8_t* typeArray = raw.data();
+	uint8_t* metaArray = typeArray + blocks;
+	uint8_t* blockLight = metaArray + nibbles;
 	uint8_t* skyLight = blockLight + nibbles;
 
 	auto packNibble = [](uint8_t& _byte, uint8_t _val, bool _high) {
@@ -127,12 +127,12 @@ inline std::vector<uint8_t> Serialize(std::shared_ptr<Chunk> _chunk, size_t _xmi
 				size_t i = ((x - _xmin) * sizeZ + (z - _zmin)) * sizeY + (slabStart - _ymin);
 				for (size_t y = slabStart; y < slabEnd; y++, i++) {
 					const int32_t idx = SubChunk::LocalIndex({ uint8_t(x), uint8_t(y), uint8_t(z) });
-					blockData[i] = blockLayer ? uint8_t(blockLayer->types[size_t(idx)]) : blockFill;
+					typeArray[i] = blockLayer ? uint8_t(blockLayer->types[size_t(idx)]) : blockFill;
 					// The buffer is zero-initialised, so a zero meta fill needs no write
 					if (metaLayer)
-						packNibble(metaData[i >> 1], metaLayer->Get(idx), i & 1);
+						packNibble(metaArray[i >> 1], metaLayer->Get(idx), i & 1);
 					else if (metaFill != 0)
-						packNibble(metaData[i >> 1], metaFill, i & 1);
+						packNibble(metaArray[i >> 1], metaFill, i & 1);
 					packNibble(blockLight[i >> 1], blockLightLayer ? blockLightLayer->Get(idx) : blockLightFill, i & 1);
 					packNibble(skyLight[i >> 1], skyLightLayer ? skyLightLayer->Get(idx) : skyLightFill, i & 1);
 				}

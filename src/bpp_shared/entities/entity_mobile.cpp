@@ -71,8 +71,8 @@ std::optional<Tag> MobileEntity::SerializeToNbt() {
 }
 
 bool MobileEntity::IsOnLadder() {
-	return world->GetBlockId({ MathHelper::FloorDouble(position.x), MathHelper::FloorDouble(collider.minY),
-	                           MathHelper::FloorDouble(position.z) }) == BLOCK_LADDER;
+	return world->GetBlockType({ MathHelper::FloorDouble(position.x), MathHelper::FloorDouble(collider.minY),
+	                             MathHelper::FloorDouble(position.z) }) == BLOCK_LADDER;
 }
 
 void MobileEntity::SetGoal(std::optional<Int3> _goal, float _maxDistance) {
@@ -212,9 +212,9 @@ void MobileEntity::TickPhysics() {
 
 		if (onGround) {
 			friction = 0.546f;
-			BlockType newBelowBlock = world->GetBlockId({ MathHelper::FloorDouble(position.x),
-			                                              MathHelper::FloorDouble(position.y) - 1,
-			                                              MathHelper::FloorDouble(position.z) });
+			BlockType newBelowBlock = world->GetBlockType({ MathHelper::FloorDouble(position.x),
+			                                                MathHelper::FloorDouble(position.y) - 1,
+			                                                MathHelper::FloorDouble(position.z) });
 			if (newBelowBlock > BLOCK_AIR) {
 				friction = Blocks::blockProperties[newBelowBlock < BLOCK_MAX ? newBelowBlock : BLOCK_MAX].slipperiness *
 				           0.91f;
@@ -293,9 +293,9 @@ void MobileEntity::Move(Vec3& _velocity) {
 		int bx = MathHelper::FloorDouble(position.x);
 		int by = MathHelper::FloorDouble(position.y - 0.2 - yOffset);
 		int bz = MathHelper::FloorDouble(position.z);
-		BlockType block = world->GetBlockId({ bx, by, bz });
-		if (world->GetBlockId({ bx, by - 1, bz }) == BLOCK_FENCE)
-			block = world->GetBlockId({ bx, by - 1, bz });
+		BlockType block = world->GetBlockType({ bx, by, bz });
+		if (world->GetBlockType({ bx, by - 1, bz }) == BLOCK_FENCE)
+			block = world->GetBlockType({ bx, by - 1, bz });
 
 		if (distanceWalkedModified > float(nextStepDistance) && block != BLOCK_AIR) {
 			++nextStepDistance;
@@ -325,10 +325,10 @@ bool MobileEntity::HeadInWater() {
 	auto eyePosY = position.y + GetEyeHeight();
 	Int3 headBlockPos = { MathHelper::FloorDouble(position.x), MathHelper::FloorDouble(eyePosY),
 	                      MathHelper::FloorDouble(position.z) };
-	BlockType headBlock = world->GetBlockId(headBlockPos);
+	BlockType headBlock = world->GetBlockType(headBlockPos);
 
 	if (headBlock == BLOCK_WATER_STILL || headBlock == BLOCK_WATER_FLOWING) {
-		float percentAir = Blocks::GetFluidPercentAir(world->GetMetadata(headBlockPos));
+		float percentAir = Blocks::GetFluidPercentAir(world->GetBlockMeta(headBlockPos));
 		float surfaceHeight = float(headBlockPos.y + 1) - (percentAir - 0.1111111f);
 		return eyePosY < double(surfaceHeight);
 	}

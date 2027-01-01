@@ -72,7 +72,7 @@ void RegisterBlockDrops() {
 		return BLOCK_REDSTONE_TORCH_ON;
 	};
 
-	// --------------- drop themselves but pass their metadata onto the item ---------------
+	// --------------- drop themselves but pass their block meta onto the item ---------------
 	blockBehaviors[BLOCK_WOOL].damageDropped = [](uint8_t _meta) -> ItemDamage {
 		return _meta;
 	};
@@ -218,15 +218,15 @@ void RegisterBlockDrops() {
 	};
 }
 
-std::vector<ItemStack> GetBlockDrops(BlockType _blockId, uint8_t _meta, Java::Random& _rng) {
+std::vector<ItemStack> GetBlockDrops(BlockType _blockType, uint8_t _meta, Java::Random& _rng) {
 	std::vector<ItemStack> drops;
 
-	if (_blockId == BLOCK_AIR) {
+	if (_blockType == BLOCK_AIR) {
 		return drops;
 	}
 
 	// headache: crops drop multiple items of different types (wheat + seeds)
-	if (_blockId == BLOCK_CROP_WHEAT) {
+	if (_blockType == BLOCK_CROP_WHEAT) {
 		if (_meta == MAX_CROP_SIZE) {
 			drops.push_back(ItemStack{ Items::Id::WHEAT, 1, 0 });
 		}
@@ -240,12 +240,12 @@ std::vector<ItemStack> GetBlockDrops(BlockType _blockId, uint8_t _meta, Java::Ra
 		return drops;
 	}
 
-	const BlockBehavior& behavior = blockBehaviors[static_cast<uint8_t>(_blockId)];
+	const BlockBehavior& behavior = blockBehaviors[static_cast<uint8_t>(_blockType)];
 	int count = behavior.quantityDropped ? behavior.quantityDropped(_rng) : 1;
 	ItemDamage damage = behavior.damageDropped ? behavior.damageDropped(_meta) : 0;
 
 	for (int i = 0; i < count; i++) {
-		ItemId id = behavior.idDropped ? behavior.idDropped(_meta, _rng) : ItemId(_blockId);
+		ItemId id = behavior.idDropped ? behavior.idDropped(_meta, _rng) : ItemId(_blockType);
 
 		if (id > 0) {
 			drops.push_back(ItemStack{ id, 1, damage });

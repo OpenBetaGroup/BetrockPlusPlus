@@ -85,7 +85,7 @@ void ChunkBroadcaster::BroadcastBlockChanges(Server& _server,
 			// Single block change: serialise once, raw-copy to every session.
 			const PendingBlock& pb = blockChanges[0];
 			Packet::SetBlock sb;
-			sb.block = { pb.block.type, pb.block.data };
+			sb.block = { pb.block.type, pb.block.meta };
 			sb.position = { pb.blockPos.x + (chunk.x * CHUNK_WIDTH), static_cast<int8_t>(pb.blockPos.y),
 				            pb.blockPos.z + (chunk.z * CHUNK_WIDTH) };
 			// Serialise into a temporary buffer, then send to all sessions.
@@ -104,7 +104,7 @@ void ChunkBroadcaster::BroadcastBlockChanges(Server& _server,
 			for (const auto& pb : blockChanges) {
 				smb.blockCoordinates.push_back(static_cast<int16_t>(
 				    formatMultiBlock(int8_t(pb.blockPos.x), int8_t(pb.blockPos.y), int8_t(pb.blockPos.z))));
-				smb.blockMetadata.push_back(int8_t(pb.block.data));
+				smb.blockMeta.push_back(int8_t(pb.block.meta));
 				smb.blockTypes.push_back(pb.block.type);
 			}
 			smb.numberOfBlocks = static_cast<int16_t>(smb.blockCoordinates.size());

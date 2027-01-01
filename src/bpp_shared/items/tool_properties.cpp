@@ -342,7 +342,7 @@ void OnToolFinishMining(ItemStack* _stack, BlockType _targetBlock) {
 }
 
 void UseHoe(WorldManager& _world, ItemStack* _stack, Int3 _pos, Entity& /*_user*/, Cardinal::Value /*_face*/) {
-	BlockType type = _world.GetBlockId(_pos);
+	BlockType type = _world.GetBlockType(_pos);
 	if (type != BLOCK_GRASS && type != BLOCK_DIRT)
 		return;
 	_world.SetBlock(_pos, BLOCK_FARMLAND);
@@ -466,7 +466,7 @@ void UseBoat(WorldManager& _world, ItemStack* _stack, Int3 /*_pos*/, Entity& _us
 }
 
 void UseMinecart(WorldManager& _world, ItemStack* _stack, Int3 _pos, Entity& /*_user*/, Cardinal::Value /*_face*/) {
-	if (!RailManager::IsRail(_world.GetBlockId(_pos)))
+	if (!RailManager::IsRail(_world.GetBlockType(_pos)))
 		return;
 
 	auto cart = std::make_shared<MinecartEntity>();
@@ -577,7 +577,7 @@ void UseLavaBucket(WorldManager& _world, ItemStack* _stack, Int3 /*_pos*/, Entit
 
 void UseFlintAndSteel(WorldManager& _world, ItemStack* _stack, Int3 _pos, Entity& /*_user*/, Cardinal::Value _face) {
 	_pos.Offset(_face);
-	if (_world.GetBlockId(_pos) == BLOCK_AIR)
+	if (_world.GetBlockType(_pos) == BLOCK_AIR)
 		_world.SetBlock(_pos, BLOCK_FIRE);
 	HarmTool(_stack, 1);
 }

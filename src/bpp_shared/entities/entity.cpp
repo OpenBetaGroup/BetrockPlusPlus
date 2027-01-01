@@ -505,9 +505,9 @@ void Entity::Move(Vec3& _velocity) {
 		for (int x = minX; x <= maxX; x++) {
 			for (int y = minY; y <= maxY; y++) {
 				for (int z = minZ; z <= maxZ; z++) {
-					BlockType blockId = world->GetBlockId({ x, y, z });
-					auto function = Blocks::blockBehaviors[blockId < 0 ? 0 : blockId].onEntityCollidedWithBlock;
-					if (blockId > 0 && function) {
+					BlockType blockType = world->GetBlockType({ x, y, z });
+					auto function = Blocks::blockBehaviors[blockType < 0 ? 0 : blockType].onEntityCollidedWithBlock;
+					if (blockType > 0 && function) {
 						function(*world, { x, y, z }, *this);
 					}
 				}

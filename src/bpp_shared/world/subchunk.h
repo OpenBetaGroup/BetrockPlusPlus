@@ -56,10 +56,10 @@ struct SubChunk {
 	}
 
 	// Reads. Take a local index, see LocalIndex()
-	inline BlockType GetBlock(int _idx) const {
+	inline BlockType GetBlockType(int _idx) const {
 		return blocks ? blocks->types[size_t(_idx)] : blockFill;
 	}
-	inline BlockMeta GetMeta(int _idx) const {
+	inline BlockMeta GetBlockMeta(int _idx) const {
 		return meta ? meta->Get(_idx) : metaFill;
 	}
 	inline uint8_t GetBlockLight(int _idx) const {
@@ -70,11 +70,11 @@ struct SubChunk {
 	}
 
 	// Writes. A layer is only allocated when the value differs from what it currently reads as
-	inline void SetBlock(int _idx, BlockType _val) {
+	inline void SetBlockType(int _idx, BlockType _val) {
 		if (!blocks) {
 			if (_val == blockFill)
 				return;
-			AllocBlocks();
+			AllocBlockTypes();
 		}
 		BlockType& slot = blocks->types[size_t(_idx)];
 		if (slot == _val)
@@ -84,12 +84,12 @@ struct SubChunk {
 		slot = _val;
 		tickState = TickState::Unknown;
 	}
-	inline void SetMeta(int _idx, uint8_t _val) {
+	inline void SetBlockMeta(int _idx, uint8_t _val) {
 		_val &= 0x0Fu;
 		if (!meta) {
 			if (_val == metaFill)
 				return;
-			AllocMeta();
+			AllocBlockMeta();
 		}
 		meta->Set(_idx, _val);
 	}
@@ -112,12 +112,12 @@ struct SubChunk {
 		skyLight->Set(_idx, _val);
 	}
 	// Sets every voxel in the slice, releasing that layer's storage
-	inline void FillBlocks(BlockType _val) {
+	inline void FillBlockTypes(BlockType _val) {
 		blocks.reset();
 		blockFill = _val;
 		tickState = TickState::Unknown;
 	}
-	inline void FillMeta(uint8_t _val) {
+	inline void FillBlockMeta(uint8_t _val) {
 		meta.reset();
 		metaFill = _val & 0x0Fu;
 	}
@@ -139,14 +139,14 @@ struct SubChunk {
 		tickState = TickState::Unknown;
 	}
 	// Number of voxels of this type in the slice
-	inline int CountBlock(BlockType _type) const {
+	inline int CountBlockType(BlockType _type) const {
 		if (!blocks)
 			return blockFill == _type ? VOLUME : 0;
 		return blocks->counts[size_t(_type)];
 	}
 	// Check if this block exists anywhere in the subchunk. O(1)
-	inline bool HasBlock(BlockType _type) const {
-		return CountBlock(_type) != 0;
+	inline bool HasBlockType(BlockType _type) const {
+		return CountBlockType(_type) != 0;
 	}
 	// Overwrites a contiguous run of the block layer, keeping the counts in sync. Layer must be allocated.
 	inline void FillBlockSpan(size_t _start, size_t _count, BlockType _type) {
@@ -159,9 +159,9 @@ struct SubChunk {
 	}
 	// Finds blocks in subchunk-local space
 	// Appends the subchunk-local position of every voxel of this type. Returns how many were added.
-	inline int FindBlocks(BlockType _type, std::vector<Int3>& _out, int _yOffset = 0) const {
+	inline int FindBlockTypes(BlockType _type, std::vector<Int3>& _out, int _yOffset = 0) const {
 		// If we have none of that block skip
-		const int count = CountBlock(_type);
+		const int count = CountBlockType(_type);
 		if (count == 0)
 			return 0;
 		_out.reserve(_out.size() + size_t(count));
@@ -182,23 +182,23 @@ struct SubChunk {
 		}
 		return found;
 	}
-	inline std::vector<Int3> FindBlocks(BlockType _type) const {
+	inline std::vector<Int3> FindBlockTypes(BlockType _type) const {
 		std::vector<Int3> out;
-		FindBlocks(_type, out);
+		FindBlockTypes(_type, out);
 		return out;
 	}
 	void FillRegion(Int3 _posA, Int3 _posB, BlockType _type = BLOCK_AIR, uint8_t _meta = 0);
 
 	// Allocates a layer holding its current fill value in every voxel. Only meant for null layers
-	void AllocBlocks();
-	void AllocMeta();
+	void AllocBlockTypes();
+	void AllocBlockMeta();
 	void AllocBlockLight();
 	void AllocSkyLight();
 
 	// Frees a layer if every voxel in it holds the same value, moving that value into the fill.
 	// Returns true if the layer was freed.
-	bool CompactBlocks();
-	bool CompactMeta();
+	bool CompactBlockTypes();
+	bool CompactBlockMeta();
 	bool CompactBlockLight();
 	bool CompactSkyLight();
 	// Tries every layer, each on its own. Returns true if at least one was freed.

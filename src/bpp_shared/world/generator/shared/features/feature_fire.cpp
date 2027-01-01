@@ -18,7 +18,8 @@ bool FeatureGenerator::GenerateNetherFire(WorldWrapper& _world, Java::Random& _r
 			_pos.z + _rand.NextInt(8) - _rand.NextInt(8),
 		};
 		// If air with netherrack underneath, generate
-		if (_world.GetBlockId(testPos) == BLOCK_AIR && _world.GetBlockId(testPos + Int3{ 0, -1, 0 }) == BLOCK_NETHERRACK)
+		if (_world.GetBlockType(testPos) == BLOCK_AIR &&
+		    _world.GetBlockType(testPos + Int3{ 0, -1, 0 }) == BLOCK_NETHERRACK)
 			_world.SetBlock(testPos, BLOCK_FIRE);
 	}
 	return true;

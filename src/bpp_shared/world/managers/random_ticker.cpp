@@ -73,16 +73,16 @@ void RandomTicker::Tick(WorldManager& _world, OccupancyHandler* _occ) {
 				if ((y >= 0 && y < CHUNK_HEIGHT) && chunk->GetBlockLight({ lx, uint8_t(y), lz }) < 10) {
 					const Int3 top = { column.x, uint8_t(y), column.z };
 					const Int3 below = { column.x, uint8_t(y - 1), column.z };
-					const BlockType atId = chunk->GetBlock({ lx, uint8_t(y), lz });
-					const BlockType belowId = chunk->GetBlock({ lx, uint8_t(y - 1), lz });
-					const auto& belowProps = Blocks::blockProperties[belowId];
+					const BlockType atType = chunk->GetBlockType({ lx, uint8_t(y), lz });
+					const BlockType belowType = chunk->GetBlockType({ lx, uint8_t(y - 1), lz });
+					const auto& belowProps = Blocks::blockProperties[belowType];
 					const bool raining = weather && weather->IsRaining();
 
-					if (raining && atId == BLOCK_AIR && belowId != BLOCK_AIR && belowId != BLOCK_ICE &&
+					if (raining && atType == BLOCK_AIR && belowType != BLOCK_AIR && belowType != BLOCK_ICE &&
 					    belowProps.isOpaqueCube && belowProps.material.isSolid)
 						_world.SetBlock(top, BLOCK_SNOW_LAYER);
 
-					if (belowId == BLOCK_WATER_STILL && chunk->GetMeta({ lx, uint8_t(y - 1), lz }) == 0)
+					if (belowType == BLOCK_WATER_STILL && chunk->GetBlockMeta({ lx, uint8_t(y - 1), lz }) == 0)
 						_world.SetBlock(below, BLOCK_ICE);
 				}
 			}
@@ -118,12 +118,12 @@ void RandomTicker::Tick(WorldManager& _world, OccupancyHandler* _occ) {
 		// Tick our picks
 		for (int i = 0; i < pickCount; i++) {
 			const uint8_t posX = picksX[i], posY = picksY[i], posZ = picksZ[i];
-			BlockType block = chunk->GetBlock({ posX, posY, posZ });
+			BlockType block = chunk->GetBlockType({ posX, posY, posZ });
 			if (!tickFlags[uint8_t(block)])
 				continue;
 			if (auto func = Blocks::blockBehaviors[block].onTick) {
 				Int3 worldPos = { chunkOrigin.x + posX, posY, chunkOrigin.z + posZ };
-				func(_world, worldPos, chunk->GetMeta({ posX, posY, posZ }), rand);
+				func(_world, worldPos, chunk->GetBlockMeta({ posX, posY, posZ }), rand);
 			}
 		}
 	}

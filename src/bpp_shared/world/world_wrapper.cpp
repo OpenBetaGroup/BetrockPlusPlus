@@ -50,7 +50,7 @@ int WorldWrapper::FindTopSolidBlock(const Int2 _wpos) {
 	uint8_t lx = uint8_t(_wpos.x & 15);
 	uint8_t lz = uint8_t(_wpos.z & 15);
 	for (uint8_t y = CHUNK_HEIGHT - 1; y > 0; --y) {
-		BlockType block = chunk->GetBlock({ lx, y, lz });
+		BlockType block = chunk->GetBlockType({ lx, y, lz });
 		if (block == BlockType::BLOCK_AIR)
 			continue;
 		Material mat = Blocks::blockProperties[block].material;
@@ -83,7 +83,7 @@ double WorldWrapper::GetHumidityAt(const Int2 _wpos) {
 	return double(chunk->GetHumidity({ uint8_t(_wpos.x & 15), uint8_t(_wpos.z & 15) }));
 }
 
-BlockType WorldWrapper::GetBlockId(const Int3 _wpos) {
+BlockType WorldWrapper::GetBlockType(const Int3 _wpos) {
 	if (!InBounds(_wpos.y))
 		return BlockType::BLOCK_AIR;
 	auto chunk = chunkRegion.GetChunk(GetRegionChunkPos(_wpos));
@@ -91,7 +91,7 @@ BlockType WorldWrapper::GetBlockId(const Int3 _wpos) {
 		return BLOCK_AIR;
 	if (chunk->state.load() < ChunkState::Generated)
 		return BlockType::BLOCK_AIR;
-	return chunk->GetBlock({ uint8_t(_wpos.x & 15), uint8_t(_wpos.y), uint8_t(_wpos.z & 15) });
+	return chunk->GetBlockType({ uint8_t(_wpos.x & 15), uint8_t(_wpos.y), uint8_t(_wpos.z & 15) });
 }
 
 void WorldWrapper::SetBlock(const Int3 _wpos, const BlockType _type, const uint8_t _meta,
@@ -110,8 +110,8 @@ void WorldWrapper::SetBlock(const Int3 _wpos, const BlockType _type, const uint8
 	const UInt8_3 local{ localXz.x, uint8_t(_wpos.y), localXz.z };
 
 	// Then finally set the new block
-	chunk->SetBlockRaw(local, _type);
-	chunk->SetMetaRaw(local, _meta);
+	chunk->SetBlockTypeRaw(local, _type);
+	chunk->SetBlockMetaRaw(local, _meta);
 	chunk->isModified = true;
 	chunk->RelightColumn(localXz);
 

@@ -22,9 +22,9 @@ static uint8_t CombinedLight(const Chunk& _chunk, UInt8_3 _local, uint8_t _skyOf
 
 uint8_t WorldManager::GetBlockLightValue(Int3 _wpos, bool _offsetNonFullBlocks) {
 	if (_offsetNonFullBlocks) {
-		BlockType blockId = GetBlockId(_wpos);
-		if (blockId == BLOCK_SLAB || blockId == BLOCK_FARMLAND || blockId == BLOCK_STAIRS_WOOD ||
-		    blockId == BLOCK_STAIRS_COBBLESTONE) {
+		BlockType blockType = GetBlockType(_wpos);
+		if (blockType == BLOCK_SLAB || blockType == BLOCK_FARMLAND || blockType == BLOCK_STAIRS_WOOD ||
+		    blockType == BLOCK_STAIRS_COBBLESTONE) {
 			return std::max({ GetBlockLightValue(_wpos.WithOffset(Cardinal::Value::Up), false),
 			                  GetBlockLightValue(_wpos.WithOffset(Cardinal::Value::East), false),
 			                  GetBlockLightValue(_wpos.WithOffset(Cardinal::Value::West), false),
@@ -137,10 +137,10 @@ void WorldManager::SeedChunkLighting(Int32_2 _pos, Lighter& _lighter) {
 	for (int8_t i = BLOCK_AIR; i < BLOCK_MAX; ++i) {
 		if (Blocks::blockProperties[i].lightEmission <= 0)
 			continue;
-		if (!chunk->HasBlock(BlockType(i)))
+		if (!chunk->HasBlockType(BlockType(i)))
 			continue;
 		// Schedule light updates for all of those
-		for (const auto& pos : chunk->FindBlocks(BlockType(i)))
+		for (const auto& pos : chunk->FindBlockTypes(BlockType(i)))
 			_lighter.ScheduleLightUpdate({ bx + pos.x, pos.y, bz + pos.z }, LightType::Block);
 	}
 	PropagateChunkLightBorders(_pos, _lighter);

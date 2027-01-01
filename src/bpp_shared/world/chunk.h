@@ -7,6 +7,7 @@
 */
 
 #pragma once
+#include "base_structs.h"
 #include "blocks.h"
 #include "constants.h"
 #include "helpers/packed_array.h"
@@ -29,15 +30,15 @@
 // Sub-chunks is less confusing for this situation, so we'll call it that here.
 //
 // Simply put, a normal chunk is 16x128x16, and contains 4 kinds of data:
-// The Block type, the metadata value, the block light and sky light.
-// Separately, these take up 81920 Bytes, since even air with no metadata is stored as is. With 1k chunks, that's ~80MB!
+// The Block type, the block meta value, the block light and sky light.
+// Separately, these take up 81920 Bytes, since even air with no block meta is stored as is. With 1k chunks, that's ~80MB!
 // We can reduce this significantly by not storing data we don't need. This is done via sub-chunks.
 //
 // Each chunk holds 8 16x16x16 volumes, which're only allocated when they contain non-homogenous data.
 // For example, most blocks above y=64 are air,
 // so we don't need to store those 4K volumes above that level that're just air.
 // Instead we can store a single byte that represents that sub-chunk that says "Yup, this whole thing is air."
-// We can do the same with the other kinds of data, such as metadata and lighting,
+// We can do the same with the other kinds of data, such as block meta and lighting,
 // which results in significant savings (~2/3 on average)
 //
 // This already reduces memory usage significantly, but we can do better.
@@ -51,7 +52,7 @@
 // Chunk (16x128x16 b,m,bl,sl)
 //  -> Sub-Chunk (16x16x16 b,m,bl,sl)
 //    -> Layer (Block Type)
-//    -> Layer (Metadata)
+//    -> Layer (Block Meta)
 //    -> Layer (Block Light)
 //    -> Layer (Sky Light)
 //
@@ -88,7 +89,7 @@ struct Chunk {
 	Int32_2 cpos;
 	std::atomic_bool inUse{ false };
 
-	// Block, light and metadata storage, bottom to top. Every slice is always present, but the layers
+	// Block, light and block meta storage, bottom to top. Every slice is always present, but the layers
 	// inside it (blocks, meta, block light, sky light) are only allocated once they need to hold data.
 	std::array<SubChunk, SUB_CHUNK_COUNT> subChunks;
 
@@ -149,23 +150,23 @@ struct Chunk {
 		heightMap[(_pos.y << 4) | _pos.x] = _val;
 	}
 	// Raw Setters: Doesn't flag as modified + no bounds check
-	inline void SetBlockRaw(UInt8_3 _pos, BlockType _id) {
-		subChunks[size_t(_pos.y >> 4)].SetBlock(SubChunk::LocalIndex(_pos), _id);
+	inline void SetBlockTypeRaw(UInt8_3 _pos, BlockType _type) {
+		subChunks[size_t(_pos.y >> 4)].SetBlockType(SubChunk::LocalIndex(_pos), _type);
 	}
-	inline void SetMetaRaw(UInt8_3 _pos, uint8_t _meta) {
-		subChunks[size_t(_pos.y >> 4)].SetMeta(SubChunk::LocalIndex(_pos), _meta);
+	inline void SetBlockMetaRaw(UInt8_3 _pos, uint8_t _meta) {
+		subChunks[size_t(_pos.y >> 4)].SetBlockMeta(SubChunk::LocalIndex(_pos), _meta);
 	}
 	// Safe setters
-	inline void SetBlock(UInt8_3 _pos, BlockType _id) {
+	inline void SetBlockType(UInt8_3 _pos, BlockType _type) {
 		if (!InBounds(_pos.y))
 			return;
-		SetBlockRaw(_pos, _id);
+		SetBlockTypeRaw(_pos, _type);
 		isModified = true;
 	}
-	inline void SetMeta(UInt8_3 _pos, uint8_t _meta) {
+	inline void SetBlockMeta(UInt8_3 _pos, uint8_t _meta) {
 		if (!InBounds(_pos.y))
 			return;
-		SetMetaRaw(_pos, _meta);
+		SetBlockMetaRaw(_pos, _meta);
 		isModified = true;
 	}
 	inline void SetBlockLight(UInt8_3 _pos, uint8_t _val) {
@@ -181,15 +182,18 @@ struct Chunk {
 		isModified = true;
 	}
 	// Getters
-	inline BlockType GetBlock(UInt8_3 _pos) const {
+	inline BlockType GetBlockType(UInt8_3 _pos) const {
 		if (!InBounds(_pos.y))
 			return BLOCK_AIR;
-		return subChunks[size_t(_pos.y >> 4)].GetBlock(SubChunk::LocalIndex(_pos));
+		return subChunks[size_t(_pos.y >> 4)].GetBlockType(SubChunk::LocalIndex(_pos));
 	}
-	inline BlockMeta GetMeta(UInt8_3 _pos) const {
+	inline BlockMeta GetBlockMeta(UInt8_3 _pos) const {
 		if (!InBounds(_pos.y))
 			return 0;
-		return subChunks[size_t(_pos.y >> 4)].GetMeta(SubChunk::LocalIndex(_pos));
+		return subChunks[size_t(_pos.y >> 4)].GetBlockMeta(SubChunk::LocalIndex(_pos));
+	}
+	inline Block GetBlock(UInt8_3 _pos) const {
+		return { GetBlockType(_pos), GetBlockMeta(_pos) };
 	}
 	inline uint8_t GetBlockLight(UInt8_3 _pos) const {
 		if (!InBounds(_pos.y))
@@ -206,26 +210,26 @@ struct Chunk {
 		int block = int(GetBlockLight(_pos));
 		return std::min<int>(15, std::max<int>(sky, block));
 	}
-	bool HasBlock(BlockType _type) const {
+	bool HasBlockType(BlockType _type) const {
 		for (const auto& sc : subChunks) {
-			if (sc.HasBlock(_type))
+			if (sc.HasBlockType(_type))
 				return true;
 		}
 		return false;
 	}
-	inline int CountBlock(BlockType _type) const {
+	inline int CountBlockType(BlockType _type) const {
 		int n = 0;
 		for (const auto& sc : subChunks)
-			n += sc.CountBlock(_type);
+			n += sc.CountBlockType(_type);
 		return n;
 	}
 
 	// TODO: Maybe accept multiple blocks?
-	inline std::vector<Int3> FindBlocks(BlockType _type) const {
+	inline std::vector<Int3> FindBlockTypes(BlockType _type) const {
 		std::vector<Int3> positions;
-		positions.reserve(size_t(CountBlock(_type)));
+		positions.reserve(size_t(CountBlockType(_type)));
 		for (size_t s = 0; s < subChunks.size(); s++)
-			subChunks[s].FindBlocks(_type, positions, int(s) * SUB_CHUNK_SIZE);
+			subChunks[s].FindBlockTypes(_type, positions, int(s) * SUB_CHUNK_SIZE);
 		return positions;
 	}
 	void FillRegion(Int3 _a, Int3 _b, BlockType _type = BLOCK_AIR, uint8_t _meta = 0);

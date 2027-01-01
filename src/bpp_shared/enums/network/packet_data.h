@@ -207,7 +207,7 @@ enum WorldEvent : int32_t {
 	RECORD_PLAY = 1005,
 	// Dispenser Puff effect, requires index for a position
 	DISPENSER_PUFF = 2000,
-	// Block breaking particle effect, requires block id
+	// Block breaking particle effect, requires block type
 	BLOCK_BREAK = 2001
 };
 

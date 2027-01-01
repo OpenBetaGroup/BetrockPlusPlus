@@ -252,10 +252,10 @@ void RegisterAll() {
 
 	itemBehavior[SUGARCANE].onBlockUse = [](WorldManager& _world, ItemStack* _stack, Int3 _pos, Entity& /*_user*/,
 	                                        Cardinal::Value _face) {
-		const Int3 placePos = _world.GetBlockId(_pos) == BLOCK_SNOW_LAYER ? _pos : _pos.WithOffset(_face);
+		const Int3 placePos = _world.GetBlockType(_pos) == BLOCK_SNOW_LAYER ? _pos : _pos.WithOffset(_face);
 		if (!_world.InBounds(placePos.y))
 			return;
-		const BlockType existing = _world.GetBlockId(placePos);
+		const BlockType existing = _world.GetBlockType(placePos);
 		const bool replaceable = existing == BLOCK_AIR || existing == BLOCK_WATER_FLOWING ||
 		                         existing == BLOCK_WATER_STILL || existing == BLOCK_LAVA_FLOWING ||
 		                         existing == BLOCK_LAVA_STILL || existing == BLOCK_FIRE || existing == BLOCK_SNOW_LAYER;
@@ -274,10 +274,10 @@ void RegisterAll() {
 
 	itemBehavior[SEEDS_WHEAT].onBlockUse = [](WorldManager& _world, ItemStack* _stack, Int3 _pos, Entity& /*_user*/,
 	                                          Cardinal::Value _face) {
-		if (_face != Cardinal::Value::Up || _world.GetBlockId(_pos) != BLOCK_FARMLAND)
+		if (_face != Cardinal::Value::Up || _world.GetBlockType(_pos) != BLOCK_FARMLAND)
 			return;
 		const Int3 placePos = _pos.WithOffset(Cardinal::Value::Up);
-		if (_world.GetBlockId(placePos) != BLOCK_AIR)
+		if (_world.GetBlockType(placePos) != BLOCK_AIR)
 			return;
 		_world.SetBlock(placePos, BLOCK_CROP_WHEAT);
 		_stack->DecrementCount(1);
@@ -349,11 +349,11 @@ void RegisterAll() {
 
 	itemBehavior[DYE].onBlockUse = [](WorldManager& _world, ItemStack* _stack, Int3 _pos, Entity& /*_user*/,
 	                                  Cardinal::Value /*_face*/) {
-		// Bonemeal has metadata 15
+		// Bonemeal has meta 15
 		if (_stack->data != 15)
 			return;
 
-		BlockType thisBlock = _world.GetBlockId(_pos);
+		BlockType thisBlock = _world.GetBlockType(_pos);
 		// Grow tree
 		if (thisBlock == BLOCK_SAPLING) {
 			_stack->DecrementCount(1);
@@ -364,7 +364,7 @@ void RegisterAll() {
 		// Grow crops
 		if (thisBlock == BLOCK_CROP_WHEAT) {
 			_stack->DecrementCount(1);
-			_world.SetMeta(_pos, 7);
+			_world.SetBlockMeta(_pos, 7);
 			return;
 		}
 
@@ -382,7 +382,7 @@ void RegisterAll() {
 					pos.x += random.NextInt(3) - 1;
 					pos.y += (random.NextInt(3) - 1) * random.NextInt(3) / 2;
 					pos.z += random.NextInt(3) - 1;
-					if (_world.GetBlockId(pos.WithOffset(Cardinal::Value::Down)) != BLOCK_GRASS ||
+					if (_world.GetBlockType(pos.WithOffset(Cardinal::Value::Down)) != BLOCK_GRASS ||
 					    _world.IsBlockNormalCube(pos)) {
 						validWalk = false;
 						break; // abort the attempt
@@ -391,7 +391,7 @@ void RegisterAll() {
 				if (!validWalk)
 					continue; // move on to attempt i+1
 
-				if (_world.GetBlockId(pos) == BLOCK_AIR) {
+				if (_world.GetBlockType(pos) == BLOCK_AIR) {
 					if (random.NextInt(10) != 0) {
 						_world.SetBlock(pos, BLOCK_TALLGRASS, /*meta=*/1);
 					} else if (random.NextInt(3) != 0) {
@@ -441,7 +441,7 @@ void RegisterAll() {
 			uint8_t northY = world->GetHeightValue({x, z - 1});
 			uint8_t y = world->GetHeightValue({x, z});
 			Int3 bpos{ x, y - 1, z };
-			BlockType block = world->GetBlockId(bpos);
+			BlockType block = world->GetBlockType(bpos);
 			uint8_t brightness = 1;
 			if (northY > y)
 				brightness--;

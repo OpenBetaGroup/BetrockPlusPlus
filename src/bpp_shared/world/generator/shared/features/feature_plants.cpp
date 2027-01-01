@@ -24,7 +24,7 @@ bool FeatureGenerator::GenerateFlowers(BlockType _type, WorldWrapper& _world, Ja
 		const int32_t z = _pos.z + _rand.NextInt(8) - _rand.NextInt(8);
 		if (y < 0 || y >= CHUNK_HEIGHT)
 			continue;
-		if (_world.GetBlockId({ x, y, z }) != BLOCK_AIR)
+		if (_world.GetBlockType({ x, y, z }) != BLOCK_AIR)
 			continue;
 
 		if (isMushroom) {
@@ -41,7 +41,7 @@ bool FeatureGenerator::GenerateFlowers(BlockType _type, WorldWrapper& _world, Ja
 //  Attempts to generate tallgrass patches
 bool FeatureGenerator::GenerateTallgrass(uint8_t _meta, WorldWrapper& _world, Java::Random& _rand, Int3 _pos) {
 	while (_pos.y > 0) {
-		const BlockType b = _world.GetBlockId({ _pos.x, _pos.y, _pos.z });
+		const BlockType b = _world.GetBlockType({ _pos.x, _pos.y, _pos.z });
 		if (b != BLOCK_AIR && b != BLOCK_LEAVES)
 			break;
 		--_pos.y;
@@ -53,7 +53,7 @@ bool FeatureGenerator::GenerateTallgrass(uint8_t _meta, WorldWrapper& _world, Ja
 		const int32_t z = _pos.z + _rand.NextInt(8) - _rand.NextInt(8);
 		if (y < 0 || y >= CHUNK_HEIGHT)
 			continue;
-		if (_world.GetBlockId({ x, y, z }) != BLOCK_AIR)
+		if (_world.GetBlockType({ x, y, z }) != BLOCK_AIR)
 			continue;
 		if (Blocks::CanGenericPlantSurviveAt(_world, { x, y, z }))
 			_world.SetBlock({ x, y, z }, BLOCK_TALLGRASS, _meta);
@@ -64,7 +64,7 @@ bool FeatureGenerator::GenerateTallgrass(uint8_t _meta, WorldWrapper& _world, Ja
 //  Attempts to generate deadbush patches
 bool FeatureGenerator::GenerateDeadbush(WorldWrapper& _world, Java::Random& _rand, Int3 _pos) {
 	while (_pos.y > 0) {
-		const BlockType b = _world.GetBlockId({ _pos.x, _pos.y, _pos.z });
+		const BlockType b = _world.GetBlockType({ _pos.x, _pos.y, _pos.z });
 		if (b != BLOCK_AIR && b != BLOCK_LEAVES)
 			break;
 		--_pos.y;
@@ -76,9 +76,9 @@ bool FeatureGenerator::GenerateDeadbush(WorldWrapper& _world, Java::Random& _ran
 		const int32_t z = _pos.z + _rand.NextInt(8) - _rand.NextInt(8);
 		if (y < 0 || y >= CHUNK_HEIGHT)
 			continue;
-		if (_world.GetBlockId({ x, y, z }) != BLOCK_AIR)
+		if (_world.GetBlockType({ x, y, z }) != BLOCK_AIR)
 			continue;
-		if (_world.GetBlockId({ x, y - 1, z }) != BLOCK_SAND)
+		if (_world.GetBlockType({ x, y - 1, z }) != BLOCK_SAND)
 			continue;
 		if (_world.CanBlockSeeSky({ x, y, z }) || _world.GetBlockLightRaw({ x, y, z }) >= 8)
 			_world.SetBlock({ x, y, z }, BLOCK_DEADBUSH);
@@ -92,14 +92,14 @@ bool FeatureGenerator::GenerateSugarcane(WorldWrapper& _world, Java::Random& _ra
 		const int32_t x = _pos.x + _rand.NextInt(4) - _rand.NextInt(4);
 		const int32_t y = _pos.y; // Y is fixed across all attempts
 		const int32_t z = _pos.z + _rand.NextInt(4) - _rand.NextInt(4);
-		if (_world.GetBlockId({ x, y, z }) != BLOCK_AIR)
+		if (_world.GetBlockType({ x, y, z }) != BLOCK_AIR)
 			continue;
 		if (!Blocks::CanSugarcaneSurviveAt(_world, { x, y, z }))
 			continue;
 
 		int32_t height = 2 + _rand.NextInt(_rand.NextInt(3) + 1);
 		for (int32_t h = 0; h < height; ++h) {
-			if (_world.GetBlockId({ x, y + h, z }) != BLOCK_AIR)
+			if (_world.GetBlockType({ x, y + h, z }) != BLOCK_AIR)
 				break;
 			if (!Blocks::CanSugarcaneSurviveAt(_world, { x, y + h, z }))
 				break;
@@ -118,9 +118,9 @@ bool FeatureGenerator::GeneratePumpkins(WorldWrapper& _world, Java::Random& _ran
 		const Int3 randPos = { x, y, z };
 		if (y < 0 || y >= CHUNK_HEIGHT)
 			continue;
-		if (_world.GetBlockId(randPos) != BLOCK_AIR)
+		if (_world.GetBlockType(randPos) != BLOCK_AIR)
 			continue;
-		if (_world.GetBlockId(randPos.WithOffset(Cardinal::Value::Down)) != BLOCK_GRASS)
+		if (_world.GetBlockType(randPos.WithOffset(Cardinal::Value::Down)) != BLOCK_GRASS)
 			continue;
 		if (Blocks::CanSugarcaneSurviveAt(_world, randPos))
 			continue;
@@ -135,7 +135,7 @@ bool FeatureGenerator::GenerateCacti(WorldWrapper& _world, Java::Random& _rand, 
 		const int32_t x = _pos.x + _rand.NextInt(8) - _rand.NextInt(8);
 		const int32_t y = _pos.y + _rand.NextInt(4) - _rand.NextInt(4);
 		const int32_t z = _pos.z + _rand.NextInt(8) - _rand.NextInt(8);
-		if (_world.GetBlockId({ x, y, z }) != BLOCK_AIR)
+		if (_world.GetBlockType({ x, y, z }) != BLOCK_AIR)
 			continue;
 
 		const int32_t height = 1 + _rand.NextInt(_rand.NextInt(3) + 1);

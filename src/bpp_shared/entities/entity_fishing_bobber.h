@@ -33,8 +33,8 @@ struct FishingBobberEntity : public Entity {
 
 private:
 	Int3 tilePosition = { -1, -1, -1 };
-	BlockType inTile = BLOCK_AIR;
-	uint8_t tileMeta = 0;
+	BlockType inBlockType = BLOCK_AIR;
+	uint8_t inBlockMeta = 0;
 	int ticksInAir = 0;
 	int ticksInGround = 0;
 	bool inGround = false;

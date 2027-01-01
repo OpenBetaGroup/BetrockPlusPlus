@@ -57,9 +57,9 @@ std::unordered_set<Int3> DoExplosion(WorldManager& _world, Entity* _exploder, Ve
 						int blockX = MathHelper::FloorDouble(rayPos.x);
 						int blockY = MathHelper::FloorDouble(rayPos.y);
 						int blockZ = MathHelper::FloorDouble(rayPos.z);
-						int blockId = _world.GetBlockId({ blockX, blockY, blockZ });
-						if (blockId > BLOCK_AIR) {
-							const auto& props = Blocks::blockProperties[blockId];
+						int blockType = _world.GetBlockType({ blockX, blockY, blockZ });
+						if (blockType > BLOCK_AIR) {
+							const auto& props = Blocks::blockProperties[blockType];
 							float blockResistance = (props.resistance >= 0.0f) ? (props.resistance * 3.0f / 5.0f)
 							                                                   : std::max(0.0f, props.hardness);
 							power -= (blockResistance + 0.3F) * stepSize;
@@ -156,14 +156,14 @@ std::unordered_set<Int3> DoExplosion(WorldManager& _world, Entity* _exploder, Ve
 
 	// Apply fire / drop items
 	for (auto& pos : destroyedBlockPositions) {
-		int blockIdAt = _world.GetBlockId(pos);
+		int blockTypeAt = _world.GetBlockType(pos);
 		if (_doFire) {
-			int belowBlock = _world.GetBlockId({ pos.x, pos.y - 1, pos.z });
-			if (blockIdAt == BLOCK_AIR && Blocks::blockProperties[belowBlock].isOpaqueCube && rand.NextInt(3) == 0) {
+			int belowBlock = _world.GetBlockType({ pos.x, pos.y - 1, pos.z });
+			if (blockTypeAt == BLOCK_AIR && Blocks::blockProperties[belowBlock].isOpaqueCube && rand.NextInt(3) == 0) {
 				_world.SetBlock(pos, BLOCK_FIRE);
 			}
 		}
-		if (auto func = Blocks::blockBehaviors[blockIdAt].onBlockDestroyedByExplosion) {
+		if (auto func = Blocks::blockBehaviors[blockTypeAt].onBlockDestroyedByExplosion) {
 			func(_world, pos);
 		}
 	}

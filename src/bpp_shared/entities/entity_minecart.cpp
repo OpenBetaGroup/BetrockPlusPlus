@@ -179,19 +179,19 @@ std::optional<Vec3> MinecartEntity::GetClosestPositionAlongRail(Vec3 _position) 
 	Int3 blockPos = { MathHelper::FloorDouble(_position.x), MathHelper::FloorDouble(_position.y),
 	                  MathHelper::FloorDouble(_position.z) };
 
-	if (RailManager::IsRail(this->world->GetBlockId(blockPos.WithOffset(Cardinal::Value::Down)))) {
+	if (RailManager::IsRail(this->world->GetBlockType(blockPos.WithOffset(Cardinal::Value::Down)))) {
 		blockPos.y--;
 	}
 
-	BlockType thisRail = this->world->GetBlockId(blockPos);
+	BlockType thisRail = this->world->GetBlockType(blockPos);
 	if (!RailManager::IsRail(thisRail))
 		return std::nullopt;
 
-	// Use the shape stored in the metadata (powered/detector bit stripped)
-	auto thisShape = RailManager::GetRailShape(this->world->GetMetadata(blockPos), thisRail);
+	// Use the shape stored in the block meta (powered/detector bit stripped)
+	auto thisShape = RailManager::GetRailShape(this->world->GetBlockMeta(blockPos), thisRail);
 	int8_t shapeAsByte = int8_t(thisShape);
 	if (shapeAsByte < 0 || shapeAsByte > 9)
-		return std::nullopt; // corrupt metadata, not a valid rail shape
+		return std::nullopt; // corrupt block meta, not a valid rail shape
 	const auto& ends = RAIL_MATRIX[shapeAsByte];
 	double ax = blockPos.x + 0.5 + ends[0][0] * 0.5;
 	double ay = blockPos.y + 0.5 + ends[0][1] * 0.5;
@@ -272,7 +272,7 @@ void MinecartEntity::Tick() {
 	Int3 blockPos = { MathHelper::FloorDouble(position.x), MathHelper::FloorDouble(position.y),
 	                  MathHelper::FloorDouble(position.z) };
 
-	if (RailManager::IsRail(this->world->GetBlockId(blockPos.WithOffset(Cardinal::Value::Down)))) {
+	if (RailManager::IsRail(this->world->GetBlockType(blockPos.WithOffset(Cardinal::Value::Down)))) {
 		blockPos.y--;
 	}
 
@@ -282,11 +282,11 @@ void MinecartEntity::Tick() {
 	const double emptyFriction = double(0.96f);
 	const double boostAccel = 0.06;
 	const double boostKick = 0.02;
-	BlockType thisRail = this->world->GetBlockId(blockPos);
+	BlockType thisRail = this->world->GetBlockType(blockPos);
 
 	if (RailManager::IsRail(thisRail)) {
 		// Do fancy rail snapping here
-		BlockMeta thisMeta = this->world->GetMetadata(blockPos);
+		BlockMeta thisMeta = this->world->GetBlockMeta(blockPos);
 		auto thisDirection = RailManager::GetRailShape(thisMeta, thisRail);
 
 		// Powered rail behavior

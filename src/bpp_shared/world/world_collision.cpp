@@ -50,22 +50,22 @@ bool AnyBlockInAabb(WorldManager& _world, const AABB& _box, Pred&& _pred) {
 
 bool WorldManager::IsLiquidInAabb(const AABB& _collider) {
 	return AnyBlockInAabb(*this, _collider, [](const Chunk& _chunk, UInt8_3 _local) {
-		return Blocks::blockProperties[_chunk.GetBlock(_local)].material.isLiquid;
+		return Blocks::blockProperties[_chunk.GetBlockType(_local)].material.isLiquid;
 	});
 }
 
 bool WorldManager::IsMaterialInAabb(const AABB& _collider, const Material& _material) {
 	return AnyBlockInAabb(*this, _collider, [&](const Chunk& _chunk, UInt8_3 _local) {
-		return Blocks::blockProperties[_chunk.GetBlock(_local)].material == _material;
+		return Blocks::blockProperties[_chunk.GetBlockType(_local)].material == _material;
 	});
 }
 
 bool WorldManager::IsAabbInFluidLevel(const AABB& _collider, const Material& _material) {
 	return AnyBlockInAabb(*this, _collider, [&](const Chunk& _chunk, UInt8_3 _local) {
-		if (!(Blocks::blockProperties[_chunk.GetBlock(_local)].material == _material))
+		if (!(Blocks::blockProperties[_chunk.GetBlockType(_local)].material == _material))
 			return false;
 		// Fluid levels 0-7 sit below the top of the block; 8+ (falling) is full height
-		BlockMeta meta = _chunk.GetMeta(_local);
+		BlockMeta meta = _chunk.GetBlockMeta(_local);
 		double surface = double(_local.y + 1);
 		if (meta < 8)
 			surface -= double(meta) / 8.0;
@@ -88,15 +88,15 @@ bool WorldManager::HandleFluidAcceleration(const AABB& _collider, const Material
 	for (int x = b.minX; x < b.maxX; x++)
 		for (int y = b.minY; y < b.maxY; y++)
 			for (int z = b.minZ; z < b.maxZ; z++) {
-				BlockType blockId = GetBlockId({ x, y, z });
-				if (!(Blocks::blockProperties[blockId].material == _material))
+				BlockType blockType = GetBlockType({ x, y, z });
+				if (!(Blocks::blockProperties[blockType].material == _material))
 					continue;
-				double fluidHeight = double(float(y + 1) - Blocks::GetFluidPercentAir(GetMetadata({ x, y, z })));
+				double fluidHeight = double(float(y + 1) - Blocks::GetFluidPercentAir(GetBlockMeta({ x, y, z })));
 				if (double(b.maxY) < fluidHeight)
 					continue;
 				// We are definitely in this material; add how it contributes to our flow vector
 				inMaterial = true;
-				if (auto velocityFunction = Blocks::blockBehaviors[blockId].velocityToAddToEntity)
+				if (auto velocityFunction = Blocks::blockBehaviors[blockType].velocityToAddToEntity)
 					velocityFunction(*this, { x, y, z }, pushVector);
 			}
 
@@ -138,11 +138,11 @@ std::vector<AABB> WorldManager::GetCollidingBoundingBoxes(const AABB& _area, Ent
 			uint8_t localZ = uint8_t(z & 15);
 
 			for (int y = startY; y <= endY; ++y) {
-				BlockType blockId = chunk->GetBlock({ localX, uint8_t(y), localZ });
-				if (blockId == BlockType::BLOCK_AIR || !Blocks::blockProperties[blockId].isCollidable)
+				BlockType blockType = chunk->GetBlockType({ localX, uint8_t(y), localZ });
+				if (blockType == BlockType::BLOCK_AIR || !Blocks::blockProperties[blockType].isCollidable)
 					continue;
-				BlockMeta blockMeta = chunk->GetMeta({ localX, uint8_t(y), localZ });
-				if (blockId == BLOCK_PISTON_MOVING) {
+				BlockMeta blockMeta = chunk->GetBlockMeta({ localX, uint8_t(y), localZ });
+				if (blockType == BLOCK_PISTON_MOVING) {
 					// Moving pistons use a full block collider instead of the multi segment collider
 					auto* te = GetTileEntityAs<TileEntityPistonMoving>({ x, y, z });
 					if (!te)
@@ -154,7 +154,7 @@ std::vector<AABB> WorldManager::GetCollidingBoundingBoxes(const AABB& _area, Ent
 						collidingBoxes.push_back(*box);
 					continue;
 				}
-				CollisionShape worldCollider = Blocks::blockBehaviors[blockId].getCollider(blockMeta).Offset(x, y, z);
+				CollisionShape worldCollider = Blocks::blockBehaviors[blockType].getCollider(blockMeta).Offset(x, y, z);
 				for (auto& box : worldCollider.boxes)
 					if (box.Intersects(_area))
 						collidingBoxes.push_back(box);

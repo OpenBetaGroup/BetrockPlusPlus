@@ -158,17 +158,18 @@ public:
 		return _y >= 0 && _y < CHUNK_HEIGHT;
 	}
 
-	BlockType GetBlockId(Int3 _wpos) override;
-	BlockMeta GetMetadata(Int3 _wpos);
-	void SetBlock(const Int3 _wpos, const BlockType _blockType, const uint8_t _metadata = 0,
+	BlockType GetBlockType(Int3 _wpos) override;
+	BlockMeta GetBlockMeta(Int3 _wpos);
+	Block GetBlock(Int3 _wpos);
+	void SetBlock(const Int3 _wpos, const BlockType _blockType, const uint8_t _meta = 0,
 	              const bool _keepTileEntity = false, const bool _updateNeighbors = true) override;
-	// Replaces the block id and metadata without lighting, callbacks or neighbour updates
-	void SetBlockRaw(const Int3 _wpos, const BlockType _blockType, const uint8_t _metadata = 0);
-	void SetMeta(const Int3 _wpos, const uint8_t _metadata = 0, const bool _updateNeighbors = true);
+	// Replaces the block type and meta without lighting, callbacks or neighbour updates
+	void SetBlockRaw(const Int3 _wpos, const BlockType _blockType, const uint8_t _meta = 0);
+	void SetBlockMeta(const Int3 _wpos, const uint8_t _meta = 0, const bool _updateNeighbors = true);
 	void FillVolume(Int3 _posA, Int3 _posB, BlockType _type = BLOCK_AIR, uint8_t _meta = 0);
-	void NotifyNeighborsOfUpdate(Int3 _globalPos, BlockType _blockId);
+	void NotifyNeighborsOfUpdate(Int3 _globalPos, BlockType _blockType);
 	bool IsAirBlock(Int3 _wpos) {
-		return GetBlockId(_wpos) == BlockType::BLOCK_AIR;
+		return GetBlockType(_wpos) == BlockType::BLOCK_AIR;
 	}
 	bool IsBlockNormalCube(Int3 _wpos);
 	int FindTopSolidBlock(const Int2 _wpos) override;

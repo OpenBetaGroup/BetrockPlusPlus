@@ -973,7 +973,7 @@ struct SetMultipleBlocks : BasePacket {
 	int16_t numberOfBlocks;
 	std::vector<int16_t> blockCoordinates;
 	std::vector<BlockType> blockTypes;
-	std::vector<int8_t> blockMetadata; // Nibbles
+	std::vector<int8_t> blockMeta; // Nibbles
 
 	void Serialize(NetworkStream& _stream) const override {
 		_stream.Write(id);
@@ -985,7 +985,7 @@ struct SetMultipleBlocks : BasePacket {
 		for (int16_t i = 0; i < numberOfBlocks; i++)
 			_stream.Write(blockTypes[static_cast<size_t>(i)]);
 		for (int16_t i = 0; i < numberOfBlocks; i++)
-			_stream.Write(blockMetadata[static_cast<size_t>(i)]);
+			_stream.Write(blockMeta[static_cast<size_t>(i)]);
 	}
 
 	void Deserialize(NetworkStream& _stream) override {
@@ -994,13 +994,13 @@ struct SetMultipleBlocks : BasePacket {
 		numberOfBlocks = _stream.Read<int16_t>();
 		blockCoordinates.resize(static_cast<size_t>(numberOfBlocks));
 		blockTypes.resize(static_cast<size_t>(numberOfBlocks));
-		blockMetadata.resize(static_cast<size_t>(numberOfBlocks));
+		blockMeta.resize(static_cast<size_t>(numberOfBlocks));
 		for (int16_t i = 0; i < numberOfBlocks; i++)
 			blockCoordinates[static_cast<size_t>(i)] = _stream.Read<int16_t>();
 		for (int16_t i = 0; i < numberOfBlocks; i++)
 			blockTypes[static_cast<size_t>(i)] = _stream.Read<BlockType>();
 		for (int16_t i = 0; i < numberOfBlocks; i++)
-			blockMetadata[static_cast<size_t>(i)] = _stream.Read<int8_t>();
+			blockMeta[static_cast<size_t>(i)] = _stream.Read<int8_t>();
 	}
 };
 
@@ -1016,7 +1016,7 @@ struct SetBlock : BasePacket {
 		_stream.Write(position.y);
 		_stream.Write(position.z);
 		_stream.Write(block.type);
-		_stream.Write(block.data);
+		_stream.Write(block.meta);
 	}
 
 	void Deserialize(NetworkStream& _stream) override {
@@ -1024,7 +1024,7 @@ struct SetBlock : BasePacket {
 		position.y = _stream.Read<int8_t>();
 		position.z = _stream.Read<int32_t>();
 		block.type = _stream.Read<BlockType>();
-		block.data = _stream.Read<uint8_t>();
+		block.meta = _stream.Read<BlockMeta>();
 	}
 };
 

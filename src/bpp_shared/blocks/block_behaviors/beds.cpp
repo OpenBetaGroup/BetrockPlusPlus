@@ -136,32 +136,32 @@ bool TrySpawnNightmare(WorldManager& _world, PlayerEntity& _player) {
 	Int3 headPos = _player.bedPosition;
 
 	// The bed might've been broken out from under them while they were dozing off
-	if (_world.GetBlockId(headPos) != BLOCK_BED) {
+	if (_world.GetBlockType(headPos) != BLOCK_BED) {
 		_player.WakeUp(/*_confirmSpawn=*/false);
 		return false;
 	}
 
-	BlockMeta headMeta = _world.GetMetadata(headPos);
+	BlockMeta headMeta = _world.GetBlockMeta(headPos);
 	auto bedDir = GetDirectionFromMeta(BLOCK_BED, headMeta);
 	Int3 footPos = headPos.WithOffset(Cardinal::Opposite(bedDir));
 	return TriggerNightmareSpawns(_world, _player, headPos, footPos);
 }
 
 void BreakBed(WorldManager& _world, Int3 _pos) {
-	BlockMeta meta = _world.GetMetadata(_pos);
+	BlockMeta meta = _world.GetBlockMeta(_pos);
 	auto dir = GetDirectionFromMeta(BLOCK_BED, meta);
 	if (meta & 0b1000) {
 		// We are the head of the bed
 		// Offset one down
 		_pos.Offset(Cardinal::Opposite(dir));
-		if (_world.GetBlockId(_pos) != BLOCK_BED)
+		if (_world.GetBlockType(_pos) != BLOCK_BED)
 			// The foot is not a bed block!
 			return;
 	}
 	// Since we're now guaranteed to be pointing at the foot of the bed,
 	// we can continue like this
 	Int3 headPos = _pos.WithOffset(dir);
-	if (_world.GetBlockId(headPos) == BLOCK_BED && (_world.GetMetadata(headPos) & 0b1000)) {
+	if (_world.GetBlockType(headPos) == BLOCK_BED && (_world.GetBlockMeta(headPos) & 0b1000)) {
 		_world.SetBlock(headPos, BLOCK_AIR);
 	}
 	BreakAndDropBlock(_world, _pos);
@@ -174,8 +174,8 @@ void RegisterBedBehaviors() {
 		.getCollider = BedCollider,
 	};
 
-	blockBehaviors[BLOCK_BED].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
-	                                             Cardinal::Value _face, BlockType _blockId, uint8_t /*_meta*/) -> bool {
+	blockBehaviors[BLOCK_BED].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer, Cardinal::Value _face,
+	                                             BlockType _blockType, uint8_t /*_meta*/) -> bool {
 		// Beds can only be placed by clicking the top face of a block
 		if (_face != Cardinal::Value::Up)
 			return false;
@@ -196,8 +196,8 @@ void RegisterBedBehaviors() {
 			return false;
 
 		BlockMeta meta = GetMetaFromDirection(BLOCK_BED, dir);
-		_world.SetBlock(placePos, _blockId, meta);
-		_world.SetBlock(headPos, _blockId, uint8_t(meta | 0b1000));
+		_world.SetBlock(placePos, _blockType, meta);
+		_world.SetBlock(headPos, _blockType, uint8_t(meta | 0b1000));
 
 		return true;
 	};

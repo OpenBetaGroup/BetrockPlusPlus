@@ -465,12 +465,12 @@ bool convertBetrockServerLevel(std::string& _dir, Server* _server) {
 		for (size_t i = 0; i < decompressedSize; i++) {
 			if (i < blockDataSize) {
 				// Block Data
-				c->SetBlock(blockIndexToPosition(i), BlockType(chunkData[i]));
+				c->SetBlockType(blockIndexToPosition(i), BlockType(chunkData[i]));
 			} else if (
-			    // Metadata
+			    // Block meta
 			    i >= blockDataSize && i < blockDataSize + nibbleDataSize) {
-				c->SetMeta(blockIndexToPosition((i % nibbleDataSize) * 2), chunkData[i] & 0xF);
-				c->SetMeta(blockIndexToPosition((i % nibbleDataSize) * 2 + 1), (chunkData[i] >> 4) & 0xF);
+				c->SetBlockMeta(blockIndexToPosition((i % nibbleDataSize) * 2), chunkData[i] & 0xF);
+				c->SetBlockMeta(blockIndexToPosition((i % nibbleDataSize) * 2 + 1), (chunkData[i] >> 4) & 0xF);
 			} else if (
 			    // Block Light
 			    i >= blockDataSize + nibbleDataSize && i < blockDataSize + (nibbleDataSize * 2)) {
@@ -518,19 +518,19 @@ bool convertBetrockServerLevel(std::string& _dir, Server* _server) {
 		auto& root = nbt.root;
 		auto& level = root.Get("Level");
 		auto& blocksTag = level.Get("Blocks");
-		auto& blockData = blocksTag.GetByteArray();
+		auto& typeArray = blocksTag.GetByteArray();
 		auto& metaTag = level.Get("Data");
-		auto& metaData = metaTag.GetByteArray();
+		auto& metaArray = metaTag.GetByteArray();
 
-		// Block ids
+		// Block types
 		for (size_t i = 0; i < blockDataSize; i++) {
-			c->SetBlock(blockIndexToPosition(i), BlockType(blockData[i]));
+			c->SetBlockType(blockIndexToPosition(i), BlockType(typeArray[i]));
 		}
 
-		// Metadata
+		// Block meta
 		for (size_t i = 0; i < nibbleDataSize; i++) {
-			c->SetMeta(blockIndexToPosition(i * 2), (metaData[i]) & 0xF);
-			c->SetMeta(blockIndexToPosition(i * 2 + 1), (metaData[i] >> 4) & 0xF);
+			c->SetBlockMeta(blockIndexToPosition(i * 2), (metaArray[i]) & 0xF);
+			c->SetBlockMeta(blockIndexToPosition(i * 2 + 1), (metaArray[i] >> 4) & 0xF);
 		}
 
 		c->isTerrainPopulated = true;

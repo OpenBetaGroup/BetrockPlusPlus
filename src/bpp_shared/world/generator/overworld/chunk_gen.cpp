@@ -123,11 +123,11 @@ void OverworldGenerator::ReplaceBlocksForBiome(Chunk& _chunk) {
 				const UInt8_3 bpos{ z, uint8_t(y), x };
 				// Place Bedrock at bottom with some randomness
 				if (y <= 0 + rand.NextInt(5)) {
-					_chunk.SetBlockRaw(bpos, BLOCK_BEDROCK);
+					_chunk.SetBlockTypeRaw(bpos, BLOCK_BEDROCK);
 					continue;
 				}
 
-				const BlockType currentBlock = _chunk.GetBlock(bpos);
+				const BlockType currentBlock = _chunk.GetBlockType(bpos);
 				// Ignore air
 				if (currentBlock == BLOCK_AIR) {
 					stoneDepth = -1;
@@ -164,10 +164,10 @@ void OverworldGenerator::ReplaceBlocksForBiome(Chunk& _chunk) {
 
 					stoneDepth = stoneActive;
 					// Place filler block if we're underwater
-					_chunk.SetBlockRaw(bpos, (y >= WATER_LEVEL - 1) ? topBlock : fillerBlock);
+					_chunk.SetBlockTypeRaw(bpos, (y >= WATER_LEVEL - 1) ? topBlock : fillerBlock);
 				} else if (stoneDepth > 0) {
 					--stoneDepth;
-					_chunk.SetBlockRaw(bpos, fillerBlock);
+					_chunk.SetBlockTypeRaw(bpos, fillerBlock);
 					if (stoneDepth == 0 && fillerBlock == BLOCK_SAND) {
 						stoneDepth = rand.NextInt(4);
 						fillerBlock = BLOCK_SANDSTONE;
@@ -195,7 +195,7 @@ void OverworldGenerator::GenerateTerrain(Chunk& _chunk) {
 	for (uint8_t x = 0; x < CHUNK_WIDTH; ++x) {
 		for (uint8_t z = 0; z < CHUNK_WIDTH; ++z) {
 			if (temperature[size_t(x * CHUNK_WIDTH + z)] < 0.5)
-				_chunk.SetBlockRaw(UInt8_3{ x, WATER_LEVEL - 1, z }, BLOCK_ICE);
+				_chunk.SetBlockTypeRaw(UInt8_3{ x, WATER_LEVEL - 1, z }, BLOCK_ICE);
 		}
 	}
 
@@ -249,7 +249,7 @@ void OverworldGenerator::GenerateTerrain(Chunk& _chunk) {
 							// If the terrain density falls below,
 							// replace block with stone
 							if (terrainDensity > 0.0)
-								_chunk.SetBlockRaw(bpos, BLOCK_STONE);
+								_chunk.SetBlockTypeRaw(bpos, BLOCK_STONE);
 							// Prep for next iteration
 							bpos.z += 1;
 							terrainDensity += densityStepZ;
@@ -737,10 +737,10 @@ bool OverworldGenerator::PopulateChunk(Chunk& _chunk, WorldWrapper& _world) {
 			uint8_t topY = _world.FindTopSolidBlock({x, z});
 			double temp = _world.GetTemperatureAt({x, z}) - double(topY - 64) / 64.0 * 0.3;
 			if (temp < 0.5 && topY > 0 && topY < CHUNK_HEIGHT) {
-				const BlockType topBlock = _world.GetBlockId({ x, topY, z });
+				const BlockType topBlock = _world.GetBlockType({ x, topY, z });
 				if (topBlock != BLOCK_AIR)
 					continue;
-				const BlockType belowBlock = _world.GetBlockId({ x, topY - 1, z });
+				const BlockType belowBlock = _world.GetBlockType({ x, topY - 1, z });
 				if (belowBlock != BLOCK_ICE && IsSolid(belowBlock)) {
 					_world.SetBlock({ x, topY, z }, BLOCK_SNOW_LAYER);
 				}

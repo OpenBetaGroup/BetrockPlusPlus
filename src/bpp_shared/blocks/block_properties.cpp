@@ -28,7 +28,7 @@ BlockProperties blockProperties[BLOCK_MAX] = {};
 
 // Behavior helper functions
 bool CanFallAt(WorldAccess& _world, Int3 _position) {
-	BlockType block = _world.GetBlockId(_position);
+	BlockType block = _world.GetBlockType(_position);
 	if (block == BLOCK_AIR)
 		return true;
 	if (block == BLOCK_FIRE)
@@ -40,13 +40,13 @@ bool CanFallAt(WorldAccess& _world, Int3 _position) {
 }
 
 void BreakAndDropBlock(WorldManager& _world, Int3 _pos) {
-	BlockType blockId = _world.GetBlockId({ _pos.x, _pos.y, _pos.z });
-	if (blockId == BLOCK_AIR)
+	BlockType blockType = _world.GetBlockType({ _pos.x, _pos.y, _pos.z });
+	if (blockType == BLOCK_AIR)
 		return;
-	BlockMeta meta = _world.GetMetadata({ _pos.x, _pos.y, _pos.z });
+	BlockMeta meta = _world.GetBlockMeta({ _pos.x, _pos.y, _pos.z });
 	_world.SetBlock({ _pos.x, _pos.y, _pos.z }, BLOCK_AIR);
 
-	std::vector<ItemStack> drops = Blocks::GetBlockDrops(blockId, meta, _world.rand);
+	std::vector<ItemStack> drops = Blocks::GetBlockDrops(blockType, meta, _world.rand);
 
 	for (ItemStack drop : drops) {
 		Vec3 dropPos = { double(_pos.x), double(_pos.y), double(_pos.z) };
@@ -62,17 +62,17 @@ void BreakAndDropBlock(WorldManager& _world, Int3 _pos) {
 }
 
 void BreakAndDropBlockWithChance(WorldManager& _world, Int3 _pos, float _chance) {
-	BlockType blockId = _world.GetBlockId({ _pos.x, _pos.y, _pos.z });
-	if (blockId == BLOCK_AIR)
+	BlockType blockType = _world.GetBlockType({ _pos.x, _pos.y, _pos.z });
+	if (blockType == BLOCK_AIR)
 		return;
-	BlockMeta meta = _world.GetMetadata({ _pos.x, _pos.y, _pos.z });
+	BlockMeta meta = _world.GetBlockMeta({ _pos.x, _pos.y, _pos.z });
 	_world.SetBlock({ _pos.x, _pos.y, _pos.z }, BLOCK_AIR);
 
-	DropBlockItemsWithChance(_world, _pos, blockId, meta, _chance);
+	DropBlockItemsWithChance(_world, _pos, blockType, meta, _chance);
 }
 
-void DropBlockItemsWithChance(WorldManager& _world, Int3 _pos, BlockType _blockId, uint8_t _meta, float _chance) {
-	std::vector<ItemStack> drops = Blocks::GetBlockDrops(_blockId, _meta, _world.rand);
+void DropBlockItemsWithChance(WorldManager& _world, Int3 _pos, BlockType _blockType, uint8_t _meta, float _chance) {
+	std::vector<ItemStack> drops = Blocks::GetBlockDrops(_blockType, _meta, _world.rand);
 
 	for (ItemStack drop : drops) {
 		if (_world.rand.NextFloat() <= _chance) {
@@ -89,14 +89,14 @@ void DropBlockItemsWithChance(WorldManager& _world, Int3 _pos, BlockType _blockI
 	return;
 }
 
-void DropBlockAt(WorldManager& _world, Int3 _pos, BlockType _id, ItemAmount _count, int16_t _data) {
+void DropBlockAt(WorldManager& _world, Int3 _pos, BlockType _type, ItemAmount _count, int16_t _data) {
 	Vec3 dropPos = { double(_pos.x), double(_pos.y), double(_pos.z) };
 	float offset = 0.7f;
 	dropPos.x += (_world.rand.NextFloat() * offset) + (1.0f - offset) * 0.5;
 	dropPos.y += (_world.rand.NextFloat() * offset) + (1.0f - offset) * 0.5;
 	dropPos.z += (_world.rand.NextFloat() * offset) + (1.0f - offset) * 0.5;
 	ItemEntity item(dropPos);
-	item.itemStack = { .id = _id, .count = _count, .data = _data };
+	item.itemStack = { .id = _type, .count = _count, .data = _data };
 	_world.entityManager->AddEntity(std::make_shared<ItemEntity>(item));
 	return;
 }
@@ -114,7 +114,7 @@ void DropItemAt(WorldManager& _world, Int3 _pos, Items::Id _id, ItemAmount _coun
 }
 
 bool CanSugarcaneSurviveAt(WorldAccess& _world, Int3 _pos) {
-	BlockType belowBlock = _world.GetBlockId({ _pos.x, _pos.y - 1, _pos.z });
+	BlockType belowBlock = _world.GetBlockType({ _pos.x, _pos.y - 1, _pos.z });
 	if (belowBlock == BLOCK_SUGARCANE)
 		return true;
 	if (belowBlock != BLOCK_GRASS && belowBlock != BLOCK_DIRT)
@@ -124,7 +124,7 @@ bool CanSugarcaneSurviveAt(WorldAccess& _world, Int3 _pos) {
 	for (int i = 0; i < 4; i++) {
 		int dx = d[i];
 		int dz = d[3 - i];
-		BlockType adjacentBlock = _world.GetBlockId({ _pos.x + dx, _pos.y - 1, _pos.z + dz });
+		BlockType adjacentBlock = _world.GetBlockType({ _pos.x + dx, _pos.y - 1, _pos.z + dz });
 		if (adjacentBlock == BLOCK_WATER_FLOWING || adjacentBlock == BLOCK_WATER_STILL)
 			return true;
 	}
@@ -136,13 +136,13 @@ bool CanCakeSurviveAt(WorldAccess& _world, Int3 _pos) {
 }
 
 bool CanCropsSurviveAt(WorldAccess& _world, Int3 _pos) {
-	return _world.GetBlockId(_pos.Offset(Cardinal::Value::Down)) == BLOCK_FARMLAND;
+	return _world.GetBlockType(_pos.Offset(Cardinal::Value::Down)) == BLOCK_FARMLAND;
 }
 
 bool CanGenericPlantSurviveAt(WorldAccess& _world, Int3 _pos) {
 	uint8_t lightLevel = _world.GetBlockLightRaw(_pos);
 	bool canSeeSky = _world.CanBlockSeeSky(_pos);
-	BlockType belowBlock = _world.GetBlockId({ _pos.x, _pos.y - 1, _pos.z });
+	BlockType belowBlock = _world.GetBlockType({ _pos.x, _pos.y - 1, _pos.z });
 	bool canGrowOnBlock = belowBlock == BLOCK_FARMLAND || belowBlock == BLOCK_DIRT || belowBlock == BLOCK_GRASS;
 	return (lightLevel >= 8 || canSeeSky) && canGrowOnBlock;
 }
@@ -151,7 +151,7 @@ bool CanMushroomSurviveAt(WorldAccess& _world, Int3 _pos) {
 	if (_pos.y < 0 || _pos.y >= CHUNK_HEIGHT)
 		return false;
 	uint8_t lightLevel = _world.GetBlockLightRaw(_pos);
-	BlockType belowBlock = _world.GetBlockId({ _pos.x, _pos.y - 1, _pos.z });
+	BlockType belowBlock = _world.GetBlockType({ _pos.x, _pos.y - 1, _pos.z });
 	bool canGrowOnBlock = blockProperties[belowBlock].isOpaqueCube;
 	return lightLevel < 13 && canGrowOnBlock;
 }
@@ -167,13 +167,13 @@ bool CanCactusSurviveAt(WorldAccess& _world, Int3 _pos) {
 			break;
 		}
 	}
-	BlockType belowBlock = _world.GetBlockId({ _pos.x, _pos.y - 1, _pos.z });
+	BlockType belowBlock = _world.GetBlockType({ _pos.x, _pos.y - 1, _pos.z });
 	bool canGrowOnBlock = belowBlock == BLOCK_CACTUS || belowBlock == BLOCK_SAND;
 	return canGrowOnBlock && adjacentBlocksClear;
 }
 
 bool CanPumpkinPlaceAt(WorldAccess& _world, Int3 _pos) {
-	if (_world.GetBlockId(_pos) != BlockType::BLOCK_AIR)
+	if (_world.GetBlockType(_pos) != BlockType::BLOCK_AIR)
 		return false;
 	const Material mat = _world.GetMaterial(_pos);
 	if (mat.type != MaterialType::SnowLayer)
@@ -201,9 +201,9 @@ bool CanTorchAttachTo(WorldManager& _world, Int3 _pos, Cardinal::Value _face) {
 		return false;
 	// Get supporting block
 	Int3 support = _pos.WithOffset(Cardinal::Opposite(_face));
-	return _world.GetBlockId(support) != BLOCK_ICE &&
+	return _world.GetBlockType(support) != BLOCK_ICE &&
 	       (_world.IsBlockNormalCube(support) ||
-	        (_face == Cardinal::Value::Up && _world.GetBlockId(support) == BLOCK_FENCE));
+	        (_face == Cardinal::Value::Up && _world.GetBlockType(support) == BLOCK_FENCE));
 }
 
 // Some fluid specific stuff

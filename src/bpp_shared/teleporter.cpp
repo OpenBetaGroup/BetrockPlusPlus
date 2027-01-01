@@ -116,7 +116,7 @@ bool PlaceInExistingPortal(WorldManager& _world, Entity& _entity) {
 			Chunk* chunk = _world.GetChunkRaw({ cx, cz });
 			if (!_world.IsChunkValid(chunk))
 				continue;
-			if (!chunk->HasBlock(BLOCK_NETHER_PORTAL))
+			if (!chunk->HasBlockType(BLOCK_NETHER_PORTAL))
 				continue;
 
 			// Clip the search box to this chunk
@@ -128,9 +128,10 @@ bool PlaceInExistingPortal(WorldManager& _world, Entity& _entity) {
 				for (int z = z0; z <= z1; z++) {
 					double dz = z + 0.5 - pos.z;
 					for (int y = CHUNK_HEIGHT - 1; y >= 0; y--) {
-						if (chunk->GetBlock({ uint8_t(x & 15), uint8_t(y), uint8_t(z & 15) }) != BLOCK_NETHER_PORTAL)
+						if (chunk->GetBlockType({ uint8_t(x & 15), uint8_t(y), uint8_t(z & 15) }) != BLOCK_NETHER_PORTAL)
 							continue;
-						while (y > 0 && chunk->GetBlock({ uint8_t(x & 15), uint8_t(y - 1), uint8_t(z & 15) }) == BLOCK_NETHER_PORTAL)
+						while (y > 0 && chunk->GetBlockType({ uint8_t(x & 15), uint8_t(y - 1), uint8_t(z & 15) }) ==
+						                    BLOCK_NETHER_PORTAL)
 							y--;
 
 						const double dy = y + 0.5 - pos.y;
@@ -159,7 +160,7 @@ bool PlaceInExistingPortal(WorldManager& _world, Entity& _entity) {
 	// towards each neighbouring portal block
 	Vec3 targetPos = portalPos + 0.5;
 	for (auto dir : HORIZONTAL_DIRS) {
-		if (_world.GetBlockId(portalPos.WithOffset(dir)) == BLOCK_NETHER_PORTAL)
+		if (_world.GetBlockType(portalPos.WithOffset(dir)) == BLOCK_NETHER_PORTAL)
 			targetPos.Offset(dir, 0.5);
 	}
 
@@ -201,7 +202,7 @@ bool CreatePortal(WorldManager& _world, Entity& _entity) {
 	for (int w = 0; w < 4; w++) {
 		for (int h = -1; h < 4; h++) {
 			Int3 p = PortalPoint(base, axis, w, h);
-			_world.NotifyNeighborsOfUpdate(p, _world.GetBlockId(p));
+			_world.NotifyNeighborsOfUpdate(p, _world.GetBlockType(p));
 		}
 	}
 

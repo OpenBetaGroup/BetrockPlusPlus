@@ -16,26 +16,35 @@
 #include <algorithm>
 #include <initializer_list>
 
-BlockType WorldManager::GetBlockId(Int3 _wpos) {
+BlockType WorldManager::GetBlockType(Int3 _wpos) {
 	if (!InBounds(_wpos.y))
 		return BlockType::BLOCK_AIR;
 	auto* chunk = GetChunkRaw({ _wpos.x >> 4, _wpos.z >> 4 });
 	if (!IsChunkValid(chunk))
 		return BlockType::BLOCK_AIR;
+	return chunk->GetBlockType({ uint8_t(_wpos.x & 15), uint8_t(_wpos.y), uint8_t(_wpos.z & 15) });
+}
+
+BlockMeta WorldManager::GetBlockMeta(Int3 _wpos) {
+	if (!InBounds(_wpos.y))
+		return 0;
+	auto* chunk = GetChunkRaw({ _wpos.x >> 4, _wpos.z >> 4 });
+	if (!IsChunkValid(chunk))
+		return 0;
+	return chunk->GetBlockMeta({ uint8_t(_wpos.x & 15), uint8_t(_wpos.y), uint8_t(_wpos.z & 15) });
+}
+
+Block WorldManager::GetBlock(Int3 _wpos) {
+	if (!InBounds(_wpos.y))
+		return { BlockType::BLOCK_AIR, 0 };
+	auto* chunk = GetChunkRaw({ _wpos.x >> 4, _wpos.z >> 4 });
+	if (!IsChunkValid(chunk))
+		return { BlockType::BLOCK_AIR, 0 };
 	return chunk->GetBlock({ uint8_t(_wpos.x & 15), uint8_t(_wpos.y), uint8_t(_wpos.z & 15) });
 }
 
-BlockMeta WorldManager::GetMetadata(Int3 _wpos) {
-	if (!InBounds(_wpos.y))
-		return 0;
-	auto* chunk = GetChunkRaw({ _wpos.x >> 4, _wpos.z >> 4 });
-	if (!IsChunkValid(chunk))
-		return 0;
-	return chunk->GetMeta({ uint8_t(_wpos.x & 15), uint8_t(_wpos.y), uint8_t(_wpos.z & 15) });
-}
-
 bool WorldManager::IsBlockNormalCube(Int3 _wpos) {
-	BlockType block = GetBlockId(_wpos);
+	BlockType block = GetBlockType(_wpos);
 	if (block == BlockType::BLOCK_AIR)
 		return false;
 
@@ -59,7 +68,7 @@ int WorldManager::FindTopSolidBlock(const Int2 _wpos) {
 	uint8_t lx = _wpos.x & 15;
 	uint8_t lz = _wpos.z & 15;
 	for (int y = CHUNK_HEIGHT - 1; y > 0; --y) {
-		const BlockType block = chunk->GetBlock({ lx, uint8_t(y), lz });
+		const BlockType block = chunk->GetBlockType({ lx, uint8_t(y), lz });
 		if (block == BlockType::BLOCK_AIR)
 			continue;
 		const Material& mat = Blocks::blockProperties[block].material;
@@ -75,35 +84,35 @@ BlockType WorldManager::GetFirstUncoveredBlock(int _wx, int _wz) {
 		return BlockType(-1);
 	uint8_t lx = uint8_t(_wx & 15), lz = uint8_t(_wz & 15);
 	uint8_t y = 63;
-	while (y < 127 && chunk->GetBlock({ lx, uint8_t(y + 1), lz }) != BlockType::BLOCK_AIR)
+	while (y < 127 && chunk->GetBlockType({ lx, uint8_t(y + 1), lz }) != BlockType::BLOCK_AIR)
 		++y;
-	return chunk->GetBlock({ lx, y, lz });
+	return chunk->GetBlockType({ lx, y, lz });
 }
 
-void WorldManager::SetMeta(const Int3 _wpos, const uint8_t _metadata, const bool _updateNeighbors) {
+void WorldManager::SetBlockMeta(const Int3 _wpos, const uint8_t _meta, const bool _updateNeighbors) {
 	if (!InBounds(_wpos.y))
 		return;
 	auto* chunk = GetChunkRaw({ _wpos.x >> 4, _wpos.z >> 4 });
 	if (!IsChunkValid(chunk))
 		return;
 	UInt8_3 local{ uint8_t(_wpos.x & 15), uint8_t(_wpos.y), uint8_t(_wpos.z & 15) };
-	BlockMeta oldMeta = chunk->GetMeta(local);
-	BlockType blockId = chunk->GetBlock(local);
-	chunk->SetMeta(local, _metadata);
+	BlockMeta oldMeta = chunk->GetBlockMeta(local);
+	BlockType blockType = chunk->GetBlockType(local);
+	chunk->SetBlockMeta(local, _meta);
 
 	// Update our neighbors
 	if (_updateNeighbors)
-		NotifyNeighborsOfUpdate(_wpos, blockId);
+		NotifyNeighborsOfUpdate(_wpos, blockType);
 
 	// Callback for the client and server to know about this block update
-	if (onBlockUpdate && (oldMeta != _metadata && Blocks::blockProperties[blockId].notifySelfOnMetaChange))
-		onBlockUpdate(PendingBlock{ .block{ chunk->GetBlock(local), _metadata },
+	if (onBlockUpdate && (oldMeta != _meta && Blocks::blockProperties[blockType].notifySelfOnMetaChange))
+		onBlockUpdate(PendingBlock{ .block{ chunk->GetBlockType(local), _meta },
 		                            .blockPos{ _wpos.x, _wpos.y, _wpos.z },
 		                            .light{ chunk->GetBlockLight(local), chunk->GetSkyLight(local) } },
 		              chunk->cpos);
 }
 
-void WorldManager::SetBlockRaw(const Int3 _wpos, const BlockType _blockType, const uint8_t _metadata) {
+void WorldManager::SetBlockRaw(const Int3 _wpos, const BlockType _blockType, const uint8_t _meta) {
 	// Don't trigger any of the fancy stuff normal set block does, just replace this blocks id in the chunk array
 	if (!InBounds(_wpos.y))
 		return;
@@ -112,12 +121,12 @@ void WorldManager::SetBlockRaw(const Int3 _wpos, const BlockType _blockType, con
 		return;
 	UInt8_3 local{ uint8_t(_wpos.x & 15), uint8_t(_wpos.y), uint8_t(_wpos.z & 15) };
 
-	chunk->SetBlockRaw(local, _blockType);
-	chunk->SetMetaRaw(local, _metadata);
+	chunk->SetBlockTypeRaw(local, _blockType);
+	chunk->SetBlockMetaRaw(local, _meta);
 	chunk->isModified = true;
 }
 
-void WorldManager::SetBlock(const Int3 _wpos, const BlockType _blockType, const uint8_t _metadata,
+void WorldManager::SetBlock(const Int3 _wpos, const BlockType _blockType, const uint8_t _meta,
                             const bool _keepTileEntity, const bool _updateNeighbors) {
 	if (!InBounds(_wpos.y))
 		return;
@@ -125,18 +134,18 @@ void WorldManager::SetBlock(const Int3 _wpos, const BlockType _blockType, const 
 	auto* chunk = GetChunkRaw(cp);
 	if (!IsChunkValid(chunk)) {
 		// Target chunk isn't ready; hold the write and replay it once the chunk arrives.
-		pendingBleedWrites[cp].push_back({ _wpos, Block{ _blockType, _metadata } });
+		pendingBleedWrites[cp].push_back({ _wpos, Block{ _blockType, _meta } });
 		return;
 	}
 
 	// Get the local coordinates of this block within the chunk, and check what block we're replacing
 	const UInt8_2 localXz{ uint8_t(_wpos.x & 15), uint8_t(_wpos.z & 15) };
 	const UInt8_3 local{ localXz.x, uint8_t(_wpos.y), localXz.z };
-	const BlockType oldBlock = chunk->GetBlock(local);
-	const BlockMeta oldMeta = chunk->GetMeta(local);
+	const BlockType oldBlock = chunk->GetBlockType(local);
+	const BlockMeta oldMeta = chunk->GetBlockMeta(local);
 
 	// If nothing changed dont do any updates
-	if (oldBlock == _blockType && oldMeta == _metadata)
+	if (oldBlock == _blockType && oldMeta == _meta)
 		return;
 
 	// Making the assumption here that certain metadatas of
@@ -152,14 +161,14 @@ void WorldManager::SetBlock(const Int3 _wpos, const BlockType _blockType, const 
 	}
 
 	// Then finally set the new block
-	chunk->SetBlockRaw(local, _blockType);
+	chunk->SetBlockTypeRaw(local, _blockType);
 
 	if (oldBlock != BLOCK_AIR && !_keepTileEntity) {
 		if (auto function = Blocks::blockBehaviors[oldBlock].onBlockRemoval)
 			function(*this, _wpos);
 	}
 
-	chunk->SetMetaRaw(local, _metadata);
+	chunk->SetBlockMetaRaw(local, _meta);
 	chunk->isModified = true;
 
 	const Int3 pos = _wpos;
@@ -193,8 +202,8 @@ void WorldManager::SetBlock(const Int3 _wpos, const BlockType _blockType, const 
 			lightManager->ScheduleLightUpdate(pos, LightType::Sky);
 			int extendedBottom = std::min<int>(newHeight, oldHeight);
 			while (extendedBottom > 0 &&
-			       Blocks::blockProperties[chunk->GetBlock({ localXz.x, uint8_t(extendedBottom - 1), localXz.z })].lightOpacity ==
-			           0)
+			       Blocks::blockProperties[chunk->GetBlockType({ localXz.x, uint8_t(extendedBottom - 1), localXz.z })]
+			               .lightOpacity == 0)
 				--extendedBottom;
 
 			if (newHeight != oldHeight) {
@@ -238,8 +247,8 @@ void WorldManager::SetBlock(const Int3 _wpos, const BlockType _blockType, const 
 	}
 
 	// Callback for the client and server to know about this block update
-	const BlockType newBlock = chunk->GetBlock(local);
-	const BlockMeta newMeta = chunk->GetMeta(local);
+	const BlockType newBlock = chunk->GetBlockType(local);
+	const BlockMeta newMeta = chunk->GetBlockMeta(local);
 	if (onBlockUpdate &&
 	    (oldBlock != newBlock || (oldMeta != newMeta && Blocks::blockProperties[newBlock].notifySelfOnMetaChange)))
 		onBlockUpdate(PendingBlock{ .block{ newBlock, newMeta },
@@ -248,9 +257,9 @@ void WorldManager::SetBlock(const Int3 _wpos, const BlockType _blockType, const 
 		              chunk->cpos);
 }
 
-void WorldManager::NotifyNeighborsOfUpdate(Int3 _globalPos, BlockType _blockId) {
+void WorldManager::NotifyNeighborsOfUpdate(Int3 _globalPos, BlockType _blockType) {
 	if (frozen && !replayingDeferred) {
-		deferredUpdates.push_back({ DeferredUpdateType::Neighbors, _globalPos, _blockId, BLOCK_AIR });
+		deferredUpdates.push_back({ DeferredUpdateType::Neighbors, _globalPos, _blockType, BLOCK_AIR });
 		return;
 	}
 	// Update our six neighbors.
@@ -259,9 +268,9 @@ void WorldManager::NotifyNeighborsOfUpdate(Int3 _globalPos, BlockType _blockId) 
 
 	for (auto dir : dirs) {
 		Int3 newPos = _globalPos.WithOffset(dir);
-		BlockType block = GetBlockId(newPos);
+		BlockType block = GetBlockType(newPos);
 		if (auto updateFunction = Blocks::blockBehaviors[block].onNeighborBlockChange)
-			updateFunction(*this, newPos, _blockId);
+			updateFunction(*this, newPos, _blockType);
 	}
 }
 
@@ -287,7 +296,7 @@ void WorldManager::NotifyRegionChanged(Chunk& _chunk, Int3 _localMin, Int3 _loca
 
 	for (const auto& p : picked) {
 		const UInt8_3 local{ uint8_t(p.x), uint8_t(p.y), uint8_t(p.z) };
-		onBlockUpdate(PendingBlock{ .block{ _chunk.GetBlock(local), _chunk.GetMeta(local) },
+		onBlockUpdate(PendingBlock{ .block{ _chunk.GetBlockType(local), _chunk.GetBlockMeta(local) },
 		                            .blockPos{ _chunk.cpos.x * CHUNK_WIDTH + p.x, p.y,
 		                                       _chunk.cpos.z * CHUNK_WIDTH + p.z },
 		                            .light{ _chunk.GetBlockLight(local), _chunk.GetSkyLight(local) } },
@@ -390,7 +399,7 @@ void WorldManager::ReplayBleedWrites(Int32_2 _cpos) {
 	auto writes = std::move(it->second);
 	pendingBleedWrites.erase(it);
 	for (auto& [wpos, block] : writes)
-		SetBlock(wpos, block.type, block.data);
+		SetBlock(wpos, block.type, block.meta);
 }
 
 void WorldManager::FlushBleedWrites() {
