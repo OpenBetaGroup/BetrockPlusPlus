@@ -141,14 +141,14 @@ bool TrySpawnNightmare(WorldManager& _world, PlayerEntity& _player) {
 		return false;
 	}
 
-	auto headMeta = _world.GetMetadata(headPos);
+	BlockMeta headMeta = _world.GetMetadata(headPos);
 	auto bedDir = GetDirectionFromMeta(BLOCK_BED, headMeta);
 	Int3 footPos = headPos.WithOffset(Cardinal::Opposite(bedDir));
 	return TriggerNightmareSpawns(_world, _player, headPos, footPos);
 }
 
 void BreakBed(WorldManager& _world, Int3 _pos) {
-	auto meta = _world.GetMetadata(_pos);
+	BlockMeta meta = _world.GetMetadata(_pos);
 	auto dir = GetDirectionFromMeta(BLOCK_BED, meta);
 	if (meta & 0b1000) {
 		// We are the head of the bed
@@ -195,7 +195,7 @@ void RegisterBedBehaviors() {
 		if (!IsReplaceable(_world, placePos) || !IsReplaceable(_world, headPos))
 			return false;
 
-		uint8_t meta = GetMetaFromDirection(BLOCK_BED, dir);
+		BlockMeta meta = GetMetaFromDirection(BLOCK_BED, dir);
 		_world.SetBlock(placePos, _blockId, meta);
 		_world.SetBlock(headPos, _blockId, uint8_t(meta | 0b1000));
 

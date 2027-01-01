@@ -135,7 +135,7 @@ Cardinal::Value GetDirectionFromMeta(const BlockType _type, const uint8_t _meta)
  * @param _dir Cardinal::Value
  * @return Metadata value 
  */
-uint8_t GetMetaFromDirection(const BlockType _type, const Cardinal::Value _dir) {
+BlockMeta GetMetaFromDirection(const BlockType _type, const Cardinal::Value _dir) {
 	switch (_type) {
 	case BLOCK_TORCH:
 	case BLOCK_REDSTONE_TORCH_OFF:

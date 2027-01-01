@@ -31,7 +31,7 @@ void TryGrowTree(WorldManager& _world, Int3 _pos) {
 	if (_world.GetBlockId(_pos) != BLOCK_SAPLING)
 		return;
 
-	auto meta = _world.GetMetadata(_pos);
+	BlockMeta meta = _world.GetMetadata(_pos);
 
 	// Remove the sapling so it doesn't interfere with the tree
 	_world.SetBlock(_pos, BLOCK_AIR);
@@ -130,7 +130,7 @@ static float GetCropGrowthRate(WorldManager& _world, Int3 _pos) {
 }
 
 static bool SearchForLog(int _sLength, Int3 _pos, Int3 _cameFrom, WorldManager& _world) {
-	auto thisBlock = _world.GetBlockId(_pos);
+	BlockType thisBlock = _world.GetBlockId(_pos);
 	if (thisBlock == BLOCK_LOG)
 		return true;
 	if (_sLength > 3 || thisBlock != BLOCK_LEAVES)
@@ -160,7 +160,7 @@ static bool SearchForLog(int _sLength, Int3 _pos, Int3 _cameFrom, WorldManager& 
 }
 
 static void OnMushroomTick(WorldManager& _world, Int3 _pos, uint8_t /*_meta*/, Java::Random& _random) {
-	auto thisBlock = _world.GetBlockId(_pos);
+	BlockType thisBlock = _world.GetBlockId(_pos);
 
 	if (thisBlock != BLOCK_MUSHROOM_BROWN && thisBlock != BLOCK_MUSHROOM_RED)
 		return;
@@ -293,7 +293,7 @@ void RegisterPlantBehaviors() {
 		auto position = CanPlace(_world, _pos, _placer, _face, _blockId, _meta);
 		if (position == Int3{ -1, -1, -1 })
 			return false;
-		auto belowBlock = _world.GetBlockId({ _pos.x, _pos.y - 1, _pos.z });
+		BlockType belowBlock = _world.GetBlockId({ _pos.x, _pos.y - 1, _pos.z });
 		bool canGrowOnBlock = belowBlock == BLOCK_FARMLAND || belowBlock == BLOCK_DIRT || belowBlock == BLOCK_GRASS;
 		if (canGrowOnBlock) {
 			return GenericPlace(_world, _pos, _placer, _face, _blockId, _meta);
@@ -469,8 +469,8 @@ void RegisterPlantBehaviors() {
 	blockBehaviors[BLOCK_GRASS].onTick = [](WorldManager& _world, Int3 _pos, uint8_t /*_meta*/,
 	                                        Java::Random& _random) -> void {
 		Int3 aboveBlockPos = { _pos.x, _pos.y + 1, _pos.z };
-		auto lightLevel = _world.GetBlockLightValue(aboveBlockPos);
-		auto block = _world.GetBlockId(aboveBlockPos);
+		uint8_t lightLevel = _world.GetBlockLightValue(aboveBlockPos);
+		BlockType block = _world.GetBlockId(aboveBlockPos);
 		auto opacity = blockProperties[block].lightOpacity;
 
 		if (lightLevel < 4 && opacity > 2) {
@@ -484,7 +484,7 @@ void RegisterPlantBehaviors() {
 			int dy = _pos.y + _random.NextInt(5) - 3;
 			int dz = _pos.z + _random.NextInt(3) - 1;
 			Int3 abovePos = { dx, dy + 1, dz };
-			auto aboveBlock = _world.GetBlockId(abovePos);
+			BlockType aboveBlock = _world.GetBlockId(abovePos);
 			if (_world.GetBlockId({ dx, dy, dz }) == BLOCK_DIRT && _world.GetBlockLightValue(abovePos) >= 4 &&
 			    blockProperties[aboveBlock].lightOpacity <= 2) {
 				_world.SetBlock({ dx, dy, dz }, BLOCK_GRASS);
@@ -510,10 +510,10 @@ void RegisterPlantBehaviors() {
 			return;
 		PlayerEntity* pe = static_cast<PlayerEntity*>(&_destroyer);
 
-		auto heldItem = pe->GetHeldItem();
+		ItemStack* heldItem = pe->GetHeldItem();
 		if (heldItem && heldItem->id == Items::Id::SHEARS) {
 			// Isolate the leaf type
-			auto thisMeta = (_world.GetMetadata(_pos) & 3);
+			BlockMeta thisMeta = (_world.GetMetadata(_pos) & 3);
 			_world.SetBlock(_pos, BLOCK_AIR);
 			DropBlockAt(_world, _pos, BLOCK_LEAVES, /*count=*/1, thisMeta);
 			return;
@@ -530,7 +530,7 @@ void RegisterPlantBehaviors() {
 		// Mark a 9x9 area dirty if they are leaves
 		ForEachBlockInVolume(_pos, 4, [&](Int3 _blockPos) {
 			if (_world.GetBlockId(_blockPos) == BLOCK_LEAVES) {
-				auto meta = _world.GetMetadata(_blockPos);
+				BlockMeta meta = _world.GetMetadata(_blockPos);
 				if (!(meta & 8))
 					_world.SetMeta(_blockPos, meta |= 8);
 			}
@@ -540,7 +540,7 @@ void RegisterPlantBehaviors() {
 		// Mark a 3x3 area dirty if they are leaves
 		ForEachBlockInVolume(_pos, 1, [&](Int3 _blockPos) {
 			if (_world.GetBlockId(_blockPos) == BLOCK_LEAVES) {
-				auto meta = _world.GetMetadata(_blockPos);
+				BlockMeta meta = _world.GetMetadata(_blockPos);
 				if (!(meta & 8))
 					_world.SetMeta(_blockPos, meta |= 8);
 			}

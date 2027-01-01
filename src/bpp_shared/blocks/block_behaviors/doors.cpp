@@ -22,7 +22,7 @@
 namespace Blocks {
 
 static void ToggleTrapdoor(WorldManager& _world, Int3 _pos, PlayerSession* _triggeringSession) {
-	auto meta = _world.GetMetadata(_pos);
+	BlockMeta meta = _world.GetMetadata(_pos);
 	_world.SetMeta(_pos, uint8_t(meta ^ 0b100)); // XOR bit 2; flips open/closed
 	if (_world.onWorldEvent)
 		_world.onWorldEvent(PacketData::WorldEvent::DOOR_TOGGLE, _pos, 0, _triggeringSession);
@@ -30,7 +30,7 @@ static void ToggleTrapdoor(WorldManager& _world, Int3 _pos, PlayerSession* _trig
 }
 
 static void ToggleDoor(WorldManager& _world, Int3 _pos, PlayerSession* _triggeringSession, BlockType _doorType) {
-	auto meta = _world.GetMetadata(_pos);
+	BlockMeta meta = _world.GetMetadata(_pos);
 	if (meta & 8) {
 		if (_world.GetBlockId({ _pos.x, _pos.y - 1, _pos.z }) != _doorType)
 			return;
@@ -51,7 +51,7 @@ static void ToggleDoor(WorldManager& _world, Int3 _pos, PlayerSession* _triggeri
 }
 
 static void BreakDoor(WorldManager& _world, Int3 _pos, BlockType _doorType) {
-	auto meta = _world.GetMetadata(_pos);
+	BlockMeta meta = _world.GetMetadata(_pos);
 	if (meta & 8) {
 		// Offset post down
 		_pos.Offset(Cardinal::Value::Down);
@@ -115,10 +115,10 @@ std::optional<std::pair<Int3, Int3>> DoubleDoorsAt(WorldManager& _world, Int3 _p
 }
 
 static void NeighborUpdateDoor(WorldManager& _world, Int3 _pos, BlockType _blockId) {
-	const auto myType = _world.GetBlockId(_pos);
+	const BlockType myType = _world.GetBlockId(_pos);
 	if (myType != BLOCK_DOOR_IRON && myType != BLOCK_DOOR_WOOD)
 		return;
-	const uint8_t meta = _world.GetMetadata(_pos);
+	const BlockMeta meta = _world.GetMetadata(_pos);
 	const bool fromPower = RedstoneManager::CanProvidePower(_blockId);
 
 	if (meta & 8) {
@@ -182,7 +182,7 @@ void RegisterDoorBehaviors() {
 			    return false;
 
 		    // Pop off if we aren't supported
-		    auto meta = GetMetaFromDirection(BLOCK_TRAPDOOR, Cardinal::Opposite(_face));
+		    BlockMeta meta = GetMetaFromDirection(BLOCK_TRAPDOOR, Cardinal::Opposite(_face));
 		    auto direction = GetDirectionFromMeta(BLOCK_TRAPDOOR, meta);
 		    auto supportPos = _pos.WithOffset(direction);
 
@@ -240,7 +240,7 @@ void RegisterDoorBehaviors() {
 		if (hingeOnRight)
 			facing = Cardinal::ToLeft(facing);
 
-		uint8_t meta = GetMetaFromDirection(_blockId, facing);
+		BlockMeta meta = GetMetaFromDirection(_blockId, facing);
 		if (hingeOnRight)
 			meta |= 4;
 
@@ -283,7 +283,7 @@ void RegisterDoorBehaviors() {
 	blockBehaviors[BLOCK_TRAPDOOR].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
 	                                                          BlockType _blockId) -> void {
 		// Pop off if we aren't supported
-		auto meta = _world.GetMetadata(_pos);
+		BlockMeta meta = _world.GetMetadata(_pos);
 		auto direction = GetDirectionFromMeta(BLOCK_TRAPDOOR, meta);
 		auto supportPos = _pos.WithOffset(direction);
 

@@ -145,9 +145,9 @@ void GhastEntity::TickPhysics() {
 		float friction = 0.91f;
 		if (onGround) {
 			friction = 0.546f;
-			auto below = world->GetBlockId({ MathHelper::FloorDouble(position.x),
-			                                 MathHelper::FloorDouble(position.y) - 1,
-			                                 MathHelper::FloorDouble(position.z) });
+			BlockType below = world->GetBlockId({ MathHelper::FloorDouble(position.x),
+			                                      MathHelper::FloorDouble(position.y) - 1,
+			                                      MathHelper::FloorDouble(position.z) });
 			if (below > BLOCK_AIR)
 				friction = Blocks::blockProperties[below < BLOCK_MAX ? below : BLOCK_MAX].slipperiness * 0.91f;
 		}

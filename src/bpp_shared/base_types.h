@@ -60,6 +60,7 @@ struct std::hash<Branded<UnderlyingT, TagT>> {
 
 // stuff that needs arithmetic like ticks and item amount/damage needs to stay unbranded
 typedef int64_t TickTime;
+typedef uint8_t BlockMeta;
 typedef int8_t ItemAmount;
 typedef int16_t ItemDamage;
 

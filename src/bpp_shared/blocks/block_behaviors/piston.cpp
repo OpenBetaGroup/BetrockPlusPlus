@@ -48,7 +48,7 @@ static bool CanPushBlock(WorldManager& _world, BlockType _block, Int3 _pos, bool
 		return !PistonPowered(_world.GetMetadata(_pos));
 	}
 
-	auto props = Blocks::blockProperties[_block];
+	const auto& props = Blocks::blockProperties[_block];
 	PushabilityFlag mobilityFlag = props.pushMobilityOverride > 0 ? props.pushMobilityOverride
 	                                                              : props.material.mobilityFlag;
 	if (props.hardness == -1.0f || mobilityFlag == PushabilityFlag::Immovable ||
@@ -61,7 +61,7 @@ static bool CanPushBlock(WorldManager& _world, BlockType _block, Int3 _pos, bool
 }
 
 static bool CanExtend(WorldManager& _world, Int3 _pos) {
-	auto meta = _world.GetMetadata(_pos);
+	BlockMeta meta = _world.GetMetadata(_pos);
 
 	auto dirVec = GetDirectionVectorFromMeta(meta);
 	int pushCount = 0;
@@ -72,12 +72,12 @@ static bool CanExtend(WorldManager& _world, Int3 _pos) {
 		if (checkPos.y <= 0 || checkPos.y >= CHUNK_HEIGHT - 1)
 			return false;
 
-		auto blockId = _world.GetBlockId(checkPos);
+		BlockType blockId = _world.GetBlockId(checkPos);
 		if (blockId != BLOCK_AIR) {
 			if (!CanPushBlock(_world, blockId, checkPos))
 				return false;
 
-			auto props = Blocks::blockProperties[blockId];
+			const auto& props = Blocks::blockProperties[blockId];
 			PushabilityFlag mobilityFlag = props.pushMobilityOverride > 0 ? props.pushMobilityOverride
 			                                                              : props.material.mobilityFlag;
 			if (mobilityFlag != PushabilityFlag::NoPush) {
@@ -112,8 +112,8 @@ static void SetMovingBlock(WorldManager& _world, Int3 _pos, uint8_t _meta, Block
 }
 
 static bool TryExtend(WorldManager& _world, Int3 _pos) {
-	auto meta = _world.GetMetadata(_pos);
-	auto myId = _world.GetBlockId(_pos);
+	BlockMeta meta = _world.GetMetadata(_pos);
+	BlockType myId = _world.GetBlockId(_pos);
 	auto orientation = meta & 7;
 
 	auto dirVec = GetDirectionVectorFromMeta(meta);
@@ -125,11 +125,11 @@ static bool TryExtend(WorldManager& _world, Int3 _pos) {
 		if (endPos.y <= 0 || endPos.y >= CHUNK_HEIGHT - 1)
 			return false;
 
-		auto blockId = _world.GetBlockId(endPos);
+		BlockType blockId = _world.GetBlockId(endPos);
 		if (blockId != BLOCK_AIR) {
 			if (!CanPushBlock(_world, blockId, endPos))
 				return false;
-			auto props = Blocks::blockProperties[blockId];
+			const auto& props = Blocks::blockProperties[blockId];
 			PushabilityFlag mobilityFlag = props.pushMobilityOverride > 0 ? props.pushMobilityOverride
 			                                                              : props.material.mobilityFlag;
 			if (mobilityFlag != PushabilityFlag::NoPush) {
@@ -150,8 +150,8 @@ static bool TryExtend(WorldManager& _world, Int3 _pos) {
 	// Walk backwards from the end, turning each spot into a moving block
 	while (endPos.x != _pos.x || endPos.y != _pos.y || endPos.z != _pos.z) {
 		Int3 prevPos = endPos - dirVec;
-		auto prevBlock = _world.GetBlockId(prevPos);
-		auto prevMeta = _world.GetMetadata(prevPos);
+		BlockType prevBlock = _world.GetBlockId(prevPos);
+		BlockMeta prevMeta = _world.GetMetadata(prevPos);
 
 		if (prevPos == _pos) {
 			// The block behind us is our base, so this spot gets the head
@@ -167,7 +167,7 @@ static bool TryExtend(WorldManager& _world, Int3 _pos) {
 }
 
 static void Retract(WorldManager& _world, Int3 _pos) {
-	auto myId = _world.GetBlockId(_pos);
+	BlockType myId = _world.GetBlockId(_pos);
 	int orientation = _world.GetMetadata(_pos) & 7;
 	auto dirVec = GetDirectionVectorFromMeta(uint8_t(orientation));
 	bool sticky = myId == BLOCK_PISTON_STICKY;
@@ -184,7 +184,7 @@ static void Retract(WorldManager& _world, Int3 _pos) {
 	if (sticky) {
 		Int3 pullPos = headPos + dirVec;
 		BlockType pullId = _world.GetBlockId(pullPos);
-		uint8_t pullMeta = _world.GetMetadata(pullPos);
+		BlockMeta pullMeta = _world.GetMetadata(pullPos);
 		bool wasMoving = false;
 
 		if (pullId == BLOCK_PISTON_MOVING) {
@@ -196,7 +196,7 @@ static void Retract(WorldManager& _world, Int3 _pos) {
 				wasMoving = true;
 			}
 		}
-		auto props = Blocks::blockProperties[pullId];
+		const auto& props = Blocks::blockProperties[pullId];
 		PushabilityFlag mobilityFlag = props.pushMobilityOverride > 0 ? props.pushMobilityOverride
 		                                                              : props.material.mobilityFlag;
 		bool cantPull = wasMoving || pullId == BLOCK_AIR || !CanPushBlock(_world, pullId, pullPos, false) ||
@@ -231,7 +231,7 @@ static bool IsProvidingPowerTo(WorldManager& _world, Int3 _src, Cardinal::Value 
 	if (_world.IsBlockNormalCube(_src))
 		return RedstoneManager::GetBlockPowerProfile(_world, _src).powered;
 
-	uint8_t meta = _world.GetMetadata(_src);
+	BlockMeta meta = _world.GetMetadata(_src);
 
 	switch (id) {
 	case BLOCK_REDSTONE_TORCH_ON: {
@@ -327,10 +327,10 @@ static bool ShouldPistonBePowered(WorldManager& _world, Int3 _pos, int _orientat
 }
 
 static void UpdatePistonState(WorldManager& _world, Int3 _pos) {
-	auto myId = _world.GetBlockId(_pos);
+	BlockType myId = _world.GetBlockId(_pos);
 	if (myId != BLOCK_PISTON && myId != BLOCK_PISTON_STICKY)
 		return;
-	auto meta = _world.GetMetadata(_pos);
+	BlockMeta meta = _world.GetMetadata(_pos);
 	auto orientation = meta & 7;
 	if (orientation > 5)
 		return;
@@ -445,7 +445,7 @@ void RegisterPistonBehaviors() {
 	// Breaking the head breaks the base
 	blockBehaviors[BLOCK_PISTON_HEAD].onBlockDestroyedByPlayer = [](WorldManager& _world, Int3 _pos,
 	                                                                Entity& _destroyer) -> void {
-		uint8_t meta = _world.GetMetadata(_pos);
+		BlockMeta meta = _world.GetMetadata(_pos);
 		GenericBreak(_world, _pos, _destroyer);
 
 		Int3 basePos = _pos - GetDirectionVectorFromMeta(meta);
@@ -457,7 +457,7 @@ void RegisterPistonBehaviors() {
 	// So moving blocks still drop
 	blockBehaviors[BLOCK_PISTON_MOVING].onBlockDestroyedByExplosion = [](WorldManager& _world, Int3 _pos) -> void {
 		BlockType stored = BLOCK_AIR;
-		uint8_t storedMeta = 0;
+		BlockMeta storedMeta = 0;
 		if (auto te = _world.GetTileEntityAs<TileEntityPistonMoving>(_pos)) {
 			stored = te->storedBlock;
 			storedMeta = te->storedMeta;

@@ -737,10 +737,10 @@ bool OverworldGenerator::PopulateChunk(Chunk& _chunk, WorldWrapper& _world) {
 			uint8_t topY = _world.FindTopSolidBlock({x, z});
 			double temp = _world.GetTemperatureAt({x, z}) - double(topY - 64) / 64.0 * 0.3;
 			if (temp < 0.5 && topY > 0 && topY < CHUNK_HEIGHT) {
-				const auto topBlock = _world.GetBlockId({ x, topY, z });
+				const BlockType topBlock = _world.GetBlockId({ x, topY, z });
 				if (topBlock != BLOCK_AIR)
 					continue;
-				const auto belowBlock = _world.GetBlockId({ x, topY - 1, z });
+				const BlockType belowBlock = _world.GetBlockId({ x, topY - 1, z });
 				if (belowBlock != BLOCK_ICE && IsSolid(belowBlock)) {
 					_world.SetBlock({ x, topY, z }, BLOCK_SNOW_LAYER);
 				}

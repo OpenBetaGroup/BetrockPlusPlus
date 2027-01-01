@@ -46,7 +46,7 @@ void InventoryTracker::Tick(Server& _server) {
 
 		// Held item updates (i.e. maps)
 		{
-			auto heldItem = session->inventory.GetHeldItem();
+			ItemStack* heldItem = session->inventory.GetHeldItem();
 			if (heldItem) {
 				if (auto fn = Items::itemBehavior[heldItem->id].whileHeld) {
 					fn(heldItem, *session);

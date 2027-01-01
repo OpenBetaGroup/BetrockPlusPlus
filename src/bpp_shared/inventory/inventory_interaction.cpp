@@ -38,7 +38,7 @@ std::vector<DeltaSlot> InventoryInteraction::TickDiff() {
 }
 
 void InventoryInteraction::OnLeftClick(int _slot) {
-	auto targetSlot = inventory->GetStackInSlot(_slot);
+	ItemStack* targetSlot = inventory->GetStackInSlot(_slot);
 
 	// Empty slot
 	if (!targetSlot) {
@@ -79,7 +79,7 @@ void InventoryInteraction::OnLeftClick(int _slot) {
 }
 
 void InventoryInteraction::OnRightClick(int _slot) {
-	auto targetSlot = inventory->GetStackInSlot(_slot);
+	ItemStack* targetSlot = inventory->GetStackInSlot(_slot);
 
 	if (carried.id != Items::Id::INVALID && carried.count > 0) {
 		if (!targetSlot) {
@@ -136,7 +136,7 @@ void InventoryInteraction::OnRightClick(int _slot) {
 }
 
 void InventoryInteraction::OnShiftClick(int _slot) {
-	auto targetSlot = inventory->GetStackInSlot(_slot);
+	ItemStack* targetSlot = inventory->GetStackInSlot(_slot);
 	if (!targetSlot)
 		return;
 	inventory->MergeItemStackInInventory(*targetSlot);

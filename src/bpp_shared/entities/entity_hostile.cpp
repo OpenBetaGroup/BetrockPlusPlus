@@ -155,8 +155,8 @@ bool HostileEntity::CanSpawnAt() {
 	if (!world)
 		return false;
 
-	auto fd = MathHelper::FloorDouble;
-	Int3 footPos = { fd(position.x), fd(collider.minY), fd(position.z) };
+	Int3 footPos = { MathHelper::FloorDouble(position.x), MathHelper::FloorDouble(collider.minY),
+	                 MathHelper::FloorDouble(position.z) };
 
 	// This checks the raw skylight
 	int skyLight = world->GetSkyLight(footPos);

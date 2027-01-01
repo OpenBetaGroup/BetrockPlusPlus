@@ -73,7 +73,7 @@ void ThrowableEntity::Tick() {
 
 	if (this->throwableInGround) {
 		BlockType block = world->GetBlockId(this->tilePosition);
-		uint8_t meta = world->GetMetadata(this->tilePosition);
+		BlockMeta meta = world->GetMetadata(this->tilePosition);
 		if (block == this->inTile && meta == this->tileMeta) {
 			// Despawn after a minute of sitting in the ground
 			this->ticksInGround++;

@@ -176,14 +176,14 @@ void MinecartEntity::OnPlayerInteract(PlayerEntity* _entity) {
 }
 
 std::optional<Vec3> MinecartEntity::GetClosestPositionAlongRail(Vec3 _position) {
-	auto fd = MathHelper::FloorDouble;
-	Int3 blockPos = { fd(_position.x), fd(_position.y), fd(_position.z) };
+	Int3 blockPos = { MathHelper::FloorDouble(_position.x), MathHelper::FloorDouble(_position.y),
+	                  MathHelper::FloorDouble(_position.z) };
 
 	if (RailManager::IsRail(this->world->GetBlockId(blockPos.WithOffset(Cardinal::Value::Down)))) {
 		blockPos.y--;
 	}
 
-	auto thisRail = this->world->GetBlockId(blockPos);
+	BlockType thisRail = this->world->GetBlockId(blockPos);
 	if (!RailManager::IsRail(thisRail))
 		return std::nullopt;
 
@@ -269,8 +269,8 @@ void MinecartEntity::Tick() {
 
 	this->velocity.y -= 0.04;
 
-	auto fd = MathHelper::FloorDouble;
-	Int3 blockPos = { fd(position.x), fd(position.y), fd(position.z) };
+	Int3 blockPos = { MathHelper::FloorDouble(position.x), MathHelper::FloorDouble(position.y),
+	                  MathHelper::FloorDouble(position.z) };
 
 	if (RailManager::IsRail(this->world->GetBlockId(blockPos.WithOffset(Cardinal::Value::Down)))) {
 		blockPos.y--;
@@ -282,11 +282,11 @@ void MinecartEntity::Tick() {
 	const double emptyFriction = double(0.96f);
 	const double boostAccel = 0.06;
 	const double boostKick = 0.02;
-	auto thisRail = this->world->GetBlockId(blockPos);
+	BlockType thisRail = this->world->GetBlockId(blockPos);
 
 	if (RailManager::IsRail(thisRail)) {
 		// Do fancy rail snapping here
-		auto thisMeta = this->world->GetMetadata(blockPos);
+		BlockMeta thisMeta = this->world->GetMetadata(blockPos);
 		auto thisDirection = RailManager::GetRailShape(thisMeta, thisRail);
 
 		// Powered rail behavior

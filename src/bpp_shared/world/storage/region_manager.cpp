@@ -384,7 +384,7 @@ void RegionManager::PumpPipeline() {
 			}
 			continue;
 		}
-		auto currentTime = 0;
+		TickTime currentTime = 0;
 		if (world && world->tickScheduler)
 			currentTime = world->tickScheduler->currentTick;
 		const uint64_t seq = snapshot.seq;

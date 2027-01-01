@@ -57,7 +57,7 @@ static void TryLavaHarden(WorldManager& _world, Int3 _pos) {
 
 	// We can harden
 	if (canHarden) {
-		auto myLevel = _world.GetMetadata(_pos);
+		BlockMeta myLevel = _world.GetMetadata(_pos);
 		if (myLevel == 0) {
 			// Obsidian
 			_world.SetBlock(_pos, BLOCK_OBSIDIAN);
@@ -85,7 +85,7 @@ static bool IsDisplaceable(BlockType _block, MaterialType _fluidMaterialType) {
 }
 
 static bool IsOpenForFlow(WorldManager& _world, Int3 _pos, MaterialType _fluidMaterialType) {
-	auto block = _world.GetBlockId(_pos);
+	BlockType block = _world.GetBlockId(_pos);
 	auto material = _world.GetMaterial(_pos);
 	return !BlocksFlow(block) && (material.type != _fluidMaterialType || _world.GetMetadata(_pos) != 0);
 }
@@ -247,11 +247,11 @@ static Vec3 GetFluidFlowVector(WorldManager& _world, Int3 _pos) {
 	auto getEffectiveFlowDecay = [&](WorldManager& _lWorld, Int3 _lPos, Material _lMaterial) {
 		if (_lWorld.GetMaterial(_lPos) != _lMaterial)
 			return -1;
-		int meta = _lWorld.GetMetadata(_lPos);
+		BlockMeta meta = _lWorld.GetMetadata(_lPos);
 		if (meta >= 8)
 			meta = 0;
 
-		return meta;
+		return int(meta);
 	};
 
 	int myFlowContribution = getEffectiveFlowDecay(_world, _pos, waterMaterial);

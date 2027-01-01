@@ -6,6 +6,7 @@
 */
 
 #pragma once
+#include "../base_types.h"
 #include "../enums/blocks.h"
 #include "../enums/network/packet_data.h"
 #include "direction.h"
@@ -19,7 +20,7 @@
  * @return Cardinal::Value 
  */
 Cardinal::Value GetDirectionFromMeta(const BlockType _type, const uint8_t _meta);
-uint8_t GetMetaFromDirection(const BlockType _type, const Cardinal::Value _dir);
+BlockMeta GetMetaFromDirection(const BlockType _type, const Cardinal::Value _dir);
 Cardinal::Value FaceDirectionToDirection(const PacketData::FaceDirection _face);
 PacketData::FaceDirection DirectionToFaceDirection(const Cardinal::Value _dir);
 Cardinal::Value FromPaintingDirectionToDirection(const PacketData::PaintingDirection _value);

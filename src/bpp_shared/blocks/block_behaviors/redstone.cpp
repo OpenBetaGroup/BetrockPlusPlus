@@ -194,7 +194,7 @@ static bool PlaceTorchLike(WorldManager& _world, Int3 _pos, Entity& _placer, Car
 	if (!TorchHasAnySupport(_world, target))
 		return false;
 
-	uint8_t meta = CanTorchAttachTo(_world, target, attachFace) ? GetMetaFromDirection(_blockId, attachFace) : 0;
+	BlockMeta meta = CanTorchAttachTo(_world, target, attachFace) ? GetMetaFromDirection(_blockId, attachFace) : 0;
 	if (!GenericPlace(_world, _pos, _placer, _face, _blockId, 0))
 		return false;
 	if (meta != 0 && _world.GetBlockId(target) == _blockId)
@@ -214,7 +214,7 @@ static void NotifyAttachedSupportBlock(WorldManager& _world, Int3 _pos, BlockTyp
 		if (d == dir)
 			continue;
 		Int3 neighborPos = support.WithOffset(d);
-		auto block = _world.GetBlockId(neighborPos);
+		BlockType block = _world.GetBlockId(neighborPos);
 		auto updateFunction = Blocks::blockBehaviors[block].onNeighborBlockChange;
 		if (updateFunction)
 			updateFunction(_world, neighborPos, _blockId);
@@ -301,7 +301,7 @@ void RegisterRedstoneBehaviors() {
 			    BreakAndDropBlock(_world, _pos);
 		},
 		.onBlockClicked = [](WorldManager& _world, Int3 _pos, PlayerSession* /*_triggeringSession*/) -> void {
-		    auto newMeta = _world.GetMetadata(_pos) | 0b1000;
+		    BlockMeta newMeta = _world.GetMetadata(_pos) | 0b1000;
 		    _world.SetMeta(_pos, newMeta);
 		    NotifyAttachedSupportBlock(_world, _pos, BLOCK_BUTTON_STONE, newMeta);
 		    if (_world.tickScheduler)
@@ -467,7 +467,7 @@ void RegisterRedstoneBehaviors() {
 	                                                               Cardinal::Value _face, BlockType _blockId,
 	                                                               uint8_t /*_meta*/) -> bool {
 		const auto dir = Cardinal::FromAngle(_placer.rotationYaw);
-		const uint8_t meta = GetMetaFromDirection(BLOCK_REDSTONE_REPEATER_OFF, dir);
+		const BlockMeta meta = GetMetaFromDirection(BLOCK_REDSTONE_REPEATER_OFF, dir);
 		const Int3 target = CanPlace(_world, _pos, _placer, _face, _blockId, meta);
 		if (target == Int3{ -1, -1, -1 })
 			return false;
@@ -504,8 +504,8 @@ void RegisterRedstoneBehaviors() {
 			BreakAndDropBlock(_world, _pos);
 			return;
 		}
-		auto meta = _world.GetMetadata(_pos);
-		auto thisBlock = _world.GetBlockId(_pos);
+		BlockMeta meta = _world.GetMetadata(_pos);
+		BlockType thisBlock = _world.GetBlockId(_pos);
 		bool inputPowered = RedstoneManager::IsRepeaterInputPowered(_world, _pos, meta);
 		bool isPoweredRepeater = _world.GetBlockId(_pos) ==
 		                         BLOCK_REDSTONE_REPEATER_ON; // Powered repeater calls this function too
@@ -570,7 +570,7 @@ void RegisterRedstoneBehaviors() {
 		if (!_world.IsBlockNormalCube(_pos.WithOffset(Cardinal::Opposite(_face))))
 			return false;
 
-		uint8_t meta = GetMetaFromDirection(BLOCK_LEVER, _face);
+		BlockMeta meta = GetMetaFromDirection(BLOCK_LEVER, _face);
 		if (_face == Cardinal::Value::Up)
 			meta = 5 + _world.rand.NextInt(2);
 
@@ -609,7 +609,7 @@ void RegisterRedstoneBehaviors() {
 
 	blockBehaviors[BLOCK_LEVER].onBlockClicked = [](WorldManager& _world, Int3 _pos,
 	                                                PlayerSession* /*_triggeringSession*/) -> void {
-		auto newMeta = _world.GetMetadata(_pos) ^ 0b1000;
+		BlockMeta newMeta = _world.GetMetadata(_pos) ^ 0b1000;
 		_world.SetMeta(_pos, newMeta);
 		NotifyAttachedSupportBlock(_world, _pos, BLOCK_LEVER, newMeta);
 		//if (_world.onWorldEvent)
@@ -621,14 +621,14 @@ void RegisterRedstoneBehaviors() {
 		return false;
 	},
 	blockBehaviors[BLOCK_LEVER].onBlockRemoval = [](WorldManager& _world, Int3 _pos) -> void {
-		const uint8_t meta = _world.GetMetadata(_pos);
+		const BlockMeta meta = _world.GetMetadata(_pos);
 		if (!(meta & 0b1000))
 			return;
 		_world.NotifyNeighborsOfUpdate(_pos, BLOCK_LEVER);
 		NotifyAttachedSupportBlock(_world, _pos, BLOCK_LEVER, meta);
 	};
 	blockBehaviors[BLOCK_BUTTON_STONE].onBlockRemoval = [](WorldManager& _world, Int3 _pos) -> void {
-		const uint8_t meta = _world.GetMetadata(_pos);
+		const BlockMeta meta = _world.GetMetadata(_pos);
 		if (!(meta & 0b1000))
 			return;
 		_world.NotifyNeighborsOfUpdate(_pos, BLOCK_BUTTON_STONE);
@@ -673,7 +673,7 @@ void RegisterRedstoneBehaviors() {
 	blockBehaviors[BLOCK_REDSTONE_REPEATER_OFF].onBlockActivated = [](WorldManager& _world, Int3 _pos,
 	                                                                  PlayerSession* /*_triggeringSession*/) -> bool {
 		// Increase and loop delay
-		auto meta = _world.GetMetadata(_pos);
+		BlockMeta meta = _world.GetMetadata(_pos);
 		int delay = (meta & 12) >> 2;
 		delay = (delay + 1) << 2 & 12;
 		_world.SetMeta(_pos, delay | (meta & 3));
@@ -686,7 +686,7 @@ void RegisterRedstoneBehaviors() {
 
 	// Wooden Pressure Plate
 	blockBehaviors[BLOCK_PRESSURE_PLATE_WOOD].onBlockRemoval = [](WorldManager& _world, Int3 _pos) -> void {
-		auto meta = _world.GetMetadata(_pos);
+		BlockMeta meta = _world.GetMetadata(_pos);
 		if (meta > 0) {
 			_world.NotifyNeighborsOfUpdate(_pos, BLOCK_PRESSURE_PLATE_WOOD);
 			_world.NotifyNeighborsOfUpdate(_pos.WithOffset(Cardinal::Value::Down), BLOCK_PRESSURE_PLATE_WOOD);
@@ -717,14 +717,14 @@ void RegisterRedstoneBehaviors() {
 
 	blockBehaviors[BLOCK_PRESSURE_PLATE_WOOD].onEntityCollidedWithBlock = [](WorldManager& _world, Int3 _pos,
 	                                                                         Entity& /*_entity*/) -> void {
-		auto meta = _world.GetMetadata(_pos);
+		BlockMeta meta = _world.GetMetadata(_pos);
 		if (meta != 1)
 			SetPressurePlateState(_world, _pos, BLOCK_PRESSURE_PLATE_WOOD);
 	};
 
 	// Stone Pressure Plate
 	blockBehaviors[BLOCK_PRESSURE_PLATE_STONE].onBlockRemoval = [](WorldManager& _world, Int3 _pos) -> void {
-		auto meta = _world.GetMetadata(_pos);
+		BlockMeta meta = _world.GetMetadata(_pos);
 		if (meta > 0) {
 			_world.NotifyNeighborsOfUpdate(_pos, BLOCK_PRESSURE_PLATE_STONE);
 			_world.NotifyNeighborsOfUpdate(_pos.WithOffset(Cardinal::Value::Down), BLOCK_PRESSURE_PLATE_STONE);
@@ -755,7 +755,7 @@ void RegisterRedstoneBehaviors() {
 
 	blockBehaviors[BLOCK_PRESSURE_PLATE_STONE].onEntityCollidedWithBlock = [](WorldManager& _world, Int3 _pos,
 	                                                                          Entity& /*_entity*/) -> void {
-		auto meta = _world.GetMetadata(_pos);
+		BlockMeta meta = _world.GetMetadata(_pos);
 		if (meta != 1)
 			SetPressurePlateState(_world, _pos, BLOCK_PRESSURE_PLATE_STONE);
 	};

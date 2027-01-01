@@ -73,7 +73,7 @@ void LargeChestInventoryInteraction::OnRightClick(int _slot) {
 
 void LargeChestInventoryInteraction::OnShiftClick(int _slot) {
 	MergeInventories();
-	auto stack = sharedInventory.GetStackInSlot(_slot);
+	ItemStack* stack = sharedInventory.GetStackInSlot(_slot);
 	if (!stack)
 		return;
 

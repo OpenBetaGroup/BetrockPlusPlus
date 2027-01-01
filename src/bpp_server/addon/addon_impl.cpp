@@ -159,8 +159,8 @@ bp_player* EntityToPlayer(bp_entity* _entity) {
 bp_block GetBlock(bp_world* _world, bp_block_pos _pos) {
 	auto world = reinterpret_cast<WorldManager*>(_world);
 	Int3 blockPos{ _pos.x, _pos.y, _pos.z };
-	auto id = world->GetBlockId(blockPos);
-	auto meta = world->GetMetadata(blockPos);
+	BlockType id = world->GetBlockM(blockPos);
+	BlockMeta meta = world->GetMetadata(blockPos);
 	return bp_block{ .id = id, .meta = meta };
 }
 

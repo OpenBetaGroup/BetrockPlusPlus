@@ -22,7 +22,7 @@ static uint8_t CombinedLight(const Chunk& _chunk, UInt8_3 _local, uint8_t _skyOf
 
 uint8_t WorldManager::GetBlockLightValue(Int3 _wpos, bool _offsetNonFullBlocks) {
 	if (_offsetNonFullBlocks) {
-		auto blockId = GetBlockId(_wpos);
+		BlockType blockId = GetBlockId(_wpos);
 		if (blockId == BLOCK_SLAB || blockId == BLOCK_FARMLAND || blockId == BLOCK_STAIRS_WOOD ||
 		    blockId == BLOCK_STAIRS_COBBLESTONE) {
 			return std::max({ GetBlockLightValue(_wpos.WithOffset(Cardinal::Value::Up), false),

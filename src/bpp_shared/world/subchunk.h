@@ -6,6 +6,7 @@
 */
 
 #pragma once
+#include "base_types.h"
 #include "blocks.h"
 #include "constants.h"
 #include "helpers/packed_array.h"
@@ -58,7 +59,7 @@ struct SubChunk {
 	inline BlockType GetBlock(int _idx) const {
 		return blocks ? blocks->types[size_t(_idx)] : blockFill;
 	}
-	inline uint8_t GetMeta(int _idx) const {
+	inline BlockMeta GetMeta(int _idx) const {
 		return meta ? meta->Get(_idx) : metaFill;
 	}
 	inline uint8_t GetBlockLight(int _idx) const {

@@ -232,7 +232,7 @@ void ServerBlock::Initialize() {
 		if (_world.dimension->id != Dimension::Overworld && Gamerule::Get<bool>(Gamerule::Id::NetherBedsExplode)) {
 			// TODO: Probably deduplicate this via blockBehaviors[BLOCK_BED].onBlockDestroyedByPlayer
 			Int3 headPos = _position;
-			uint8_t meta = _world.GetMetadata(headPos);
+			BlockMeta meta = _world.GetMetadata(headPos);
 			if (!(meta & 0b1000)) {
 				Cardinal::Value dir = GetDirectionFromMeta(BLOCK_BED, meta);
 				headPos.Offset(dir);
@@ -259,7 +259,7 @@ void ServerBlock::Initialize() {
 		}
 		// If not head, but foot, move to headboard
 		{
-			uint8_t meta = _world.GetMetadata(_position);
+			BlockMeta meta = _world.GetMetadata(_position);
 			if (!(meta & 0b1000)) {
 				Cardinal::Value dir = GetDirectionFromMeta(BLOCK_BED, meta);
 				_position.Offset(dir);

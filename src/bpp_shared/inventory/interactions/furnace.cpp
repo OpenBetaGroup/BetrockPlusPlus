@@ -127,7 +127,7 @@ void FurnaceInventoryInteraction::OnShiftClick(int _slot) {
 		return;
 	}
 
-	auto stack = sharedInventory.GetStackInSlot(_slot);
+	ItemStack* stack = sharedInventory.GetStackInSlot(_slot);
 	if (!stack)
 		return;
 

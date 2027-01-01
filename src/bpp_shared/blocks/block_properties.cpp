@@ -28,7 +28,7 @@ BlockProperties blockProperties[BLOCK_MAX] = {};
 
 // Behavior helper functions
 bool CanFallAt(WorldAccess& _world, Int3 _position) {
-	auto block = _world.GetBlockId(_position);
+	BlockType block = _world.GetBlockId(_position);
 	if (block == BLOCK_AIR)
 		return true;
 	if (block == BLOCK_FIRE)
@@ -43,7 +43,7 @@ void BreakAndDropBlock(WorldManager& _world, Int3 _pos) {
 	BlockType blockId = _world.GetBlockId({ _pos.x, _pos.y, _pos.z });
 	if (blockId == BLOCK_AIR)
 		return;
-	uint8_t meta = _world.GetMetadata({ _pos.x, _pos.y, _pos.z });
+	BlockMeta meta = _world.GetMetadata({ _pos.x, _pos.y, _pos.z });
 	_world.SetBlock({ _pos.x, _pos.y, _pos.z }, BLOCK_AIR);
 
 	std::vector<ItemStack> drops = Blocks::GetBlockDrops(blockId, meta, _world.rand);
@@ -65,7 +65,7 @@ void BreakAndDropBlockWithChance(WorldManager& _world, Int3 _pos, float _chance)
 	BlockType blockId = _world.GetBlockId({ _pos.x, _pos.y, _pos.z });
 	if (blockId == BLOCK_AIR)
 		return;
-	uint8_t meta = _world.GetMetadata({ _pos.x, _pos.y, _pos.z });
+	BlockMeta meta = _world.GetMetadata({ _pos.x, _pos.y, _pos.z });
 	_world.SetBlock({ _pos.x, _pos.y, _pos.z }, BLOCK_AIR);
 
 	DropBlockItemsWithChance(_world, _pos, blockId, meta, _chance);
@@ -114,7 +114,7 @@ void DropItemAt(WorldManager& _world, Int3 _pos, Items::Id _id, ItemAmount _coun
 }
 
 bool CanSugarcaneSurviveAt(WorldAccess& _world, Int3 _pos) {
-	auto belowBlock = _world.GetBlockId({ _pos.x, _pos.y - 1, _pos.z });
+	BlockType belowBlock = _world.GetBlockId({ _pos.x, _pos.y - 1, _pos.z });
 	if (belowBlock == BLOCK_SUGARCANE)
 		return true;
 	if (belowBlock != BLOCK_GRASS && belowBlock != BLOCK_DIRT)
@@ -124,7 +124,7 @@ bool CanSugarcaneSurviveAt(WorldAccess& _world, Int3 _pos) {
 	for (int i = 0; i < 4; i++) {
 		int dx = d[i];
 		int dz = d[3 - i];
-		auto adjacentBlock = _world.GetBlockId({ _pos.x + dx, _pos.y - 1, _pos.z + dz });
+		BlockType adjacentBlock = _world.GetBlockId({ _pos.x + dx, _pos.y - 1, _pos.z + dz });
 		if (adjacentBlock == BLOCK_WATER_FLOWING || adjacentBlock == BLOCK_WATER_STILL)
 			return true;
 	}
@@ -140,9 +140,9 @@ bool CanCropsSurviveAt(WorldAccess& _world, Int3 _pos) {
 }
 
 bool CanGenericPlantSurviveAt(WorldAccess& _world, Int3 _pos) {
-	auto lightLevel = _world.GetBlockLightRaw(_pos);
+	uint8_t lightLevel = _world.GetBlockLightRaw(_pos);
 	bool canSeeSky = _world.CanBlockSeeSky(_pos);
-	auto belowBlock = _world.GetBlockId({ _pos.x, _pos.y - 1, _pos.z });
+	BlockType belowBlock = _world.GetBlockId({ _pos.x, _pos.y - 1, _pos.z });
 	bool canGrowOnBlock = belowBlock == BLOCK_FARMLAND || belowBlock == BLOCK_DIRT || belowBlock == BLOCK_GRASS;
 	return (lightLevel >= 8 || canSeeSky) && canGrowOnBlock;
 }
@@ -150,8 +150,8 @@ bool CanGenericPlantSurviveAt(WorldAccess& _world, Int3 _pos) {
 bool CanMushroomSurviveAt(WorldAccess& _world, Int3 _pos) {
 	if (_pos.y < 0 || _pos.y >= CHUNK_HEIGHT)
 		return false;
-	auto lightLevel = _world.GetBlockLightRaw(_pos);
-	auto belowBlock = _world.GetBlockId({ _pos.x, _pos.y - 1, _pos.z });
+	uint8_t lightLevel = _world.GetBlockLightRaw(_pos);
+	BlockType belowBlock = _world.GetBlockId({ _pos.x, _pos.y - 1, _pos.z });
 	bool canGrowOnBlock = blockProperties[belowBlock].isOpaqueCube;
 	return lightLevel < 13 && canGrowOnBlock;
 }
@@ -167,7 +167,7 @@ bool CanCactusSurviveAt(WorldAccess& _world, Int3 _pos) {
 			break;
 		}
 	}
-	auto belowBlock = _world.GetBlockId({ _pos.x, _pos.y - 1, _pos.z });
+	BlockType belowBlock = _world.GetBlockId({ _pos.x, _pos.y - 1, _pos.z });
 	bool canGrowOnBlock = belowBlock == BLOCK_CACTUS || belowBlock == BLOCK_SAND;
 	return canGrowOnBlock && adjacentBlocksClear;
 }

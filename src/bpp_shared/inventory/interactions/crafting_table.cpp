@@ -108,7 +108,7 @@ void CraftingTableInventoryInteraction::ShiftClickResult() {
 }
 
 void CraftingTableInventoryInteraction::ShiftClickOther(int _slot) {
-	auto stack = sharedInventory.GetStackInSlot(_slot);
+	ItemStack* stack = sharedInventory.GetStackInSlot(_slot);
 	if (!stack)
 		return;
 

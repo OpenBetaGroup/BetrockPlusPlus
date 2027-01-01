@@ -325,7 +325,7 @@ void MineBlock(Packet::MineBlock& _pkt, PlayerSessionMP& _session, WorldManager&
 		return;
 	}
 	case PacketData::MineStatus::DIGGING_FINISHED: {
-		auto newBlockId = _world.GetBlockId(packetPos);
+		BlockType newBlockId = _world.GetBlockId(packetPos);
 
 		if (!_session.pendingBlockBreak.has_value() || _session.pendingBlockBreak->lastBlockPos != packetPos) {
 			resyncBlock(packetPos);
@@ -395,7 +395,7 @@ void PlaceBlock(Packet::PlaceBlock& _pkt, PlayerSessionMP& _session, WorldManage
 		return;
 
 	// Block interactions
-	auto block = _world.GetBlockId(position);
+	BlockType block = _world.GetBlockId(position);
 
 	auto resyncBlock = [&](Int3 _pos) {
 		if (!_world.onBlockUpdate)
@@ -614,7 +614,7 @@ void SetHotbarSlot(Packet::SetHotbarSlot& _pkt, PlayerSessionMP& _session) {
 	if (_pkt.slot < 0 || _pkt.slot >= 9)
 		return;
 	// Update previously held item
-	auto previousHeldItem = _session.inventory.GetHeldItem();
+	ItemStack* previousHeldItem = _session.inventory.GetHeldItem();
 	if (previousHeldItem)
 		if (auto fn = Items::itemBehavior[previousHeldItem->id].onStopHolding) {
 			fn(previousHeldItem);
@@ -623,7 +623,7 @@ void SetHotbarSlot(Packet::SetHotbarSlot& _pkt, PlayerSessionMP& _session) {
 	_session.inventory.activeHotbarSlot = _pkt.slot;
 	// Update held item start holding
 	// TODO: This doesn't update when an item is given or picked up!!!!
-	auto heldItem = _session.inventory.GetHeldItem();
+	ItemStack* heldItem = _session.inventory.GetHeldItem();
 	if (heldItem)
 		if (auto fn = Items::itemBehavior[heldItem->id].onStartHolding) {
 			fn(heldItem, _session);
@@ -687,7 +687,7 @@ void ClickSlot(Packet::ClickSlot& _pkt, PlayerSessionMP& _session) {
 		ItemStack empty{ Items::Id::INVALID };
 		if (!_interaction || !_interaction->inventory)
 			return;
-		auto expected = _interaction->inventory->GetStackInSlot(_pkt.slotId);
+		ItemStack* expected = _interaction->inventory->GetStackInSlot(_pkt.slotId);
 		ItemStack& slotItem = expected ? *expected : empty;
 		if (slotItem.id != _pkt.item.id || slotItem.data != _pkt.item.data || slotItem.count != _pkt.item.count) {
 			sendFailAndLock();

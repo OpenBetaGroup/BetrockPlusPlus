@@ -100,7 +100,7 @@ void ItemEntity::Tick() {
 		int bx = MathHelper::FloorDouble(position.x);
 		int by = MathHelper::FloorDouble(collider.minY) - 1;
 		int bz = MathHelper::FloorDouble(position.z);
-		auto blockId = world->GetBlockId({ bx, by, bz });
+		BlockType blockId = world->GetBlockId({ bx, by, bz });
 		belowBlock = Blocks::blockProperties[blockId];
 
 		if (blockId > BLOCK_AIR)

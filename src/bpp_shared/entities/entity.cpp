@@ -132,14 +132,14 @@ void Entity::OnCollideWithPlayer(PlayerEntity& /*_entity*/) {
 }
 
 float Entity::GetEntityBrightnessValue() {
-	auto fd = MathHelper::FloorDouble;
-	int x = fd(position.x);
+	int x = MathHelper::FloorDouble(position.x);
 	double offset = (collider.maxY - collider.minY) * 0.66;
-	int y = fd(position.y - double(this->yOffset) + offset);
-	int z = fd(position.z);
-	if (this->world->AABBinValidChunks({ double(fd(collider.minX)), double(fd(collider.minY)),
-	                                     double(fd(collider.minZ)), double(fd(collider.maxX)),
-	                                     double(fd(collider.maxY)), double(fd(collider.maxZ)) })) {
+	int y = MathHelper::FloorDouble(position.y - double(this->yOffset) + offset);
+	int z = MathHelper::FloorDouble(position.z);
+	if (this->world->AABBinValidChunks(
+	        { double(MathHelper::FloorDouble(collider.minX)), double(MathHelper::FloorDouble(collider.minY)),
+			  double(MathHelper::FloorDouble(collider.minZ)), double(MathHelper::FloorDouble(collider.maxX)),
+			  double(MathHelper::FloorDouble(collider.maxY)), double(MathHelper::FloorDouble(collider.maxZ)) })) {
 		float brightness = Lighting::BrightnessArray[this->world->GetBlockLightValue({ x, y, z })];
 		if (brightness < this->entityBrightness) {
 			brightness = this->entityBrightness;
@@ -208,8 +208,8 @@ void Entity::UpdateEntityPhysicsState() {
 }
 
 bool Entity::IsWet() {
-	auto fd = MathHelper::FloorDouble;
-	return inWater || world->CanRainHitSpot({ fd(position.x), fd(position.y), fd(position.z) });
+	return inWater || world->CanRainHitSpot({ MathHelper::FloorDouble(position.x), MathHelper::FloorDouble(position.y),
+	                                          MathHelper::FloorDouble(position.z) });
 }
 
 void Entity::MountEntity(std::shared_ptr<Entity> _entity) {
@@ -494,18 +494,18 @@ void Entity::Move(Vec3& _velocity) {
 	UpdateFallState(_velocity.y);
 
 	// Scan each block this entity overlaps so we can trigger collided with code
-	auto minX = MathHelper::FloorDouble(collider.minX + 0.001);
-	auto minY = MathHelper::FloorDouble(collider.minY + 0.001);
-	auto minZ = MathHelper::FloorDouble(collider.minZ + 0.001);
-	auto maxX = MathHelper::FloorDouble(collider.maxX - 0.001);
-	auto maxY = MathHelper::FloorDouble(collider.maxY - 0.001);
-	auto maxZ = MathHelper::FloorDouble(collider.maxZ - 0.001);
+	int32_t minX = MathHelper::FloorDouble(collider.minX + 0.001);
+	int32_t minY = MathHelper::FloorDouble(collider.minY + 0.001);
+	int32_t minZ = MathHelper::FloorDouble(collider.minZ + 0.001);
+	int32_t maxX = MathHelper::FloorDouble(collider.maxX - 0.001);
+	int32_t maxY = MathHelper::FloorDouble(collider.maxY - 0.001);
+	int32_t maxZ = MathHelper::FloorDouble(collider.maxZ - 0.001);
 	if (world->AABBinValidChunks(
 	        { double(minX), double(minY), double(minZ), double(maxX), double(maxY), double(maxZ) })) {
 		for (int x = minX; x <= maxX; x++) {
 			for (int y = minY; y <= maxY; y++) {
 				for (int z = minZ; z <= maxZ; z++) {
-					auto blockId = world->GetBlockId({ x, y, z });
+					BlockType blockId = world->GetBlockId({ x, y, z });
 					auto function = Blocks::blockBehaviors[blockId < 0 ? 0 : blockId].onEntityCollidedWithBlock;
 					if (blockId > 0 && function) {
 						function(*world, { x, y, z }, *this);

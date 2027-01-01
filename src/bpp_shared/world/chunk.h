@@ -186,7 +186,7 @@ struct Chunk {
 			return BLOCK_AIR;
 		return subChunks[size_t(_pos.y >> 4)].GetBlock(SubChunk::LocalIndex(_pos));
 	}
-	inline uint8_t GetMeta(UInt8_3 _pos) const {
+	inline BlockMeta GetMeta(UInt8_3 _pos) const {
 		if (!InBounds(_pos.y))
 			return 0;
 		return subChunks[size_t(_pos.y >> 4)].GetMeta(SubChunk::LocalIndex(_pos));

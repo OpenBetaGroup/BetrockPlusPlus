@@ -105,7 +105,7 @@ struct Inventory {
 		// Try and merge into an already existing stack of the same type if this item is stackable
 		if (Items::IsStackable(_stack.id)) {
 			for (int i = _reverse ? end : start; _reverse ? i >= start : i <= end; _reverse ? i-- : i++) {
-				auto slot = GetStackInSlot(i);
+				ItemStack* slot = GetStackInSlot(i);
 				if (!slot)
 					continue;
 				if (slot->id == _stack.id && (!Items::HasSubtypes(_stack.id) || slot->data == _stack.data)) {
@@ -130,7 +130,7 @@ struct Inventory {
 
 		// We couldn't merge into existing items so just try and find an empty slot
 		for (int i = _reverse ? end : start; _reverse ? i >= start : i <= end; _reverse ? i-- : i++) {
-			auto slot = GetStackInSlot(i);
+			ItemStack* slot = GetStackInSlot(i);
 			if (!slot) {
 				ItemStack newStack = _stack;
 				this->SetInventorySlotContents(i, &newStack);
@@ -153,7 +153,7 @@ struct Inventory {
 		// Try and merge into an already existing stack of the same type if this item is stackable
 		if (Items::IsStackable(_stack.id)) {
 			for (int i = _reverse ? end : start; _reverse ? i >= start : i <= end; _reverse ? i-- : i++) {
-				auto slot = GetStackInSlot(i);
+				ItemStack* slot = GetStackInSlot(i);
 				if (!slot)
 					continue;
 				if (slot->id == _stack.id && (!Items::HasSubtypes(_stack.id) || slot->data == _stack.data)) {

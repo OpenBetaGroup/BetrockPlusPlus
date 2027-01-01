@@ -25,7 +25,7 @@ BlockType WorldManager::GetBlockId(Int3 _wpos) {
 	return chunk->GetBlock({ uint8_t(_wpos.x & 15), uint8_t(_wpos.y), uint8_t(_wpos.z & 15) });
 }
 
-uint8_t WorldManager::GetMetadata(Int3 _wpos) {
+BlockMeta WorldManager::GetMetadata(Int3 _wpos) {
 	if (!InBounds(_wpos.y))
 		return 0;
 	auto* chunk = GetChunkRaw({ _wpos.x >> 4, _wpos.z >> 4 });
@@ -87,8 +87,8 @@ void WorldManager::SetMeta(const Int3 _wpos, const uint8_t _metadata, const bool
 	if (!IsChunkValid(chunk))
 		return;
 	UInt8_3 local{ uint8_t(_wpos.x & 15), uint8_t(_wpos.y), uint8_t(_wpos.z & 15) };
-	auto oldMeta = chunk->GetMeta(local);
-	auto blockId = chunk->GetBlock(local);
+	BlockMeta oldMeta = chunk->GetMeta(local);
+	BlockType blockId = chunk->GetBlock(local);
 	chunk->SetMeta(local, _metadata);
 
 	// Update our neighbors
@@ -132,8 +132,8 @@ void WorldManager::SetBlock(const Int3 _wpos, const BlockType _blockType, const 
 	// Get the local coordinates of this block within the chunk, and check what block we're replacing
 	const UInt8_2 localXz{ uint8_t(_wpos.x & 15), uint8_t(_wpos.z & 15) };
 	const UInt8_3 local{ localXz.x, uint8_t(_wpos.y), localXz.z };
-	const auto oldBlock = chunk->GetBlock(local);
-	const auto oldMeta = chunk->GetMeta(local);
+	const BlockType oldBlock = chunk->GetBlock(local);
+	const BlockMeta oldMeta = chunk->GetMeta(local);
 
 	// If nothing changed dont do any updates
 	if (oldBlock == _blockType && oldMeta == _metadata)
@@ -238,8 +238,8 @@ void WorldManager::SetBlock(const Int3 _wpos, const BlockType _blockType, const 
 	}
 
 	// Callback for the client and server to know about this block update
-	const auto newBlock = chunk->GetBlock(local);
-	const auto newMeta = chunk->GetMeta(local);
+	const BlockType newBlock = chunk->GetBlock(local);
+	const BlockMeta newMeta = chunk->GetMeta(local);
 	if (onBlockUpdate &&
 	    (oldBlock != newBlock || (oldMeta != newMeta && Blocks::blockProperties[newBlock].notifySelfOnMetaChange)))
 		onBlockUpdate(PendingBlock{ .block{ newBlock, newMeta },
@@ -259,7 +259,7 @@ void WorldManager::NotifyNeighborsOfUpdate(Int3 _globalPos, BlockType _blockId) 
 
 	for (auto dir : dirs) {
 		Int3 newPos = _globalPos.WithOffset(dir);
-		auto block = GetBlockId(newPos);
+		BlockType block = GetBlockId(newPos);
 		if (auto updateFunction = Blocks::blockBehaviors[block].onNeighborBlockChange)
 			updateFunction(*this, newPos, _blockId);
 	}

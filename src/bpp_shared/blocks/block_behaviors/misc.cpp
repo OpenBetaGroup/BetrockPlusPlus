@@ -48,7 +48,7 @@ static bool EatCake(WorldManager& _world, Int3 _pos, PlayerSession* _triggeringS
 		return false;
 	if (_triggeringSession->entity->health >= _triggeringSession->entity->maxHealth)
 		return false;
-	auto meta = _world.GetMetadata(_pos);
+	BlockMeta meta = _world.GetMetadata(_pos);
 	if (meta >= 6) {
 		_world.SetBlock(_pos, BLOCK_AIR);
 		return false;
@@ -168,8 +168,8 @@ void RegisterMiscBehaviors() {
 	blockBehaviors[BLOCK_SLAB].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
 	                                              Cardinal::Value _face, BlockType _blockId, uint8_t _meta) -> bool {
 		auto sourcePos = _pos.WithOffset(Cardinal::Opposite(_face));
-		auto sourceBlock = _world.GetBlockId(sourcePos);
-		auto sourceMeta = _world.GetMetadata(sourcePos);
+		BlockType sourceBlock = _world.GetBlockId(sourcePos);
+		BlockMeta sourceMeta = _world.GetMetadata(sourcePos);
 		if (sourceBlock == BLOCK_SLAB && _face == Cardinal::Value::Up && sourceMeta == _meta) {
 			// Vanilla does this weird but this seems to match its behavior
 			auto slabPlacePos = CanPlace(_world, _pos, _placer, _face, BLOCK_SLAB, _meta);
@@ -325,7 +325,7 @@ void RegisterMiscBehaviors() {
 	blockBehaviors[BLOCK_TNT].onBlockDestroyedByPlayer = [](WorldManager& _world, Int3 _pos,
 	                                                        Entity& _destroyer) -> void {
 		auto& player = static_cast<PlayerEntity&>(_destroyer);
-		auto heldItem = player.GetHeldItem();
+		ItemStack* heldItem = player.GetHeldItem();
 
 		if (heldItem && heldItem->id == Items::Id::FLINT_AND_STEEL) {
 			_world.SetBlock(_pos, BLOCK_AIR);

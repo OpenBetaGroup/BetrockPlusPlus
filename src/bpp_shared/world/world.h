@@ -159,7 +159,7 @@ public:
 	}
 
 	BlockType GetBlockId(Int3 _wpos) override;
-	uint8_t GetMetadata(Int3 _wpos);
+	BlockMeta GetMetadata(Int3 _wpos);
 	void SetBlock(const Int3 _wpos, const BlockType _blockType, const uint8_t _metadata = 0,
 	              const bool _keepTileEntity = false, const bool _updateNeighbors = true) override;
 	// Replaces the block id and metadata without lighting, callbacks or neighbour updates

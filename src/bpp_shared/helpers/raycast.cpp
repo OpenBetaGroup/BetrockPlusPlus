@@ -19,7 +19,7 @@ RayCastResult Raycast(WorldManager& _world, Vec3 _startPos, Vec3 _endPos, RayCas
 		BlockType id = _world.GetBlockId(_pos);
 		if (id == BlockType::BLOCK_AIR)
 			return false;
-		uint8_t meta = _world.GetMetadata(_pos);
+		BlockMeta meta = _world.GetMetadata(_pos);
 
 		if (_ignoreNonCollidable && Blocks::blockBehaviors[id].getCollider(meta).IsEmpty())
 			return false;

@@ -67,7 +67,7 @@ void FishingBobberEntity::Tick() {
 		return;
 	}
 
-	auto heldStack = player->GetHeldItem();
+	ItemStack* heldStack = player->GetHeldItem();
 
 	// detach if player has died/bad held item/moved too far
 	if (player->isDead || !heldStack || heldStack->id != Items::Id::FISHING_ROD ||

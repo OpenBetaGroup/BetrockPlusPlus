@@ -227,7 +227,7 @@ Blocks::RailShape RailManager::DetermineRailShapeWithAddition(WorldManager& _wor
 }
 
 bool RailManager::IsRailPowered(WorldManager& _world, Int3 _pos) {
-	auto block = _world.GetBlockId(_pos);
+	BlockType block = _world.GetBlockId(_pos);
 	if (block == BLOCK_RAIL_POWERED)
 		return _world.GetMetadata(_pos) & 0b1000;
 	return false;
@@ -250,7 +250,7 @@ static bool IsFeedingRail(WorldManager& _world, Int3 _pos, bool _forward, int _d
 	if (_world.GetBlockId(_pos) != BLOCK_RAIL_POWERED)
 		return false;
 
-	uint8_t meta = _world.GetMetadata(_pos);
+	BlockMeta meta = _world.GetMetadata(_pos);
 	int shape = meta & 7;
 
 	// Must run along the same axis as us (vanilla doesn't care whether the track actually connects)
@@ -340,7 +340,7 @@ void RailManager::UpdateRailPower(WorldManager& _world, Int3 _pos, BlockType _bl
 	if (_block != BLOCK_RAIL_POWERED)
 		return;
 
-	uint8_t meta = _world.GetMetadata(_pos);
+	BlockMeta meta = _world.GetMetadata(_pos);
 	uint8_t shape = meta & 7;
 
 	bool shouldBePowered = IsRailDirectlyPowered(_world, _pos) || SearchPoweredLine(_world, _pos, meta, true, 0) ||
@@ -357,16 +357,16 @@ void RailManager::UpdateRailPower(WorldManager& _world, Int3 _pos, BlockType _bl
 		_world.NotifyNeighborsOfUpdate(_pos.WithOffset(Cardinal::Value::Up), BLOCK_RAIL_POWERED);
 }
 
-static uint8_t EncodeMeta(WorldManager& _world, Int3 _pos, BlockType _block, Blocks::RailShape _shape) {
-	uint8_t oldMeta = _world.GetMetadata(_pos);
+static BlockMeta EncodeMeta(WorldManager& _world, Int3 _pos, BlockType _block, Blocks::RailShape _shape) {
+	BlockMeta oldMeta = _world.GetMetadata(_pos);
 	uint8_t poweredBit = (_block != BLOCK_RAIL) ? (oldMeta & 0x8) : 0;
 	return static_cast<uint8_t>(_shape) | poweredBit;
 }
 
 void RailManager::RefreshRail(WorldManager& _world, Int3 _pos, BlockType _block, bool _forceWrite) {
-	uint8_t oldMeta = _world.GetMetadata(_pos);
+	BlockMeta oldMeta = _world.GetMetadata(_pos);
 	auto newShape = DetermineRailShape(_world, _pos, _block);
-	uint8_t newMeta = EncodeMeta(_world, _pos, _block, newShape);
+	BlockMeta newMeta = EncodeMeta(_world, _pos, _block, newShape);
 
 	if (!_forceWrite && newMeta == oldMeta)
 		return;
@@ -381,9 +381,9 @@ void RailManager::RefreshRail(WorldManager& _world, Int3 _pos, BlockType _block,
 		if (!CanConnect(_world, _pos, dir))
 			continue;
 
-		auto neighborBlock = _world.GetBlockId(neighborPos);
+		BlockType neighborBlock = _world.GetBlockId(neighborPos);
 		auto neighborShape = DetermineRailShapeWithAddition(_world, neighborPos, neighborBlock, Cardinal::Opposite(dir));
-		uint8_t neighborMeta = EncodeMeta(_world, neighborPos, neighborBlock, neighborShape);
+		BlockMeta neighborMeta = EncodeMeta(_world, neighborPos, neighborBlock, neighborShape);
 		_world.SetMeta(neighborPos, neighborMeta);
 
 		if (neighborBlock == BLOCK_RAIL_POWERED)

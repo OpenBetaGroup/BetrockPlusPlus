@@ -64,7 +64,7 @@ static void RegisterFlammable(BlockType _block, int _encouragement, int _ability
 }
 
 static int GetChanceToEncourageFire(WorldManager& _world, Int3 _pos, int _min) {
-	auto thisBlock = _world.GetBlockId(_pos);
+	BlockType thisBlock = _world.GetBlockId(_pos);
 	auto found = flammables.find(thisBlock);
 
 	int chance = found == flammables.end() ? 0 : found->second.encouragement;
@@ -89,7 +89,7 @@ static int GetChanceOfNeighborsEncouragingFire(WorldManager& _world, Int3 _pos) 
 static void TryCatchBlockOnFire(WorldManager& _world, Int3 _pos, int _chance, uint8_t _meta) {
 	if (!Gamerule::Get<bool>(Gamerule::Id::FireSpread))
 		return;
-	auto thisBlock = _world.GetBlockId(_pos);
+	BlockType thisBlock = _world.GetBlockId(_pos);
 	auto found = flammables.find(thisBlock);
 
 	int ability = found == flammables.end() ? 0 : found->second.abilityToCatch;
@@ -176,7 +176,7 @@ void RegisterFireBehaviors() {
 			return;
 		}
 
-		const int meta = _world.GetMetadata(_pos);
+		const BlockMeta meta = _world.GetMetadata(_pos);
 		if (meta < 15)
 			_world.SetMeta(_pos, meta + _random.NextInt(3) / 2, /*updateNeighbors*/ false);
 

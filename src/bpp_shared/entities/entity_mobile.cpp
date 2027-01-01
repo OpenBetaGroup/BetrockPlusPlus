@@ -71,8 +71,8 @@ std::optional<Tag> MobileEntity::SerializeToNbt() {
 }
 
 bool MobileEntity::IsOnLadder() {
-	auto fd = MathHelper::FloorDouble;
-	return world->GetBlockId({ fd(position.x), fd(collider.minY), fd(position.z) }) == BLOCK_LADDER;
+	return world->GetBlockId({ MathHelper::FloorDouble(position.x), MathHelper::FloorDouble(collider.minY),
+	                           MathHelper::FloorDouble(position.z) }) == BLOCK_LADDER;
 }
 
 void MobileEntity::SetGoal(std::optional<Int3> _goal, float _maxDistance) {
@@ -81,8 +81,8 @@ void MobileEntity::SetGoal(std::optional<Int3> _goal, float _maxDistance) {
 		currentPathIdx = 0;
 		return;
 	}
-	auto fd = MathHelper::FloorDouble;
-	Int3 start = { fd(collider.minX), fd(collider.minY), fd(collider.minZ) };
+	Int3 start = { MathHelper::FloorDouble(collider.minX), MathHelper::FloorDouble(collider.minY),
+	               MathHelper::FloorDouble(collider.minZ) };
 	currentPath = pathFinder.FindPath(start, *_goal, width, height, _maxDistance);
 	currentPathIdx = 0;
 }
@@ -212,9 +212,9 @@ void MobileEntity::TickPhysics() {
 
 		if (onGround) {
 			friction = 0.546f;
-			auto newBelowBlock = world->GetBlockId({ MathHelper::FloorDouble(position.x),
-			                                         MathHelper::FloorDouble(position.y) - 1,
-			                                         MathHelper::FloorDouble(position.z) });
+			BlockType newBelowBlock = world->GetBlockId({ MathHelper::FloorDouble(position.x),
+			                                              MathHelper::FloorDouble(position.y) - 1,
+			                                              MathHelper::FloorDouble(position.z) });
 			if (newBelowBlock > BLOCK_AIR) {
 				friction = Blocks::blockProperties[newBelowBlock < BLOCK_MAX ? newBelowBlock : BLOCK_MAX].slipperiness *
 				           0.91f;
@@ -312,9 +312,9 @@ bool MobileEntity::HeadInOpaqueBlock() {
 		offset.x = (float((corner >> 0) % 2) - 0.5f) * width * 0.9f;
 		offset.y = (float((corner >> 1) % 2) - 0.5f) * 0.1f;
 		offset.z = (float((corner >> 2) % 2) - 0.5f) * width * 0.9f;
-		auto fd = MathHelper::FloorDouble;
-		Int3 cornerBlockPos = { fd(position.x + offset.x), fd(position.y + GetEyeHeight() + offset.y),
-			                    fd(position.z + offset.z) };
+		Int3 cornerBlockPos = { MathHelper::FloorDouble(position.x + offset.x),
+		                        MathHelper::FloorDouble(position.y + GetEyeHeight() + offset.y),
+		                        MathHelper::FloorDouble(position.z + offset.z) };
 		if (world->IsBlockNormalCube(cornerBlockPos))
 			return true;
 	}
@@ -323,9 +323,9 @@ bool MobileEntity::HeadInOpaqueBlock() {
 
 bool MobileEntity::HeadInWater() {
 	auto eyePosY = position.y + GetEyeHeight();
-	auto fd = MathHelper::FloorDouble;
-	Int3 headBlockPos = { fd(position.x), fd(eyePosY), fd(position.z) };
-	auto headBlock = world->GetBlockId(headBlockPos);
+	Int3 headBlockPos = { MathHelper::FloorDouble(position.x), MathHelper::FloorDouble(eyePosY),
+	                      MathHelper::FloorDouble(position.z) };
+	BlockType headBlock = world->GetBlockId(headBlockPos);
 
 	if (headBlock == BLOCK_WATER_STILL || headBlock == BLOCK_WATER_FLOWING) {
 		float percentAir = Blocks::GetFluidPercentAir(world->GetMetadata(headBlockPos));
@@ -345,7 +345,7 @@ void MobileEntity::DealDamage(int _damage) {
 
 	// Damage our armor with the raw damage
 	for (int i = 0; i < 4; i++) {
-		auto thisPiece = armor[i];
+		ItemStack* thisPiece = armor[i];
 		if (thisPiece && Items::IsArmor(thisPiece->id))
 			Items::DamageItem(*thisPiece, _damage);
 	}
@@ -367,7 +367,7 @@ int MobileEntity::GetArmorValue() {
 	int totalMaxDurability = 0;
 
 	for (int i = 0; i < 4; i++) {
-		auto thisPiece = armor[i];
+		ItemStack* thisPiece = armor[i];
 		if (thisPiece && Items::IsArmor(thisPiece->id)) {
 			int maxDurability = Items::GetMaxDurability(thisPiece->id);
 			int remainingDurability = maxDurability - thisPiece->data;

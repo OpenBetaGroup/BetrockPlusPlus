@@ -154,7 +154,7 @@ void RegisterPortalBehaviors() {
 			                             Cardinal::Value::South, Cardinal::Value::Up,   Cardinal::Value::Down };
 		for (auto offset : neighbors) {
 			auto checkPos = _pos.WithOffset(offset);
-			auto checkBlock = _world.GetBlockId(checkPos);
+			BlockType checkBlock = _world.GetBlockId(checkPos);
 
 			if (checkBlock != BLOCK_NETHER_PORTAL)
 				continue;
@@ -174,7 +174,7 @@ void RegisterPortalBehaviors() {
 			                             Cardinal::Value::South, Cardinal::Value::Up,   Cardinal::Value::Down };
 		for (auto offset : neighbors) {
 			auto checkPos = _pos.WithOffset(offset);
-			auto checkBlock = _world.GetBlockId(checkPos);
+			BlockType checkBlock = _world.GetBlockId(checkPos);
 
 			if (checkBlock != BLOCK_NETHER_PORTAL)
 				continue;

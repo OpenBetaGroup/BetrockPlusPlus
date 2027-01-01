@@ -52,10 +52,10 @@ bool CanOpenChest(WorldManager& _world, Int3 _pos) {
 		return false;
 
 	// Check if we are a double chest
-	auto l = _world.GetBlockId({ _pos.x - 1, _pos.y, _pos.z });
-	auto r = _world.GetBlockId({ _pos.x + 1, _pos.y, _pos.z });
-	auto f = _world.GetBlockId({ _pos.x, _pos.y, _pos.z - 1 });
-	auto b = _world.GetBlockId({ _pos.x, _pos.y, _pos.z + 1 });
+	BlockType l = _world.GetBlockId({ _pos.x - 1, _pos.y, _pos.z });
+	BlockType r = _world.GetBlockId({ _pos.x + 1, _pos.y, _pos.z });
+	BlockType f = _world.GetBlockId({ _pos.x, _pos.y, _pos.z - 1 });
+	BlockType b = _world.GetBlockId({ _pos.x, _pos.y, _pos.z + 1 });
 	bool doubleChest = (l == BLOCK_CHEST || r == BLOCK_CHEST || f == BLOCK_CHEST || b == BLOCK_CHEST);
 
 	if (doubleChest) {

@@ -481,7 +481,7 @@ void EntityMPPlayer::UpdateFallState(float /*_movedY*/) {
 
 void EntityMPPlayer::DropInventory() {
 	for (size_t i = 1; i < session->inventory.slots.size(); i++) {
-		auto stack = session->inventory.GetStackInSlot(i);
+		ItemStack* stack = session->inventory.GetStackInSlot(i);
 		if (stack != nullptr) {
 			// Create the item entity
 			Vec3 itemPos = { position.x, position.y - 0.3 + PLAYER_EYE_HEIGHT, position.z };
@@ -594,10 +594,10 @@ void EntityMPPlayer::Tick() {
 	// Set our held item and armor
 	// Slots 5 -> 8 are for armor
 	ItemStack none = {};
-	auto heldItemPtr = session->inventory.GetHeldItem();
+	ItemStack* heldItemPtr = session->inventory.GetHeldItem();
 	this->heldItem = session->inventory.GetHeldItem() ? *heldItemPtr : none;
 	for (int i = 0; i < 4; i++) {
-		auto armorSlotPtr = session->inventory.GetStackInSlot(5 + i);
+		ItemStack* armorSlotPtr = session->inventory.GetStackInSlot(5 + i);
 		this->armor[i] = armorSlotPtr ? armorSlotPtr : nullptr;
 	}
 

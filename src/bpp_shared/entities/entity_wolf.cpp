@@ -33,7 +33,7 @@ void WolfEntity::OnPlayerInteract(PlayerEntity* _entity) {
 	if (!_entity)
 		return;
 
-	auto playerHeldItem = _entity->GetHeldItem();
+	ItemStack* playerHeldItem = _entity->GetHeldItem();
 	if (!IsTamed()) {
 		if (playerHeldItem && playerHeldItem->id == Items::Id::BONE && !isAngry) {
 			playerHeldItem->DecrementCount(1);
@@ -297,7 +297,7 @@ void WolfEntity::Tick() {
 	if (lockedLookTarget && currentPath.empty() && !isAngry) {
 		auto isPlayer = dynamic_cast<PlayerEntity*>(lockedLookTarget.get());
 		if (isPlayer) {
-			auto playerHeldItem = isPlayer->GetHeldItem();
+			ItemStack* playerHeldItem = isPlayer->GetHeldItem();
 			this->isInterested = playerHeldItem && HeldItemInterestsWolf(playerHeldItem->id);
 		}
 	}

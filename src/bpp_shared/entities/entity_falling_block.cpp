@@ -23,8 +23,8 @@ void FallingBlockEntity::Tick() {
 	Move(this->velocity);
 	velocity *= { 0.98, 0.98, 0.98 };
 
-	auto fd = MathHelper::FloorDouble;
-	Int3 blockPosition = { fd(position.x), fd(position.y), fd(position.z) };
+	Int3 blockPosition = { MathHelper::FloorDouble(position.x), MathHelper::FloorDouble(position.y),
+	                       MathHelper::FloorDouble(position.z) };
 
 	// Remove the block at our position
 	if (this->world->GetBlockId(blockPosition) == this->block)

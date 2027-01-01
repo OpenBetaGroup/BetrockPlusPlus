@@ -256,8 +256,8 @@ struct Entity {
 	}
 
 	Int3 GetPositionAsBlockPosition(Vec3& _position) {
-		auto fd = MathHelper::FloorDouble;
-		return { fd(_position.x), fd(_position.y), fd(_position.z) };
+		return { MathHelper::FloorDouble(_position.x), MathHelper::FloorDouble(_position.y),
+		         MathHelper::FloorDouble(_position.z) };
 	}
 
 	virtual void OnStruckByLightning(LightningEntity& _bolt);

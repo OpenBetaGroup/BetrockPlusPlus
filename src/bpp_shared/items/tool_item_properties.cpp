@@ -353,7 +353,7 @@ void RegisterAll() {
 		if (_stack->data != 15)
 			return;
 
-		auto thisBlock = _world.GetBlockId(_pos);
+		BlockType thisBlock = _world.GetBlockId(_pos);
 		// Grow tree
 		if (thisBlock == BLOCK_SAPLING) {
 			_stack->DecrementCount(1);

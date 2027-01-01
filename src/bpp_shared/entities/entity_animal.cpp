@@ -15,8 +15,8 @@
 bool AnimalEntity::CanSpawnAt() {
 	if (!world)
 		return false;
-	auto fd = MathHelper::FloorDouble;
-	Int3 footPos = { fd(position.x), fd(collider.minY), fd(position.z) };
+	Int3 footPos = { MathHelper::FloorDouble(position.x), MathHelper::FloorDouble(collider.minY),
+	                 MathHelper::FloorDouble(position.z) };
 	return world->GetBlockId({ footPos.x, footPos.y - 1, footPos.z }) == BLOCK_GRASS &&
 	       world->GetBlockLightRaw(footPos) > 8 && MobileEntity::CanSpawnAt();
 }

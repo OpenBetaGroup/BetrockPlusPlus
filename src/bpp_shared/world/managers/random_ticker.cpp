@@ -118,7 +118,7 @@ void RandomTicker::Tick(WorldManager& _world, OccupancyHandler* _occ) {
 		// Tick our picks
 		for (int i = 0; i < pickCount; i++) {
 			const uint8_t posX = picksX[i], posY = picksY[i], posZ = picksZ[i];
-			auto block = chunk->GetBlock({ posX, posY, posZ });
+			BlockType block = chunk->GetBlock({ posX, posY, posZ });
 			if (!tickFlags[uint8_t(block)])
 				continue;
 			if (auto func = Blocks::blockBehaviors[block].onTick) {

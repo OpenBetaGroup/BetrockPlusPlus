@@ -65,7 +65,7 @@ bool WorldManager::IsAabbInFluidLevel(const AABB& _collider, const Material& _ma
 		if (!(Blocks::blockProperties[_chunk.GetBlock(_local)].material == _material))
 			return false;
 		// Fluid levels 0-7 sit below the top of the block; 8+ (falling) is full height
-		uint8_t meta = _chunk.GetMeta(_local);
+		BlockMeta meta = _chunk.GetMeta(_local);
 		double surface = double(_local.y + 1);
 		if (meta < 8)
 			surface -= double(meta) / 8.0;
@@ -88,7 +88,7 @@ bool WorldManager::HandleFluidAcceleration(const AABB& _collider, const Material
 	for (int x = b.minX; x < b.maxX; x++)
 		for (int y = b.minY; y < b.maxY; y++)
 			for (int z = b.minZ; z < b.maxZ; z++) {
-				auto blockId = GetBlockId({ x, y, z });
+				BlockType blockId = GetBlockId({ x, y, z });
 				if (!(Blocks::blockProperties[blockId].material == _material))
 					continue;
 				double fluidHeight = double(float(y + 1) - Blocks::GetFluidPercentAir(GetMetadata({ x, y, z })));
@@ -141,7 +141,7 @@ std::vector<AABB> WorldManager::GetCollidingBoundingBoxes(const AABB& _area, Ent
 				BlockType blockId = chunk->GetBlock({ localX, uint8_t(y), localZ });
 				if (blockId == BlockType::BLOCK_AIR || !Blocks::blockProperties[blockId].isCollidable)
 					continue;
-				uint8_t blockMeta = chunk->GetMeta({ localX, uint8_t(y), localZ });
+				BlockMeta blockMeta = chunk->GetMeta({ localX, uint8_t(y), localZ });
 				if (blockId == BLOCK_PISTON_MOVING) {
 					// Moving pistons use a full block collider instead of the multi segment collider
 					auto* te = GetTileEntityAs<TileEntityPistonMoving>({ x, y, z });

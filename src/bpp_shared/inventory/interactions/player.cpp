@@ -87,7 +87,7 @@ void PlayerInventoryInteraction::RightClick(int _slot) {
 	if (_slot == 0)
 		TakeResult();
 	else {
-		auto targetSlot = inventory->GetStackInSlot(_slot);
+		ItemStack* targetSlot = inventory->GetStackInSlot(_slot);
 
 		if (carried.id != Items::Id::INVALID && carried.count > 0) {
 			if (!targetSlot) {
@@ -172,7 +172,7 @@ void PlayerInventoryInteraction::ShiftClickResult() {
 
 void PlayerInventoryInteraction::ShiftClickOther(int _slot) {
 	auto from = playerInventory->GetInventoryAreaFromSlot(_slot);
-	auto stack = playerInventory->GetStackInSlot(_slot);
+	ItemStack* stack = playerInventory->GetStackInSlot(_slot);
 	if (!stack)
 		return;
 

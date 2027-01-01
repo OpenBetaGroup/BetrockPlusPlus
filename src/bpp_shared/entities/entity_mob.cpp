@@ -61,17 +61,17 @@ void MobEntity::Tick() {
 }
 
 void MobEntity::FaceEntity(MobileEntity& _entity, float _maxYaw, float _maxPitch) {
-	auto dx = _entity.position.x - position.x;
-	auto dz = _entity.position.z - position.z;
+	double dx = _entity.position.x - position.x;
+	double dz = _entity.position.z - position.z;
 
-	auto desiredYaw = (std::atan2(dz, dx) * (180 / JavaMath::PI)) - 90.0;
+	double desiredYaw = (std::atan2(dz, dx) * (180 / JavaMath::PI)) - 90.0;
 
-	auto horizontalDistance = std::sqrt((dx * dx) + (dz * dz));
-	auto targetEyeHeight = _entity.position.y + _entity.GetEyeHeight();
-	auto thisEyeHeight = position.y + GetEyeHeight();
+	double horizontalDistance = std::sqrt((dx * dx) + (dz * dz));
+	double targetEyeHeight = _entity.position.y + _entity.GetEyeHeight();
+	double thisEyeHeight = position.y + GetEyeHeight();
 
-	auto dy = thisEyeHeight - targetEyeHeight;
-	auto desiredPitch = (std::atan2(dy, horizontalDistance) * (180 / JavaMath::PI)) * -1.0;
+	double dy = thisEyeHeight - targetEyeHeight;
+	double desiredPitch = (std::atan2(dy, horizontalDistance) * (180 / JavaMath::PI)) * -1.0;
 
 	rotationPitch = -GetDesiredRotation(rotationPitch, desiredPitch, _maxPitch);
 	rotationYaw = GetDesiredRotation(rotationYaw, desiredYaw, _maxYaw);
