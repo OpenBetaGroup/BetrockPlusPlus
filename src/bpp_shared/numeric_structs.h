@@ -21,7 +21,7 @@
 #include <vector>
 
 #if defined(__has_include)
-#if __has_include(<glm/glm.hpp>)
+#if defined(BUILD_CLIENT) && __has_include(<glm/glm.hpp>)
 #include <glm/glm.hpp>
 #define TRINUM_HAS_GLM 1
 #endif
