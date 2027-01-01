@@ -85,12 +85,12 @@ void CraftingTableInventoryInteraction::UpdateResult() {
 
 void CraftingTableInventoryInteraction::OnLeftClick(int _slot) {
 	MergeInventories();
-	InventoryInteraction::OnLeftClick(_slot);
+	CraftingInventoryInteraction::OnLeftClick(_slot);
 }
 
 void CraftingTableInventoryInteraction::OnRightClick(int _slot) {
 	MergeInventories();
-	InventoryInteraction::OnRightClick(_slot);
+	CraftingInventoryInteraction::OnRightClick(_slot);
 }
 
 void CraftingTableInventoryInteraction::ShiftClickResult() {
