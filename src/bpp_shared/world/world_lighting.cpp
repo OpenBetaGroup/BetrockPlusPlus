@@ -16,20 +16,20 @@
 #include <array>
 
 // Brighter of the sky light (dimmed by _skyOffset) and the block light at a chunk-local position
-static uint8_t CombinedLight(const Chunk& _chunk, UInt8_3 _local, uint8_t _skyOffset) {
+static uint8_t ComboLight(const Chunk& _chunk, UInt8_3 _local, uint8_t _skyOffset) {
 	return uint8_t(std::max(int(_chunk.GetSkyLight(_local)) - int(_skyOffset), int(_chunk.GetBlockLight(_local))));
 }
 
-uint8_t WorldManager::GetBlockLightValue(Int3 _wpos, bool _offsetNonFullBlocks) {
+uint8_t WorldManager::GetComboLightValue(Int3 _wpos, bool _offsetNonFullBlocks) {
 	if (_offsetNonFullBlocks) {
 		BlockType blockType = GetBlockType(_wpos);
 		if (blockType == BLOCK_SLAB || blockType == BLOCK_FARMLAND || blockType == BLOCK_STAIRS_WOOD ||
 		    blockType == BLOCK_STAIRS_COBBLESTONE) {
-			return std::max({ GetBlockLightValue(_wpos.WithOffset(Cardinal::Value::Up), false),
-			                  GetBlockLightValue(_wpos.WithOffset(Cardinal::Value::East), false),
-			                  GetBlockLightValue(_wpos.WithOffset(Cardinal::Value::West), false),
-			                  GetBlockLightValue(_wpos.WithOffset(Cardinal::Value::South), false),
-			                  GetBlockLightValue(_wpos.WithOffset(Cardinal::Value::North), false) });
+			return std::max({ GetComboLightValue(_wpos.WithOffset(Cardinal::Value::Up), false),
+			                  GetComboLightValue(_wpos.WithOffset(Cardinal::Value::East), false),
+			                  GetComboLightValue(_wpos.WithOffset(Cardinal::Value::West), false),
+			                  GetComboLightValue(_wpos.WithOffset(Cardinal::Value::South), false),
+			                  GetComboLightValue(_wpos.WithOffset(Cardinal::Value::North), false) });
 		}
 	}
 
@@ -40,7 +40,7 @@ uint8_t WorldManager::GetBlockLightValue(Int3 _wpos, bool _offsetNonFullBlocks) 
 	auto* chunk = GetChunkRaw({ _wpos.x >> 4, _wpos.z >> 4 });
 	if (!chunk)
 		return 15;
-	return CombinedLight(*chunk, { uint8_t(_wpos.x & 15), uint8_t(_wpos.y), uint8_t(_wpos.z & 15) }, skylightOffset);
+	return ComboLight(*chunk, { uint8_t(_wpos.x & 15), uint8_t(_wpos.y), uint8_t(_wpos.z & 15) }, skylightOffset);
 }
 
 float WorldManager::GetLightBrightness(Int3 _wpos) {
@@ -54,14 +54,14 @@ float WorldManager::GetLightBrightness(Int3 _wpos) {
 	};
 	static const std::array<float, 16> overworld = makeTable(0.05f), nether = makeTable(0.1f);
 	const auto& table = (dimension && !dimension->hasSky) ? nether : overworld;
-	return table[std::min<size_t>(15, GetBlockLightValue(_wpos))];
+	return table[std::min<size_t>(15, GetComboLightValue(_wpos))];
 }
 
-uint8_t WorldManager::GetBlockLightRaw(const Int3 _wpos) {
+uint8_t WorldManager::GetComboLight(const Int3 _wpos) {
 	auto* chunk = GetChunkRaw({ _wpos.x >> 4, _wpos.z >> 4 });
 	if (!chunk)
 		return 15;
-	return CombinedLight(*chunk, { uint8_t(_wpos.x & 15), uint8_t(_wpos.y), uint8_t(_wpos.z & 15) }, 0);
+	return ComboLight(*chunk, { uint8_t(_wpos.x & 15), uint8_t(_wpos.y), uint8_t(_wpos.z & 15) }, 0);
 }
 
 uint8_t WorldManager::GetSkyLight(const Int3 _pos) {

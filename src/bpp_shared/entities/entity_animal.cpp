@@ -18,5 +18,5 @@ bool AnimalEntity::CanSpawnAt() {
 	Int3 footPos = { MathHelper::FloorDouble(position.x), MathHelper::FloorDouble(collider.minY),
 	                 MathHelper::FloorDouble(position.z) };
 	return world->GetBlockType({ footPos.x, footPos.y - 1, footPos.z }) == BLOCK_GRASS &&
-	       world->GetBlockLightRaw(footPos) > 8 && MobileEntity::CanSpawnAt();
+	       world->GetComboLight(footPos) > 8 && MobileEntity::CanSpawnAt();
 }

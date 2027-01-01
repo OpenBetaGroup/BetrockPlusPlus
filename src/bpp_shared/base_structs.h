@@ -17,6 +17,8 @@ struct Block {
 	BlockType type = BLOCK_AIR;
 	BlockMeta meta = 0;
 
+	bool operator==(const Block&) const = default;
+
 	friend std::ostream& operator<<(std::ostream& _os, const Block& _b) {
 		_os << "(" << int32_t(_b.type) << ":" << int32_t(_b.meta) << ")";
 		return _os;

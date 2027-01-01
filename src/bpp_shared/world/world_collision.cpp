@@ -88,15 +88,15 @@ bool WorldManager::HandleFluidAcceleration(const AABB& _collider, const Material
 	for (int x = b.minX; x < b.maxX; x++)
 		for (int y = b.minY; y < b.maxY; y++)
 			for (int z = b.minZ; z < b.maxZ; z++) {
-				BlockType blockType = GetBlockType({ x, y, z });
-				if (!(Blocks::blockProperties[blockType].material == _material))
+				const Block block = GetBlock({ x, y, z });
+				if (!(Blocks::blockProperties[block.type].material == _material))
 					continue;
-				double fluidHeight = double(float(y + 1) - Blocks::GetFluidPercentAir(GetBlockMeta({ x, y, z })));
+				double fluidHeight = double(float(y + 1) - Blocks::GetFluidPercentAir(block.meta));
 				if (double(b.maxY) < fluidHeight)
 					continue;
 				// We are definitely in this material; add how it contributes to our flow vector
 				inMaterial = true;
-				if (auto velocityFunction = Blocks::blockBehaviors[blockType].velocityToAddToEntity)
+				if (auto velocityFunction = Blocks::blockBehaviors[block.type].velocityToAddToEntity)
 					velocityFunction(*this, { x, y, z }, pushVector);
 			}
 

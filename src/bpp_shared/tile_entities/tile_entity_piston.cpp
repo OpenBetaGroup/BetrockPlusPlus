@@ -25,9 +25,9 @@ static constexpr int PISTON_DZ[6] = { 0, 0, -1, 1, 0, 0 };
 
 void TileEntityPistonMoving::Deserialize(const Tag& _tag) {
 	if (_tag.Has("blockId"))
-		this->storedBlockType = BlockType(_tag.Get("blockId").GetInt());
+		this->storedBlock.type = BlockType(_tag.Get("blockId").GetInt());
 	if (_tag.Has("blockData"))
-		this->storedMeta = uint8_t(_tag.Get("blockData").GetInt());
+		this->storedBlock.meta = uint8_t(_tag.Get("blockData").GetInt());
 	if (_tag.Has("facing"))
 		this->orientation = _tag.Get("facing").GetInt();
 	if (_tag.Has("progress"))
@@ -49,7 +49,7 @@ void TileEntityPistonMoving::Tick(WorldManager& _world) {
 			chunk->isModified = true;
 
 		if (_world.GetBlockType(this->position) == BLOCK_PISTON_MOVING) {
-			_world.SetBlock(this->position, this->storedBlockType, this->storedMeta);
+			_world.SetBlock(this->position, this->storedBlock.type, this->storedBlock.meta);
 		}
 		return;
 	}
@@ -64,10 +64,10 @@ void TileEntityPistonMoving::Tick(WorldManager& _world) {
 }
 
 CollisionShape TileEntityPistonMoving::GetCollider(float _progress) {
-	if (storedBlockType == BLOCK_AIR || storedBlockType == BLOCK_PISTON_MOVING)
+	if (storedBlock.type == BLOCK_AIR || storedBlock.type == BLOCK_PISTON_MOVING)
 		return {};
 
-	auto collider = Blocks::blockBehaviors[storedBlockType].getCollider(storedMeta);
+	auto collider = Blocks::blockBehaviors[storedBlock.type].getCollider(storedBlock.meta);
 
 	return collider.Offset(position.x - PISTON_DX[orientation] * _progress,
 	                       position.y - PISTON_DY[orientation] * _progress,
@@ -108,14 +108,14 @@ void TileEntityPistonMoving::InstantFinish(WorldManager& _world) {
 		chunk->isModified = true;
 
 	if (_world.GetBlockType(this->position) == BLOCK_PISTON_MOVING) {
-		_world.SetBlock(this->position, this->storedBlockType, this->storedMeta);
+		_world.SetBlock(this->position, this->storedBlock.type, this->storedBlock.meta);
 	}
 }
 
 Tag TileEntityPistonMoving::Serialize() {
 	auto root = TileEntity::Serialize();
-	root.Set("blockId", Tag(int32_t(storedBlockType)));
-	root.Set("blockData", Tag(int32_t(storedMeta)));
+	root.Set("blockId", Tag(int32_t(storedBlock.type)));
+	root.Set("blockData", Tag(int32_t(storedBlock.meta)));
 	root.Set("facing", Tag(int32_t(orientation)));
 	// Java saves lastProgress
 	root.Set("progress", Tag(lastProgress));

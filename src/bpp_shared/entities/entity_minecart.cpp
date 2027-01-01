@@ -183,12 +183,12 @@ std::optional<Vec3> MinecartEntity::GetClosestPositionAlongRail(Vec3 _position) 
 		blockPos.y--;
 	}
 
-	BlockType thisRail = this->world->GetBlockType(blockPos);
-	if (!RailManager::IsRail(thisRail))
+	const Block rail = this->world->GetBlock(blockPos);
+	if (!RailManager::IsRail(rail.type))
 		return std::nullopt;
 
 	// Use the shape stored in the block meta (powered/detector bit stripped)
-	auto thisShape = RailManager::GetRailShape(this->world->GetBlockMeta(blockPos), thisRail);
+	auto thisShape = RailManager::GetRailShape(rail.meta, rail.type);
 	int8_t shapeAsByte = int8_t(thisShape);
 	if (shapeAsByte < 0 || shapeAsByte > 9)
 		return std::nullopt; // corrupt block meta, not a valid rail shape
@@ -282,17 +282,16 @@ void MinecartEntity::Tick() {
 	const double emptyFriction = double(0.96f);
 	const double boostAccel = 0.06;
 	const double boostKick = 0.02;
-	BlockType thisRail = this->world->GetBlockType(blockPos);
+	const Block rail = this->world->GetBlock(blockPos);
 
-	if (RailManager::IsRail(thisRail)) {
+	if (RailManager::IsRail(rail.type)) {
 		// Do fancy rail snapping here
-		BlockMeta thisMeta = this->world->GetBlockMeta(blockPos);
-		auto thisDirection = RailManager::GetRailShape(thisMeta, thisRail);
+		auto thisDirection = RailManager::GetRailShape(rail.meta, rail.type);
 
 		// Powered rail behavior
-		bool isPoweredRail = thisRail == BLOCK_RAIL_POWERED;
-		bool boosting = isPoweredRail && (thisMeta & 8) != 0;
-		bool braking = isPoweredRail && (thisMeta & 8) == 0;
+		bool isPoweredRail = rail.type == BLOCK_RAIL_POWERED;
+		bool boosting = isPoweredRail && (rail.meta & 8) != 0;
+		bool braking = isPoweredRail && (rail.meta & 8) == 0;
 
 		std::optional<Vec3> before = GetClosestPositionAlongRail(this->position);
 		if (!before.has_value())

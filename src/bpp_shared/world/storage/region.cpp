@@ -430,8 +430,7 @@ std::shared_ptr<Chunk> Region::DecodeDecompressedNbtData(std::vector<uint8_t>& _
 					if (!Items::IsBlock(thisBlock))
 						continue;
 					const unsigned shift = (ly & 1) ? 4u : 0u;
-					sub.SetBlockType(li, thisBlock);
-					sub.SetBlockMeta(li, uint8_t((uint8_t(dataIn[idx / 2]) >> shift) & 0xF));
+					sub.SetBlock(li, { thisBlock, uint8_t((uint8_t(dataIn[idx / 2]) >> shift) & 0xF) });
 					sub.SetBlockLight(li, uint8_t((uint8_t(blightIn[idx / 2]) >> shift) & 0xF));
 					sub.SetSkyLight(li, uint8_t((uint8_t(skyIn[idx / 2]) >> shift) & 0xF));
 				}

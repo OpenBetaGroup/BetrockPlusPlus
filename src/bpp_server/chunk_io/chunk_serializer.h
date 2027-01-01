@@ -65,8 +65,8 @@ inline bool Deserialize(Chunk& _chunk, const std::vector<uint8_t>* _data, size_t
 					const unsigned shift = (i & 1) ? 4u : 0u;
 					const int local = SubChunk::LocalIndex({ uint8_t(x), uint8_t(y), uint8_t(z) });
 
-					sub.SetBlockType(local, static_cast<BlockType>(typeArray[i]));
-					sub.SetBlockMeta(local, uint8_t((metaArray[byte] >> shift) & 0x0Fu));
+					sub.SetBlock(local,
+					             { static_cast<BlockType>(typeArray[i]), uint8_t((metaArray[byte] >> shift) & 0x0Fu) });
 					sub.SetBlockLight(local, uint8_t((blockLight[byte] >> shift) & 0x0Fu));
 					sub.SetSkyLight(local, uint8_t((skyLight[byte] >> shift) & 0x0Fu));
 				}

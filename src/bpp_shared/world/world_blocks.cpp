@@ -96,16 +96,15 @@ void WorldManager::SetBlockMeta(const Int3 _wpos, const uint8_t _meta, const boo
 	if (!IsChunkValid(chunk))
 		return;
 	UInt8_3 local{ uint8_t(_wpos.x & 15), uint8_t(_wpos.y), uint8_t(_wpos.z & 15) };
-	BlockMeta oldMeta = chunk->GetBlockMeta(local);
-	BlockType blockType = chunk->GetBlockType(local);
+	const Block oldBlock = chunk->GetBlock(local);
 	chunk->SetBlockMeta(local, _meta);
 
 	// Update our neighbors
 	if (_updateNeighbors)
-		NotifyNeighborsOfUpdate(_wpos, blockType);
+		NotifyNeighborsOfUpdate(_wpos, oldBlock.type);
 
 	// Callback for the client and server to know about this block update
-	if (onBlockUpdate && (oldMeta != _meta && Blocks::blockProperties[blockType].notifySelfOnMetaChange))
+	if (onBlockUpdate && (oldBlock.meta != _meta && Blocks::blockProperties[oldBlock.type].notifySelfOnMetaChange))
 		onBlockUpdate(PendingBlock{ .block{ chunk->GetBlockType(local), _meta },
 		                            .blockPos{ _wpos.x, _wpos.y, _wpos.z },
 		                            .light{ chunk->GetBlockLight(local), chunk->GetSkyLight(local) } },
@@ -121,8 +120,7 @@ void WorldManager::SetBlockRaw(const Int3 _wpos, const BlockType _blockType, con
 		return;
 	UInt8_3 local{ uint8_t(_wpos.x & 15), uint8_t(_wpos.y), uint8_t(_wpos.z & 15) };
 
-	chunk->SetBlockTypeRaw(local, _blockType);
-	chunk->SetBlockMetaRaw(local, _meta);
+	chunk->SetBlockRaw(local, { _blockType, _meta });
 	chunk->isModified = true;
 }
 
@@ -141,18 +139,18 @@ void WorldManager::SetBlock(const Int3 _wpos, const BlockType _blockType, const 
 	// Get the local coordinates of this block within the chunk, and check what block we're replacing
 	const UInt8_2 localXz{ uint8_t(_wpos.x & 15), uint8_t(_wpos.z & 15) };
 	const UInt8_3 local{ localXz.x, uint8_t(_wpos.y), localXz.z };
-	const BlockType oldBlock = chunk->GetBlockType(local);
-	const BlockMeta oldMeta = chunk->GetBlockMeta(local);
+	const Block oldBlock = chunk->GetBlock(local);
 
 	// If nothing changed dont do any updates
-	if (oldBlock == _blockType && oldMeta == _meta)
+	if (oldBlock == Block{ _blockType, _meta })
 		return;
 
 	// Making the assumption here that certain metadatas of
 	// blocks don't have differing light properties
-	const bool changesLighting =
-	    (Blocks::blockProperties[_blockType].lightOpacity != Blocks::blockProperties[oldBlock].lightOpacity) ||
-	    (Blocks::blockProperties[_blockType].lightEmission != Blocks::blockProperties[oldBlock].lightEmission);
+	const bool changesLighting = (Blocks::blockProperties[_blockType].lightOpacity !=
+	                              Blocks::blockProperties[oldBlock.type].lightOpacity) ||
+	                             (Blocks::blockProperties[_blockType].lightEmission !=
+	                              Blocks::blockProperties[oldBlock.type].lightEmission);
 
 	// Unlight before changing the block
 	if (changesLighting) {
@@ -163,8 +161,8 @@ void WorldManager::SetBlock(const Int3 _wpos, const BlockType _blockType, const 
 	// Then finally set the new block
 	chunk->SetBlockTypeRaw(local, _blockType);
 
-	if (oldBlock != BLOCK_AIR && !_keepTileEntity) {
-		if (auto function = Blocks::blockBehaviors[oldBlock].onBlockRemoval)
+	if (oldBlock.type != BLOCK_AIR && !_keepTileEntity) {
+		if (auto function = Blocks::blockBehaviors[oldBlock.type].onBlockRemoval)
 			function(*this, _wpos);
 	}
 
@@ -238,20 +236,21 @@ void WorldManager::SetBlock(const Int3 _wpos, const BlockType _blockType, const 
 		NotifyNeighborsOfUpdate(_wpos, _blockType);
 
 	// Trigger redstone updates
-	if ((RedstoneManager::CanTriggerRedstoneUpdate(_blockType) || RedstoneManager::CanTriggerRedstoneUpdate(oldBlock)) &&
+	if ((RedstoneManager::CanTriggerRedstoneUpdate(_blockType) ||
+	     RedstoneManager::CanTriggerRedstoneUpdate(oldBlock.type)) &&
 	    _updateNeighbors) {
 		if (frozen && !replayingDeferred)
-			deferredUpdates.push_back({ DeferredUpdateType::Redstone, _wpos, _blockType, oldBlock });
+			deferredUpdates.push_back({ DeferredUpdateType::Redstone, _wpos, _blockType, oldBlock.type });
 		else
-			RedstoneManager::TriggerRedstoneUpdate(*this, _wpos, _blockType, oldBlock);
+			RedstoneManager::TriggerRedstoneUpdate(*this, _wpos, _blockType, oldBlock.type);
 	}
 
 	// Callback for the client and server to know about this block update
-	const BlockType newBlock = chunk->GetBlockType(local);
-	const BlockMeta newMeta = chunk->GetBlockMeta(local);
+	const Block newBlock = chunk->GetBlock(local);
 	if (onBlockUpdate &&
-	    (oldBlock != newBlock || (oldMeta != newMeta && Blocks::blockProperties[newBlock].notifySelfOnMetaChange)))
-		onBlockUpdate(PendingBlock{ .block{ newBlock, newMeta },
+	    (oldBlock.type != newBlock.type ||
+	     (oldBlock.meta != newBlock.meta && Blocks::blockProperties[newBlock.type].notifySelfOnMetaChange)))
+		onBlockUpdate(PendingBlock{ .block = newBlock,
 		                            .blockPos{ _wpos.x, _wpos.y, _wpos.z },
 		                            .light{ chunk->GetBlockLight(local), chunk->GetSkyLight(local) } },
 		              chunk->cpos);
@@ -296,7 +295,7 @@ void WorldManager::NotifyRegionChanged(Chunk& _chunk, Int3 _localMin, Int3 _loca
 
 	for (const auto& p : picked) {
 		const UInt8_3 local{ uint8_t(p.x), uint8_t(p.y), uint8_t(p.z) };
-		onBlockUpdate(PendingBlock{ .block{ _chunk.GetBlockType(local), _chunk.GetBlockMeta(local) },
+		onBlockUpdate(PendingBlock{ .block = _chunk.GetBlock(local),
 		                            .blockPos{ _chunk.cpos.x * CHUNK_WIDTH + p.x, p.y,
 		                                       _chunk.cpos.z * CHUNK_WIDTH + p.z },
 		                            .light{ _chunk.GetBlockLight(local), _chunk.GetSkyLight(local) } },

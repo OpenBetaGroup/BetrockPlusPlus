@@ -5,6 +5,7 @@
  */
 
 #pragma once
+#include "base_structs.h"
 #include "blocks.h"
 #include "entity.h"
 #include "numeric_structs.h"
@@ -33,8 +34,7 @@ struct FishingBobberEntity : public Entity {
 
 private:
 	Int3 tilePosition = { -1, -1, -1 };
-	BlockType inBlockType = BLOCK_AIR;
-	uint8_t inBlockMeta = 0;
+	Block inBlock;
 	int ticksInAir = 0;
 	int ticksInGround = 0;
 	bool inGround = false;

@@ -29,7 +29,7 @@ public:
 	                      const bool _keepTileEntity = false, const bool _updateNeighbors = true) = 0;
 	virtual uint8_t GetSkyLight(const Int3 _wpos) = 0;
 	// Combined block light value (max of sky light and emitted block light),
-	virtual uint8_t GetBlockLightRaw(const Int3 _wpos) = 0;
+	virtual uint8_t GetComboLight(const Int3 _wpos) = 0;
 
 	Material GetMaterial(const Int3 _wpos) {
 		return Blocks::blockProperties[GetBlockType(_wpos)].material;

@@ -56,10 +56,11 @@ std::optional<Vec3> PlayerEntity::CheckRespawnState() {
 	bool bedPositionFindFailed = true;
 	if (hasBedSpawn) {
 		Int3 headPos = spawnPosition.WithOffset(Cardinal::Value::Down);
-		auto bedDir = GetDirectionFromMeta(BLOCK_BED, world->GetBlockMeta(headPos));
+		const Block head = world->GetBlock(headPos);
+		auto bedDir = GetDirectionFromMeta(BLOCK_BED, head.meta);
 		Int3 footPos = headPos.WithOffset(Cardinal::Opposite(bedDir));
 
-		if (world->GetBlockType(headPos) == BLOCK_BED) {
+		if (head.type == BLOCK_BED) {
 			auto sleepPositions = Blocks::GetBedApproachSpots(*world, headPos, footPos);
 			if (!sleepPositions.empty()) {
 				bedPositionFindFailed = false;
@@ -107,7 +108,8 @@ SleepFailureReason PlayerEntity::TrySleep(Int3 _pos) {
 	if (dx > 3.0 || dy > 2.0 || dz > 3.0)
 		return SleepFailureReason::TOO_FAR;
 
-	if (this->world->GetBlockType(_pos) != BLOCK_BED)
+	const Block bed = this->world->GetBlock(_pos);
+	if (bed.type != BLOCK_BED)
 		return SleepFailureReason::OTHER;
 
 	// Successfully sleep!
@@ -115,7 +117,7 @@ SleepFailureReason PlayerEntity::TrySleep(Int3 _pos) {
 	this->bedPosition = _pos;
 	this->yOffset = 0.0f;
 
-	auto dir = GetDirectionFromMeta(BLOCK_BED, world->GetBlockMeta(_pos));
+	auto dir = GetDirectionFromMeta(BLOCK_BED, bed.meta);
 
 	float offsetX = 0.5f;
 	float offsetZ = 0.5f;

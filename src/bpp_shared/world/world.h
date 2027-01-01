@@ -184,10 +184,10 @@ public:
 
 	// Max of sky light (minus the time-of-day offset) and block light. Slabs, farmland and stairs take the
 	// brightest neighbour when _offsetNonFullBlocks is set.
-	uint8_t GetBlockLightValue(Int3 _wpos, bool _offsetNonFullBlocks = true);
-	// GetBlockLightValue through the dimension's brightness curve
+	uint8_t GetComboLightValue(Int3 _wpos, bool _offsetNonFullBlocks = true);
+	// GetComboLightValue through the dimension's brightness curve
 	float GetLightBrightness(Int3 _wpos);
-	uint8_t GetBlockLightRaw(const Int3 _wpos) override;
+	uint8_t GetComboLight(const Int3 _wpos) override;
 	uint8_t GetSkyLight(const Int3 _pos) override;
 	uint8_t GetBlockLight(const Int3 _pos);
 	bool CanBlockSeeSky(const Int3 _pos) override;

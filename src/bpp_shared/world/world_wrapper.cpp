@@ -110,8 +110,7 @@ void WorldWrapper::SetBlock(const Int3 _wpos, const BlockType _type, const uint8
 	const UInt8_3 local{ localXz.x, uint8_t(_wpos.y), localXz.z };
 
 	// Then finally set the new block
-	chunk->SetBlockTypeRaw(local, _type);
-	chunk->SetBlockMetaRaw(local, _meta);
+	chunk->SetBlockRaw(local, { _type, _meta });
 	chunk->isModified = true;
 	chunk->RelightColumn(localXz);
 
@@ -145,7 +144,7 @@ uint8_t WorldWrapper::GetSkyLight(const Int3 _wpos) {
 	return chunk->GetSkyLight({ uint8_t(_wpos.x & 15), uint8_t(_wpos.y), uint8_t(_wpos.z & 15) });
 }
 
-uint8_t WorldWrapper::GetBlockLightRaw(const Int3 _wpos) {
+uint8_t WorldWrapper::GetComboLight(const Int3 _wpos) {
 	if (!InBounds(_wpos.y))
 		return 15;
 	auto chunk = chunkRegion.GetChunk(GetRegionChunkPos(_wpos));

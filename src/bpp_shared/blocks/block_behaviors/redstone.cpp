@@ -508,20 +508,18 @@ void RegisterRedstoneBehaviors() {
 			BreakAndDropBlock(_world, _pos);
 			return;
 		}
-		BlockMeta meta = _world.GetBlockMeta(_pos);
-		BlockType thisBlock = _world.GetBlockType(_pos);
-		bool inputPowered = RedstoneManager::IsRepeaterInputPowered(_world, _pos, meta);
-		bool isPoweredRepeater = _world.GetBlockType(_pos) ==
-		                         BLOCK_REDSTONE_REPEATER_ON; // Powered repeater calls this function too
-		int delaySetting = (meta & 12) >> 2;
+		const Block repeater = _world.GetBlock(_pos);
+		bool inputPowered = RedstoneManager::IsRepeaterInputPowered(_world, _pos, repeater.meta);
+		bool isPoweredRepeater = repeater.type == BLOCK_REDSTONE_REPEATER_ON; // Powered repeater calls this function too
+		int delaySetting = (repeater.meta & 12) >> 2;
 		int delayTicks = (delaySetting + 1) * 2;
 
 		if (isPoweredRepeater && !inputPowered) {
 			if (_world.tickScheduler)
-				_world.tickScheduler->ScheduleUpdateTick(_pos, thisBlock, delayTicks);
+				_world.tickScheduler->ScheduleUpdateTick(_pos, repeater.type, delayTicks);
 		} else if (!isPoweredRepeater && inputPowered) {
 			if (_world.tickScheduler)
-				_world.tickScheduler->ScheduleUpdateTick(_pos, thisBlock, delayTicks);
+				_world.tickScheduler->ScheduleUpdateTick(_pos, repeater.type, delayTicks);
 		}
 	};
 

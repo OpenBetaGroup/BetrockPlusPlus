@@ -165,16 +165,16 @@ bool HostileEntity::CanSpawnAt() {
 
 	// This checks the ACTUAL light level given the time of day
 	// Thunderstorms darken skylight
-	int combinedLight;
+	int comboLight;
 	if (world->weatherSystem && world->weatherSystem->IsThundering()) {
 		int savedOffset = world->skylightOffset;
 		world->skylightOffset = 10;
-		combinedLight = world->GetBlockLightValue(footPos, false);
+		comboLight = world->GetComboLightValue(footPos, false);
 		world->skylightOffset = savedOffset;
 	} else {
-		combinedLight = world->GetBlockLightValue(footPos, false);
+		comboLight = world->GetComboLightValue(footPos, false);
 	}
-	if (combinedLight > rand.NextInt(8))
+	if (comboLight > rand.NextInt(8))
 		return false;
 
 	return MobileEntity::CanSpawnAt();

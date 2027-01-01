@@ -242,7 +242,8 @@ bool GetChunkBlockMetaArray(bp_world* _world, bp_vec2i _pos, bp_block* _out) {
 	if (!chunk)
 		return false;
 	ForEachChunkVoxel(*chunk, [&](const SubChunk& _sub, int _local, size_t _index) {
-		_out[_index] = bp_block{ .id = int8_t(_sub.GetBlockType(_local)), .meta = _sub.GetBlockMeta(_local) };
+		const Block block = _sub.GetBlock(_local);
+		_out[_index] = bp_block{ .id = int8_t(block.type), .meta = block.meta };
 	});
 	return true;
 }

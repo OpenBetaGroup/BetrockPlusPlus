@@ -168,9 +168,8 @@ void RegisterMiscBehaviors() {
 	blockBehaviors[BLOCK_SLAB].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
 	                                              Cardinal::Value _face, BlockType _blockType, uint8_t _meta) -> bool {
 		auto sourcePos = _pos.WithOffset(Cardinal::Opposite(_face));
-		BlockType sourceBlock = _world.GetBlockType(sourcePos);
-		BlockMeta sourceMeta = _world.GetBlockMeta(sourcePos);
-		if (sourceBlock == BLOCK_SLAB && _face == Cardinal::Value::Up && sourceMeta == _meta) {
+		const Block source = _world.GetBlock(sourcePos);
+		if (source.type == BLOCK_SLAB && _face == Cardinal::Value::Up && source.meta == _meta) {
 			// Vanilla does this weird but this seems to match its behavior
 			auto slabPlacePos = CanPlace(_world, _pos, _placer, _face, BLOCK_SLAB, _meta);
 			if (slabPlacePos != Int3{ -1, -1, -1 }) {

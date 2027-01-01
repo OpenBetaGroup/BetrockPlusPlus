@@ -85,9 +85,9 @@ static bool IsDisplaceable(BlockType _block, MaterialType _fluidMaterialType) {
 }
 
 static bool IsOpenForFlow(WorldManager& _world, Int3 _pos, MaterialType _fluidMaterialType) {
-	BlockType block = _world.GetBlockType(_pos);
+	const Block block = _world.GetBlock(_pos);
 	auto material = _world.GetMaterial(_pos);
-	return !BlocksFlow(block) && (material.type != _fluidMaterialType || _world.GetBlockMeta(_pos) != 0);
+	return !BlocksFlow(block.type) && (material.type != _fluidMaterialType || block.meta != 0);
 }
 
 static constexpr Cardinal::Value FLOW_DIR[4] = { Cardinal::Value::West, Cardinal::Value::East, Cardinal::Value::North,

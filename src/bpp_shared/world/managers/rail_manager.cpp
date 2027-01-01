@@ -25,7 +25,8 @@ Int3 RailManager::FindRailConnection(WorldManager& _world, Int3 _pos, Cardinal::
 
 // TODO: Could this be turned into an array too?
 std::vector<Cardinal::Value> RailManager::GetVerifiedConnections(WorldManager& _world, Int3 _pos) {
-	auto shape = GetRailShape(_world.GetBlockMeta(_pos), _world.GetBlockType(_pos));
+	const Block rail = _world.GetBlock(_pos);
+	auto shape = GetRailShape(rail.meta, rail.type);
 	auto implied = GetImpliedConnections(shape);
 
 	std::vector<Cardinal::Value> verified;
@@ -35,7 +36,8 @@ std::vector<Cardinal::Value> RailManager::GetVerifiedConnections(WorldManager& _
 			continue; // nothing actually there
 
 		// Does the far rail's OWN shape point back at _pos?
-		auto farShape = GetRailShape(_world.GetBlockMeta(farPos), _world.GetBlockType(farPos));
+		const Block farRail = _world.GetBlock(farPos);
+		auto farShape = GetRailShape(farRail.meta, farRail.type);
 		bool pointsBack = false;
 		for (auto farDir : GetImpliedConnections(farShape)) {
 			if (FindRailConnection(_world, farPos, farDir) == _pos) {
@@ -227,9 +229,9 @@ Blocks::RailShape RailManager::DetermineRailShapeWithAddition(WorldManager& _wor
 }
 
 bool RailManager::IsRailPowered(WorldManager& _world, Int3 _pos) {
-	BlockType block = _world.GetBlockType(_pos);
-	if (block == BLOCK_RAIL_POWERED)
-		return _world.GetBlockMeta(_pos) & 0b1000;
+	const Block block = _world.GetBlock(_pos);
+	if (block.type == BLOCK_RAIL_POWERED)
+		return block.meta & 0b1000;
 	return false;
 }
 
@@ -247,10 +249,11 @@ enum : int {
 static bool SearchPoweredLine(WorldManager& _world, Int3 _pos, uint8_t _meta, bool _forward, int _depth);
 
 static bool IsFeedingRail(WorldManager& _world, Int3 _pos, bool _forward, int _depth, int _axis) {
-	if (_world.GetBlockType(_pos) != BLOCK_RAIL_POWERED)
+	const Block rail = _world.GetBlock(_pos);
+	if (rail.type != BLOCK_RAIL_POWERED)
 		return false;
 
-	BlockMeta meta = _world.GetBlockMeta(_pos);
+	const BlockMeta meta = rail.meta;
 	int shape = meta & 7;
 
 	// Must run along the same axis as us (vanilla doesn't care whether the track actually connects)

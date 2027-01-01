@@ -156,6 +156,9 @@ struct Chunk {
 	inline void SetBlockMetaRaw(UInt8_3 _pos, uint8_t _meta) {
 		subChunks[size_t(_pos.y >> 4)].SetBlockMeta(SubChunk::LocalIndex(_pos), _meta);
 	}
+	inline void SetBlockRaw(UInt8_3 _pos, Block _block) {
+		subChunks[size_t(_pos.y >> 4)].SetBlock(SubChunk::LocalIndex(_pos), _block);
+	}
 	// Safe setters
 	inline void SetBlockType(UInt8_3 _pos, BlockType _type) {
 		if (!InBounds(_pos.y))
@@ -193,7 +196,9 @@ struct Chunk {
 		return subChunks[size_t(_pos.y >> 4)].GetBlockMeta(SubChunk::LocalIndex(_pos));
 	}
 	inline Block GetBlock(UInt8_3 _pos) const {
-		return { GetBlockType(_pos), GetBlockMeta(_pos) };
+		if (!InBounds(_pos.y))
+			return {};
+		return subChunks[size_t(_pos.y >> 4)].GetBlock(SubChunk::LocalIndex(_pos));
 	}
 	inline uint8_t GetBlockLight(UInt8_3 _pos) const {
 		if (!InBounds(_pos.y))
@@ -205,7 +210,7 @@ struct Chunk {
 			return 0;
 		return subChunks[size_t(_pos.y >> 4)].GetSkyLight(SubChunk::LocalIndex(_pos));
 	}
-	inline int GetBlockLightValue(UInt8_3 _pos, int _skySubtracted) const {
+	inline int GetComboLightValue(UInt8_3 _pos, int _skySubtracted) const {
 		int sky = std::max<int>(0, int(GetSkyLight(_pos)) - _skySubtracted);
 		int block = int(GetBlockLight(_pos));
 		return std::min<int>(15, std::max<int>(sky, block));

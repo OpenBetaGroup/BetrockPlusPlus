@@ -6,16 +6,16 @@
 */
 
 #pragma once
+#include "base_structs.h"
+#include "enums/blocks.h"
+#include "helpers/aabb.h"
 #include "nbt/nbt_tag.h"
 #include "numeric_structs.h"
 #include "tile_entity_base.h"
-#include "enums/blocks.h"
-#include "helpers/aabb.h"
 #include <cstdint>
 
 struct TileEntityPistonMoving : TileEntity {
-	BlockType storedBlockType = BLOCK_AIR;
-	uint8_t storedMeta = 0;
+	Block storedBlock;
 	int orientation = 0;
 	bool extending = false;
 	float progress = 0.0f;

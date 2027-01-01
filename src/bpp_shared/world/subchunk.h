@@ -6,6 +6,7 @@
 */
 
 #pragma once
+#include "base_structs.h"
 #include "base_types.h"
 #include "blocks.h"
 #include "constants.h"
@@ -62,6 +63,9 @@ struct SubChunk {
 	inline BlockMeta GetBlockMeta(int _idx) const {
 		return meta ? meta->Get(_idx) : metaFill;
 	}
+	inline Block GetBlock(int _idx) const {
+		return { GetBlockType(_idx), GetBlockMeta(_idx) };
+	}
 	inline uint8_t GetBlockLight(int _idx) const {
 		return blockLight ? blockLight->Get(_idx) : blockLightFill;
 	}
@@ -92,6 +96,10 @@ struct SubChunk {
 			AllocBlockMeta();
 		}
 		meta->Set(_idx, _val);
+	}
+	inline void SetBlock(int _idx, Block _block) {
+		SetBlockType(_idx, _block.type);
+		SetBlockMeta(_idx, _block.meta);
 	}
 	inline void SetBlockLight(int _idx, uint8_t _val) {
 		_val &= 0x0Fu;

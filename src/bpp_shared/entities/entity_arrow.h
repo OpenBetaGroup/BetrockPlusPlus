@@ -5,6 +5,7 @@
  *
  */
 #pragma once
+#include "base_structs.h"
 #include "blocks.h"
 #include "entities.h"
 #include "entity.h"
@@ -95,8 +96,7 @@ struct ArrowEntity : public Entity {
 
 private:
 	Int3 tilePosition = { -1, -1, -1 };
-	BlockType inBlockType = BLOCK_AIR;
-	uint8_t inBlockMeta = 0;
+	Block inBlock;
 	int ticksInAir = 0;
 	int ticksInGround = 0;
 	int arrowShake = 0;

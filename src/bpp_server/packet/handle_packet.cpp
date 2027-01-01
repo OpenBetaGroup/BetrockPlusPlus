@@ -261,7 +261,7 @@ void MineBlock(Packet::MineBlock& _pkt, PlayerSessionMP& _session, WorldManager&
 		if (!chunk)
 			return;
 		UInt8_3 local{ uint8_t(_pos.x & 15), uint8_t(_pos.y), uint8_t(_pos.z & 15) };
-		_world.onBlockUpdate(PendingBlock{ .block{ chunk->GetBlockType(local), chunk->GetBlockMeta(local) },
+		_world.onBlockUpdate(PendingBlock{ .block = chunk->GetBlock(local),
 		                                   .blockPos{ _pos.x, _pos.y, _pos.z },
 		                                   .light{ chunk->GetBlockLight(local), chunk->GetSkyLight(local) } },
 		                     chunk->cpos);
@@ -404,7 +404,7 @@ void PlaceBlock(Packet::PlaceBlock& _pkt, PlayerSessionMP& _session, WorldManage
 		if (!chunk)
 			return;
 		UInt8_3 local{ uint8_t(_pos.x & 15), uint8_t(_pos.y), uint8_t(_pos.z & 15) };
-		_world.onBlockUpdate(PendingBlock{ .block{ chunk->GetBlockType(local), chunk->GetBlockMeta(local) },
+		_world.onBlockUpdate(PendingBlock{ .block = chunk->GetBlock(local),
 		                                   .blockPos{ _pos.x, _pos.y, _pos.z },
 		                                   .light{ chunk->GetBlockLight(local), chunk->GetSkyLight(local) } },
 		                     chunk->cpos);

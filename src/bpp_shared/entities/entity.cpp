@@ -140,7 +140,7 @@ float Entity::GetEntityBrightnessValue() {
 	        { double(MathHelper::FloorDouble(collider.minX)), double(MathHelper::FloorDouble(collider.minY)),
 			  double(MathHelper::FloorDouble(collider.minZ)), double(MathHelper::FloorDouble(collider.maxX)),
 			  double(MathHelper::FloorDouble(collider.maxY)), double(MathHelper::FloorDouble(collider.maxZ)) })) {
-		float brightness = Lighting::BrightnessArray[this->world->GetBlockLightValue({ x, y, z })];
+		float brightness = Lighting::BrightnessArray[this->world->GetComboLightValue({ x, y, z })];
 		if (brightness < this->entityBrightness) {
 			brightness = this->entityBrightness;
 		}

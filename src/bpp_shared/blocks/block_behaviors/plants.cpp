@@ -28,10 +28,11 @@
 namespace Blocks {
 
 void TryGrowTree(WorldManager& _world, Int3 _pos) {
-	if (_world.GetBlockType(_pos) != BLOCK_SAPLING)
+	const Block sapling = _world.GetBlock(_pos);
+	if (sapling.type != BLOCK_SAPLING)
 		return;
 
-	BlockMeta meta = _world.GetBlockMeta(_pos);
+	const BlockMeta meta = sapling.meta;
 
 	// Remove the sapling so it doesn't interfere with the tree
 	_world.SetBlock(_pos, BLOCK_AIR);
@@ -108,11 +109,11 @@ static float GetCropGrowthRate(WorldManager& _world, Int3 _pos) {
 	// Our own tile counts fully and neighbor tiles count for 1/4
 	for (int x = _pos.x - 1; x <= _pos.x + 1; x++) {
 		for (int z = _pos.z - 1; z <= _pos.z + 1; z++) {
-			BlockType below = _world.GetBlockType({ x, _pos.y - 1, z });
+			const Block below = _world.GetBlock({ x, _pos.y - 1, z });
 			float contribution = 0.0f;
-			if (below == BLOCK_FARMLAND) {
+			if (below.type == BLOCK_FARMLAND) {
 				contribution = 1.0f;
-				if (_world.GetBlockMeta({ x, _pos.y - 1, z }) > 0)
+				if (below.meta > 0)
 					contribution = 3.0f; // moist farmland scores triple
 
 				if (x != _pos.x || z != _pos.z)
@@ -269,7 +270,7 @@ void RegisterPlantBehaviors() {
 
 	blockBehaviors[BLOCK_CROP_WHEAT].onTick = [](WorldManager& _world, Int3 _pos, uint8_t _meta,
 	                                             Java::Random& _random) -> void {
-		if (_world.GetBlockLightValue({ _pos.x, _pos.y + 1, _pos.z }) < 9)
+		if (_world.GetComboLightValue({ _pos.x, _pos.y + 1, _pos.z }) < 9)
 			return;
 		if (_meta >= 7)
 			return;
@@ -451,7 +452,7 @@ void RegisterPlantBehaviors() {
 
 	blockBehaviors[BLOCK_SAPLING].onTick = [](WorldManager& _world, Int3 _pos, uint8_t _meta,
 	                                          Java::Random& _random) -> void {
-		if (_world.GetBlockLightValue({ _pos.x, _pos.y + 1, _pos.z }) < 9)
+		if (_world.GetComboLightValue({ _pos.x, _pos.y + 1, _pos.z }) < 9)
 			return;
 		if (_random.NextInt(30) != 0)
 			return;
@@ -470,7 +471,7 @@ void RegisterPlantBehaviors() {
 	blockBehaviors[BLOCK_GRASS].onTick = [](WorldManager& _world, Int3 _pos, uint8_t /*_meta*/,
 	                                        Java::Random& _random) -> void {
 		Int3 aboveBlockPos = { _pos.x, _pos.y + 1, _pos.z };
-		uint8_t lightLevel = _world.GetBlockLightValue(aboveBlockPos);
+		uint8_t lightLevel = _world.GetComboLightValue(aboveBlockPos);
 		BlockType block = _world.GetBlockType(aboveBlockPos);
 		auto opacity = blockProperties[block].lightOpacity;
 
@@ -486,7 +487,7 @@ void RegisterPlantBehaviors() {
 			int dz = _pos.z + _random.NextInt(3) - 1;
 			Int3 abovePos = { dx, dy + 1, dz };
 			BlockType aboveBlock = _world.GetBlockType(abovePos);
-			if (_world.GetBlockType({ dx, dy, dz }) == BLOCK_DIRT && _world.GetBlockLightValue(abovePos) >= 4 &&
+			if (_world.GetBlockType({ dx, dy, dz }) == BLOCK_DIRT && _world.GetComboLightValue(abovePos) >= 4 &&
 			    blockProperties[aboveBlock].lightOpacity <= 2) {
 				_world.SetBlock({ dx, dy, dz }, BLOCK_GRASS);
 			}
@@ -530,8 +531,9 @@ void RegisterPlantBehaviors() {
 	blockBehaviors[BLOCK_LOG].onBlockRemoval = [](WorldManager& _world, Int3 _pos) -> void {
 		// Mark a 9x9 area dirty if they are leaves
 		ForEachBlockInVolume(_pos, 4, [&](Int3 _blockPos) {
-			if (_world.GetBlockType(_blockPos) == BLOCK_LEAVES) {
-				BlockMeta meta = _world.GetBlockMeta(_blockPos);
+			Block leaves = _world.GetBlock(_blockPos);
+			if (leaves.type == BLOCK_LEAVES) {
+				BlockMeta meta = leaves.meta;
 				if (!(meta & 8))
 					_world.SetBlockMeta(_blockPos, meta |= 8);
 			}
@@ -540,8 +542,9 @@ void RegisterPlantBehaviors() {
 	blockBehaviors[BLOCK_LEAVES].onBlockRemoval = [](WorldManager& _world, Int3 _pos) -> void {
 		// Mark a 3x3 area dirty if they are leaves
 		ForEachBlockInVolume(_pos, 1, [&](Int3 _blockPos) {
-			if (_world.GetBlockType(_blockPos) == BLOCK_LEAVES) {
-				BlockMeta meta = _world.GetBlockMeta(_blockPos);
+			Block leaves = _world.GetBlock(_blockPos);
+			if (leaves.type == BLOCK_LEAVES) {
+				BlockMeta meta = leaves.meta;
 				if (!(meta & 8))
 					_world.SetBlockMeta(_blockPos, meta |= 8);
 			}

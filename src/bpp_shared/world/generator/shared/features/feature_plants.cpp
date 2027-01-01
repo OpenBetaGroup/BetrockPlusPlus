@@ -80,7 +80,7 @@ bool FeatureGenerator::GenerateDeadbush(WorldWrapper& _world, Java::Random& _ran
 			continue;
 		if (_world.GetBlockType({ x, y - 1, z }) != BLOCK_SAND)
 			continue;
-		if (_world.CanBlockSeeSky({ x, y, z }) || _world.GetBlockLightRaw({ x, y, z }) >= 8)
+		if (_world.CanBlockSeeSky({ x, y, z }) || _world.GetComboLight({ x, y, z }) >= 8)
 			_world.SetBlock({ x, y, z }, BLOCK_DEADBUSH);
 	}
 	return true;
