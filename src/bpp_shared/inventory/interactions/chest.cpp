@@ -16,8 +16,10 @@ ChestInventoryInteraction::ChestInventoryInteraction(InventoryPlayer* _pinv, std
 }
 
 ChestInventoryInteraction::~ChestInventoryInteraction() {
-	if (!chestHandle.expired())
+	if (!chestHandle.expired()) {
+		MergeInventories();
 		WriteBack();
+	}
 }
 
 bool ChestInventoryInteraction::CanExist(PlayerEntity& _player) {
@@ -63,7 +65,18 @@ void ChestInventoryInteraction::WriteBack() {
 		playerInventory->slots[i - 27 + 9] = sharedInventory.slots[i];
 }
 
+void ChestInventoryInteraction::OnLeftClick(int _slot) {
+	MergeInventories();
+	InventoryInteraction::OnLeftClick(_slot);
+}
+
+void ChestInventoryInteraction::OnRightClick(int _slot) {
+	MergeInventories();
+	InventoryInteraction::OnRightClick(_slot);
+}
+
 void ChestInventoryInteraction::OnShiftClick(int _slot) {
+	MergeInventories();
 	auto stack = sharedInventory.GetStackInSlot(_slot);
 	if (!stack)
 		return;

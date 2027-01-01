@@ -21,6 +21,7 @@ CraftingTableInventoryInteraction::CraftingTableInventoryInteraction(InventoryPl
 }
 
 CraftingTableInventoryInteraction::~CraftingTableInventoryInteraction() {
+	MergeInventories();
 	WriteBack();
 }
 
@@ -82,6 +83,16 @@ void CraftingTableInventoryInteraction::MergeInventories() {
 void CraftingTableInventoryInteraction::UpdateResult() {
 	CraftingInventoryInteraction::UpdateResult();
 	MergeInventories();
+}
+
+void CraftingTableInventoryInteraction::OnLeftClick(int _slot) {
+	MergeInventories();
+	InventoryInteraction::OnLeftClick(_slot);
+}
+
+void CraftingTableInventoryInteraction::OnRightClick(int _slot) {
+	MergeInventories();
+	InventoryInteraction::OnRightClick(_slot);
 }
 
 void CraftingTableInventoryInteraction::ShiftClickResult() {

@@ -22,8 +22,10 @@ FurnaceInventoryInteraction::FurnaceInventoryInteraction(InventoryPlayer* _pinv,
 }
 
 FurnaceInventoryInteraction::~FurnaceInventoryInteraction() {
-	if (!tile.expired())
+	if (!tile.expired()) {
+		MergeInventories();
 		WriteBack();
+	}
 }
 
 bool FurnaceInventoryInteraction::CanExist(PlayerEntity& _player) {
@@ -106,6 +108,7 @@ void FurnaceInventoryInteraction::TakeResult(bool _isRightClick) {
 }
 
 void FurnaceInventoryInteraction::OnLeftClick(int _slot) {
+	MergeInventories();
 	if (_slot == RESULT_SLOT) {
 		TakeResult();
 		return;
@@ -114,6 +117,7 @@ void FurnaceInventoryInteraction::OnLeftClick(int _slot) {
 }
 
 void FurnaceInventoryInteraction::OnRightClick(int _slot) {
+	MergeInventories();
 	if (_slot == RESULT_SLOT) {
 		TakeResult(/*isRightClick=*/true);
 		return;

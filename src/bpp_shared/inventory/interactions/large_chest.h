@@ -36,5 +36,7 @@ struct LargeChestInventoryInteraction : InventoryInteraction {
 	std::vector<DeltaSlot> TickDiff() override;
 	void MergeInventories();
 	void WriteBack();
+	void OnLeftClick(int _slot) override;
+	void OnRightClick(int _slot) override;
 	void OnShiftClick(int _slot) override;
 };

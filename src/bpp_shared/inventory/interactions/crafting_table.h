@@ -38,6 +38,8 @@ struct CraftingTableInventoryInteraction : CraftingInventoryInteraction {
 	std::vector<DeltaSlot> TickDiff() override;
 	void WriteBack();
 	void OnInteractionClosed(PlayerEntity& player) override;
+	void OnLeftClick(int _slot) override;
+	void OnRightClick(int _slot) override;
 
 protected:
 	void MergeInventories();

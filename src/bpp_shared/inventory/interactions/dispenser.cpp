@@ -17,8 +17,10 @@ TrapInventoryInteraction::TrapInventoryInteraction(InventoryPlayer* _pinv,
 }
 
 TrapInventoryInteraction::~TrapInventoryInteraction() {
-	if (!dispenserHandle.expired())
+	if (!dispenserHandle.expired()) {
+		MergeInventories();
 		WriteBack();
+	}
 }
 
 bool TrapInventoryInteraction::CanExist(PlayerEntity& _player) {
@@ -62,6 +64,16 @@ void TrapInventoryInteraction::WriteBack() {
 		dispenserInventory->OnInventoryChanged();
 	for (size_t i = 9; i < 45; i++)
 		playerInventory->slots[i - 9 + 9] = sharedInventory.slots[i];
+}
+
+void TrapInventoryInteraction::OnLeftClick(int _slot) {
+	MergeInventories();
+	InventoryInteraction::OnLeftClick(_slot);
+}
+
+void TrapInventoryInteraction::OnRightClick(int _slot) {
+	MergeInventories();
+	InventoryInteraction::OnRightClick(_slot);
 }
 
 void TrapInventoryInteraction::OnShiftClick(int /*_slot*/) {

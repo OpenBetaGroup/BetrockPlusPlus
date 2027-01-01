@@ -20,8 +20,10 @@ LargeChestInventoryInteraction::LargeChestInventoryInteraction(InventoryPlayer* 
 }
 
 LargeChestInventoryInteraction::~LargeChestInventoryInteraction() {
-	if (!upperChest.expired() && !lowerChest.expired())
+	if (!upperChest.expired() && !lowerChest.expired()) {
+		MergeInventories();
 		WriteBack();
+	}
 }
 
 bool LargeChestInventoryInteraction::CanExist(PlayerEntity& _player) {
@@ -63,7 +65,18 @@ void LargeChestInventoryInteraction::WriteBack() {
 		playerInventory->slots[i - 54 + 9] = sharedInventory.slots[i];
 }
 
+void LargeChestInventoryInteraction::OnLeftClick(int _slot) {
+	MergeInventories();
+	InventoryInteraction::OnLeftClick(_slot);
+}
+
+void LargeChestInventoryInteraction::OnRightClick(int _slot) {
+	MergeInventories();
+	InventoryInteraction::OnRightClick(_slot);
+}
+
 void LargeChestInventoryInteraction::OnShiftClick(int _slot) {
+	MergeInventories();
 	auto stack = sharedInventory.GetStackInSlot(_slot);
 	if (!stack)
 		return;

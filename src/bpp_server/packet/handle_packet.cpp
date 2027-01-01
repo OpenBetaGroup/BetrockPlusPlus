@@ -828,7 +828,9 @@ void PlayerAction(Packet::PlayerAction& _pkt, PlayerSessionMP& _session, EntityT
 }
 
 void Respawn(Packet::Respawn& /*_pkt*/, PlayerSessionMP& _session, Server& _server) {
-	Logger::Info << "Respawned Player " << _session.username << "!\n";
+	// Don't respawn a player if they aren't dead
+	if (_session.entity && !_session.entity->isDead)
+		return;
 
 	constexpr Dimension TARGET_DIM = Dimension::Overworld;
 	const bool changingDim = _session.dimension != TARGET_DIM;
