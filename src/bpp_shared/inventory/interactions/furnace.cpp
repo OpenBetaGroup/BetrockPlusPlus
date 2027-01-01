@@ -22,10 +22,6 @@ FurnaceInventoryInteraction::FurnaceInventoryInteraction(InventoryPlayer* _pinv,
 }
 
 FurnaceInventoryInteraction::~FurnaceInventoryInteraction() {
-	if (!tile.expired()) {
-		MergeInventories();
-		WriteBack();
-	}
 }
 
 bool FurnaceInventoryInteraction::CanExist(PlayerEntity& _player) {

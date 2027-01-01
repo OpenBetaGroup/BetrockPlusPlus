@@ -16,10 +16,6 @@ ChestInventoryInteraction::ChestInventoryInteraction(InventoryPlayer* _pinv, std
 }
 
 ChestInventoryInteraction::~ChestInventoryInteraction() {
-	if (!chestHandle.expired()) {
-		MergeInventories();
-		WriteBack();
-	}
 }
 
 bool ChestInventoryInteraction::CanExist(PlayerEntity& _player) {

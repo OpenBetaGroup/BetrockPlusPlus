@@ -21,8 +21,6 @@ CraftingTableInventoryInteraction::CraftingTableInventoryInteraction(InventoryPl
 }
 
 CraftingTableInventoryInteraction::~CraftingTableInventoryInteraction() {
-	MergeInventories();
-	WriteBack();
 }
 
 void CraftingTableInventoryInteraction::WriteBack() {

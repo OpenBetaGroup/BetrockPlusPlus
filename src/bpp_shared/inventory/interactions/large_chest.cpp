@@ -20,10 +20,6 @@ LargeChestInventoryInteraction::LargeChestInventoryInteraction(InventoryPlayer* 
 }
 
 LargeChestInventoryInteraction::~LargeChestInventoryInteraction() {
-	if (!upperChest.expired() && !lowerChest.expired()) {
-		MergeInventories();
-		WriteBack();
-	}
 }
 
 bool LargeChestInventoryInteraction::CanExist(PlayerEntity& _player) {

@@ -17,10 +17,6 @@ TrapInventoryInteraction::TrapInventoryInteraction(InventoryPlayer* _pinv,
 }
 
 TrapInventoryInteraction::~TrapInventoryInteraction() {
-	if (!dispenserHandle.expired()) {
-		MergeInventories();
-		WriteBack();
-	}
 }
 
 bool TrapInventoryInteraction::CanExist(PlayerEntity& _player) {
