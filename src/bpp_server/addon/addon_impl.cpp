@@ -289,6 +289,42 @@ bool GetChunkHeightmap(bp_world* _world, bp_vec2i _pos, uint8_t* _out) {
 	return true;
 }
 
+static bool AreBlockIdsValid(const int8_t* _ids, size_t _stride) {
+	for (size_t i = 0; i < BP_CHUNK_VOLUME; i++) {
+		const int8_t id = _ids[i * _stride];
+		if (id < BLOCK_AIR || id >= BLOCK_MAX)
+			return false;
+	}
+	return true;
+}
+
+bool SetChunkBlockArray(bp_world* _world, bp_vec2i _pos, int8_t* _in) {
+	if (!_in || !AreBlockIdsValid(_in, 1))
+		return false;
+	auto world = reinterpret_cast<WorldManager*>(_world);
+	return world->RewriteChunk({ _pos.x, _pos.y }, [_in](UInt8_3 _local, Block _old) {
+		return Block{ static_cast<BlockType>(_in[ChunkIndex(_local.x, _local.y, _local.z)]), _old.data };
+	});
+}
+
+bool SetChunkMetaArray(bp_world* _world, bp_vec2i _pos, uint8_t* _in) {
+	if (!_in)
+		return false;
+	auto world = reinterpret_cast<WorldManager*>(_world);
+	return world->RewriteChunk({ _pos.x, _pos.y }, [_in](UInt8_3 _local, Block _old) {
+		return Block{ _old.type, _in[ChunkIndex(_local.x, _local.y, _local.z)] };
+	});
+}
+
+bool SetChunkBlockMetaArray(bp_world* _world, bp_vec2i _pos, bp_block* _in) {
+	if (!_in || !AreBlockIdsValid(&_in->id, sizeof(bp_block)))
+		return false;
+	auto world = reinterpret_cast<WorldManager*>(_world);
+	return world->RewriteChunk({ _pos.x, _pos.y }, [_in](UInt8_3 _local, Block) {
+		const bp_block& block = _in[ChunkIndex(_local.x, _local.y, _local.z)];
+		return Block{ static_cast<BlockType>(block.id), block.meta };
+	});
+}
 bool ExecuteCommand(const bp_api* _api, bp_player* _sender, const char* _command) noexcept {
 	try {
 		if (!_api || !_api->internal || !_command)
@@ -467,7 +503,10 @@ bp_api MakeAddonAPI(Addon* _addon) {
 			.getChunkBlockLightArray = GetChunkBlockLightArray,
 			.getChunkSkyLightArray = GetChunkSkyLightArray,
 			.getChunkLightArray = GetChunkLightArray,
-			.getChunkHeightmap = GetChunkHeightmap },
+			.getChunkHeightmap = GetChunkHeightmap,
+			.setChunkBlockArray = SetChunkBlockArray,
+			.setChunkMetaArray = SetChunkMetaArray,
+			.setChunkBlockMetaArray = SetChunkBlockMetaArray },
 		.cmd = { .makeNode = MakeCommandNode,
 			.makeIntegerEx = MakeIntegerCmdNode,
 			.makeFloatEx = MakeFloatCmdNode,

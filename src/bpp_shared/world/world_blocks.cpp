@@ -382,6 +382,55 @@ void WorldManager::FillVolume(Int3 _posA, Int3 _posB, BlockType _type, uint8_t _
 	}
 }
 
+bool WorldManager::RewriteChunk(Int32_2 _cpos, const std::function<Block(UInt8_3, Block)>& _rewrite) {
+	Chunk* chunk = GetChunkRaw(_cpos);
+	if (!IsChunkValid(chunk) || (chunkPipeline && chunkPipeline->IsBusy(_cpos)))
+		return false;
+
+	std::erase_if(chunk->tileEntities, [&](const std::shared_ptr<TileEntity>& _te) {
+		if (!_te || !InBounds(_te->position.y))
+			return false;
+		const UInt8_3 local{ uint8_t(_te->position.x & 15), uint8_t(_te->position.y), uint8_t(_te->position.z & 15) };
+		const Block oldBlock{ chunk->GetBlock(local), chunk->GetMeta(local) };
+		return _rewrite(local, oldBlock).type != oldBlock.type;
+	});
+
+	const int baseX = _cpos.x * CHUNK_WIDTH, baseZ = _cpos.z * CHUNK_WIDTH;
+	for (int y = 0; y < CHUNK_HEIGHT; y++) {
+		for (int z = 0; z < CHUNK_WIDTH; z++) {
+			for (int x = 0; x < CHUNK_WIDTH; x++) {
+				const UInt8_3 local{ uint8_t(x), uint8_t(y), uint8_t(z) };
+				const Block oldBlock{ chunk->GetBlock(local), chunk->GetMeta(local) };
+				const Block newBlock = _rewrite(local, oldBlock);
+
+				const auto& oldProps = Blocks::blockProperties[oldBlock.type];
+				const auto& newProps = Blocks::blockProperties[newBlock.type];
+				if (oldProps.lightOpacity != newProps.lightOpacity || oldProps.lightEmission != newProps.lightEmission) {
+					const Int3 wpos{ baseX + x, y, baseZ + z };
+					lightManager->ScheduleUnlightUpdate(wpos, LightType::Block, chunk->GetBlockLight(local));
+					lightManager->ScheduleUnlightUpdate(wpos, LightType::Sky, chunk->GetSkyLight(local));
+				}
+
+				chunk->SetBlockRaw(local, newBlock.type);
+				chunk->SetMetaRaw(local, newBlock.data);
+			}
+		}
+	}
+	chunk->GenerateHeightMap(dimension->hasSky);
+	chunk->Compact();
+	chunk->isModified = true;
+
+	for (int y = 0; y < CHUNK_HEIGHT; y += SUB_CHUNK_SIZE) {
+		const Int3 lightMin{ baseX - 1, y, baseZ - 1 };
+		const Int3 lightMax{ baseX + CHUNK_WIDTH, y + SUB_CHUNK_SIZE - 1, baseZ + CHUNK_WIDTH };
+		lightManager->ScheduleLightRegion(lightMin, lightMax, LightType::Sky);
+		lightManager->ScheduleLightRegion(lightMin, lightMax, LightType::Block);
+	}
+
+	NotifyRegionChanged(*chunk, { 0, 0, 0 }, { CHUNK_WIDTH - 1, CHUNK_HEIGHT - 1, CHUNK_WIDTH - 1 });
+	return true;
+}
+
 void WorldManager::ReplayBleedWrites(Int32_2 _cpos) {
 	auto it = pendingBleedWrites.find(_cpos);
 	if (it == pendingBleedWrites.end())

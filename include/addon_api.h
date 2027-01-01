@@ -16,7 +16,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define ADDON_API_VERSION 7
+#define ADDON_API_VERSION 8
 
 typedef struct bp_api bp_api;
 typedef struct bp_player bp_player;
@@ -154,6 +154,11 @@ struct bp_api {
 		bool (*getChunkLightArray)(bp_world* world, bp_vec2i pos, uint8_t* out); // out = BP_CHUNK_VOLUME (32768 Bytes)
 		// Height of the highest light-blocking block + 1 per column, index is bp_chunk_column_index()
 		bool (*getChunkHeightmap)(bp_world* world, bp_vec2i pos, uint8_t* out); // out = BP_CHUNK_AREA (256 Bytes)
+
+		// Set chunk data
+		bool (*setChunkBlockArray)(bp_world* world, bp_vec2i pos, int8_t* in); // out = BP_CHUNK_VOLUME (32768 Bytes)
+		bool (*setChunkMetaArray)(bp_world* world, bp_vec2i pos, uint8_t* in); // out = BP_CHUNK_VOLUME (32768 Bytes)
+		bool (*setChunkBlockMetaArray)(bp_world* world, bp_vec2i pos, bp_block* in); // out = BP_CHUNK_VOLUME x sizeof(bp_block)
 	} world;
 
 	struct {

@@ -166,6 +166,7 @@ public:
 	void SetBlockRaw(const Int3 _wpos, const BlockType _blockType, const uint8_t _metadata = 0);
 	void SetMeta(const Int3 _wpos, const uint8_t _metadata = 0, const bool _updateNeighbors = true);
 	void FillVolume(Int3 _posA, Int3 _posB, BlockType _type = BLOCK_AIR, uint8_t _meta = 0);
+	bool RewriteChunk(Int32_2 _cpos, const std::function<Block(UInt8_3, Block)>& _rewrite);
 	void NotifyNeighborsOfUpdate(Int3 _globalPos, BlockType _blockId);
 	bool IsAirBlock(Int3 _wpos) {
 		return GetBlockId(_wpos) == BlockType::BLOCK_AIR;
