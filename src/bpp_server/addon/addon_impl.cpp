@@ -17,6 +17,7 @@
 #include "constants.h"
 #include "entities/entity.h"
 #include "entities/entity_mp_player.h"
+#include "items/item_properties.h"
 #include "logger.h"
 #include "logstream.h"
 #include "networking/packets.h"
@@ -289,17 +290,8 @@ bool GetChunkHeightmap(bp_world* _world, bp_vec2i _pos, uint8_t* _out) {
 	return true;
 }
 
-static bool AreBlockIdsValid(const int8_t* _ids, size_t _stride) {
-	for (size_t i = 0; i < BP_CHUNK_VOLUME; i++) {
-		const int8_t id = _ids[i * _stride];
-		if (id < BLOCK_AIR || id >= BLOCK_MAX)
-			return false;
-	}
-	return true;
-}
-
 bool SetChunkBlockArray(bp_world* _world, bp_vec2i _pos, int8_t* _in) {
-	if (!_in || !AreBlockIdsValid(_in, 1))
+	if (!_in || !std::all_of(_in, _in + BP_CHUNK_VOLUME, Items::IsBlock))
 		return false;
 	auto world = reinterpret_cast<WorldManager*>(_world);
 	return world->RewriteChunk({ _pos.x, _pos.y }, [_in](UInt8_3 _local, Block _old) {
@@ -317,7 +309,8 @@ bool SetChunkMetaArray(bp_world* _world, bp_vec2i _pos, uint8_t* _in) {
 }
 
 bool SetChunkBlockMetaArray(bp_world* _world, bp_vec2i _pos, bp_block* _in) {
-	if (!_in || !AreBlockIdsValid(&_in->id, sizeof(bp_block)))
+	auto isBlock = [](bp_block _block) { return Items::IsBlock(_block.id); };
+	if (!_in || !std::all_of(_in, _in + BP_CHUNK_VOLUME, isBlock))
 		return false;
 	auto world = reinterpret_cast<WorldManager*>(_world);
 	return world->RewriteChunk({ _pos.x, _pos.y }, [_in](UInt8_3 _local, Block) {
