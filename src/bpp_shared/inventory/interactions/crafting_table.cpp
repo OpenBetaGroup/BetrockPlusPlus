@@ -10,6 +10,7 @@
 #include "inventory/item_stack.h"
 #include "items.h"
 #include <cstddef>
+#include "world/world.h"
 
 CraftingTableInventoryInteraction::CraftingTableInventoryInteraction(InventoryPlayer* _pinv, WorldManager& _worldMng,
                                                                      RecipeManager& _recipes, Int3 _craftingTablePos)

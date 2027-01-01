@@ -11,8 +11,9 @@
 #include "inventory/inventory.h"
 #include "numeric_structs.h"
 #include "runtime.h"
-#include "world.h"
 #include <vector>
+
+class WorldManager;
 
 struct CraftingTableInventoryInteraction : CraftingInventoryInteraction {
 	InventoryCraftingTable craftInventory;

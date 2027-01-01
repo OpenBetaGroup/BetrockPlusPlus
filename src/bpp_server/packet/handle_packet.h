@@ -27,9 +27,10 @@
 #include "../player_conn/player_session_mp.h"
 #include "networking/packets.h"
 #include "runtime.h"
-#include "world/world.h"
 #include <memory>
 #include <vector>
+
+class WorldManager;
 
 struct EntityTracker;
 // _margin pads the protected radius (for placements that can spill past the target block)

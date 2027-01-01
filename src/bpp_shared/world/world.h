@@ -36,6 +36,7 @@
 #include "numeric_structs.h"
 #include "occupancy.h"
 #include "packet_data.h"
+#include "pending_block.h"
 #include "tick_profiler.h"
 #include "tile_entities/tile_entity_base.h"
 #include "tile_entities/tile_entity_manager.h"
@@ -57,12 +58,6 @@
 #include <unordered_set>
 #include <utility>
 #include <vector>
-
-struct PendingBlock {
-	Block block{ BLOCK_AIR, 0 };
-	Int3 blockPos{ 0, 0, 0 };
-	Int2 light{ 0, 15 }; // block light, sky light
-};
 
 // How many ticks make up a full day/night cycle
 constexpr TickTime DAY_LENGTH = 24000;

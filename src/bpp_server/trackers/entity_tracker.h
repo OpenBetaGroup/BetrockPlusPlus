@@ -18,7 +18,6 @@
 #include "networking/packets.h"
 #include "numeric_structs.h"
 #include "packet_data.h"
-#include "world/world.h"
 #include <algorithm>
 #include <climits>
 #include <cstdint>
@@ -26,6 +25,8 @@
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
+
+class WorldManager;
 
 // Entity tracker so we can send entity updates to the right players. This is server side only annoyingly enough.
 // I am not entirely happy with how this is done but notch demands we have several packet types for each type of entity

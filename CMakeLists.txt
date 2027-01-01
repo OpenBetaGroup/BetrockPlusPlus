@@ -82,6 +82,13 @@ if(NOT CMAKE_CONFIGURATION_TYPES AND NOT CMAKE_BUILD_TYPE)
         "MinSizeRel")
 endif()
 
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT MSVC)
+    add_compile_options("SHELL:-Xclang -fno-pch-timestamp")
+endif()
+if(MSVC AND CMAKE_UNITY_BUILD)
+    add_compile_options(/bigobj)
+endif()
+
 # Build acceleration (ccache + mold)
 # Both are optional and auto-detected; pass -DBPP_USE_CCACHE=OFF / -DBPP_USE_MOLD=OFF to opt out.
 # This must run before any target is created: the launcher variable is copied into targets
@@ -349,6 +356,7 @@ set(SHARED_SOURCES
     # Utilities
     src/bpp_utilities/utilities.cpp
     src/bpp_shared/helpers/deflate_pool.cpp
+    src/bpp_shared/helpers/raycast.cpp
     src/bpp_shared/helpers/direction_fixer.cpp
     src/bpp_shared/enums/biomes.cpp
     src/bpp_shared/strings/ucs2.cpp
@@ -368,6 +376,7 @@ set(SERVER_SOURCES
     src/bpp_server/player_conn/server_pconnstate_manager.cpp
     src/bpp_server/packet/packet_dispatcher.cpp
     src/bpp_server/chunk_io/chunk_broadcaster.cpp
+    src/bpp_server/chunk_io/chunk_sender.cpp
     src/bpp_server/trackers/entity_tracker.cpp
     src/bpp_server/trackers/inventory_tracker.cpp
     src/bpp_server/entities/entity_mp_player.cpp

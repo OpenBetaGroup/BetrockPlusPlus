@@ -41,6 +41,7 @@
 #include <memory>
 #include <optional>
 #include <vector>
+#include "world/world.h"
 
 namespace Items {
 std::unordered_map<ItemId, ToolProperties> toolProperties = {};

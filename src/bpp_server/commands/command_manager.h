@@ -10,13 +10,14 @@
 #include "entities/entity.h"
 #include "items/item_properties.h"
 #include "strategos.h"
-#include "world.h"
 #include <cstdint>
 #include <functional>
 #include <span>
 #include <string>
 #include <string_view>
 #include <vector>
+
+class WorldManager;
 struct Entity;
 class Server;
 class CommandManager;

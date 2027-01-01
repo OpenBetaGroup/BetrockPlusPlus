@@ -14,7 +14,6 @@
 #include "numeric_structs.h"
 #include "player/player_session.h"
 #include "runtime.h"
-#include "world.h"
 #include <array>
 #include <chrono>
 #include <cstddef>
@@ -26,6 +25,9 @@
 #include <unordered_set>
 #include <utility>
 #include <vector>
+#include "world/pending_block.h"
+
+class WorldManager;
 
 class Server;
 struct PlayerSessionMP : PlayerSession, std::enable_shared_from_this<PlayerSessionMP> {

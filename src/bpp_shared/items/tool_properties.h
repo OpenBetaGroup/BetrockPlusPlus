@@ -14,9 +14,10 @@
 #include "inventory/item_stack.h"
 #include "numeric_structs.h"
 #include "spawner.h"
-#include "world.h"
 #include <cstdint>
 #include <unordered_map>
+
+class WorldManager;
 
 namespace Items {
 // Tool material durability

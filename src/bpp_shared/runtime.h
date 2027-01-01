@@ -16,13 +16,14 @@
 #include "tick_profiler.h"
 #include "world/dimension/dimension.h"
 #include "world/storage/save_manager.h"
-#include "world/world.h"
 #include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
 #include <unordered_map>
 #include <vector>
+
+class WorldManager;
 extern std::atomic<bool> shutdownRequested;
 
 struct PlayerSession;

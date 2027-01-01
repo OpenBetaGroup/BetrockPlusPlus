@@ -19,7 +19,6 @@
 #include "packet_data.h"
 #include "platform/platform_caps.h"
 #include "player/player_session.h"
-#include "world.h"
 #include "world/storage/save_manager.h"
 #include <atomic>
 extern std::atomic<bool> shutdownRequested;
@@ -49,6 +48,9 @@ extern std::atomic<bool> shutdownRequested;
 #include <unordered_map>
 #include <utility>
 #include <vector>
+#include "world/pending_block.h"
+
+class WorldManager;
 
 #ifdef ONLINE_MODE_AUTHENTICATION
 struct Authentication;
