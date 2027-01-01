@@ -23,6 +23,8 @@ set(DEFLATE_LIBRARY "DOUBLE" CACHE STRING "Allows the use of alternative deflate
 set_property(CACHE DEFLATE_LIBRARY PROPERTY STRINGS "LIBDEFLATE" "SINGLE_HEADER")
 option(BUILD_ADDON_EXAMPLES "Build example addons" OFF)
 
+option(BPP_ENABLE_ASAN "Build with AddressSanitizer" OFF)
+
 option(BUILD_SERVER "Build as server" ON)
 option(SDL_VENDORED "Use vendored (locally built) SDL library" ON)
 
@@ -87,6 +89,30 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT MSVC)
 endif()
 if(MSVC AND CMAKE_UNITY_BUILD)
     add_compile_options(/bigobj)
+endif()
+
+# AddressSanitizer (MSVC, GCC, Clang)
+# Must run before any target or FetchContent dependency is created, so they all get it.
+if(BPP_ENABLE_ASAN)
+    if(BPP_TARGET_CONSOLE)
+        message(FATAL_ERROR "BPP_ENABLE_ASAN is not supported on console targets")
+    endif()
+
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+        # /RTC (on by default in Debug) and incremental linking are incompatible with ASan
+        foreach(LANG C CXX)
+            string(REGEX REPLACE "/RTC[1csu]+" "" CMAKE_${LANG}_FLAGS_DEBUG "${CMAKE_${LANG}_FLAGS_DEBUG}")
+        endforeach()
+
+        add_compile_options(/fsanitize=address)
+        add_link_options(/INCREMENTAL:NO)
+    elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT MSVC)
+        add_compile_options(-fsanitize=address -fno-omit-frame-pointer -g)
+        add_link_options(-fsanitize=address)
+    else()
+        message(FATAL_ERROR "BPP_ENABLE_ASAN is not supported with this compiler")
+    endif()
+    message(STATUS "AddressSanitizer enabled")
 endif()
 
 # Build acceleration (ccache + mold)
@@ -440,6 +466,20 @@ add_executable(BetrockPlusPlus
     ${SHARED_SOURCES}
     ${PLATFORM_SOURCES}
 )
+
+# The MSVC ASan runtime DLL sits next to cl.exe, which is usually not on PATH
+if(BPP_ENABLE_ASAN AND CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    get_filename_component(MSVC_BIN_DIR "${CMAKE_CXX_COMPILER}" DIRECTORY)
+    file(GLOB ASAN_RUNTIME_DLLS "${MSVC_BIN_DIR}/clang_rt.asan*_dynamic-*.dll")
+    if(ASAN_RUNTIME_DLLS)
+        add_custom_command(TARGET BetrockPlusPlus POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different ${ASAN_RUNTIME_DLLS} $<TARGET_FILE_DIR:BetrockPlusPlus>
+            COMMENT "Copying the ASan runtime next to the executable"
+        )
+    else()
+        message(WARNING "ASan runtime DLL not found in ${MSVC_BIN_DIR}")
+    endif()
+endif()
 
 # macOS strips debugger/profiler attach entitlements on every rebuild
 if(APPLE)
