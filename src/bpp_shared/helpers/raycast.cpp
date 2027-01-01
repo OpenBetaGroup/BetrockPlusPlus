@@ -16,27 +16,28 @@ RayCastResult Raycast(WorldManager& _world, Vec3 _startPos, Vec3 _endPos, RayCas
 		return result;
 
 	auto traceBlock = [&](Int3 _pos, const Vec3& _from) -> bool {
-		const Block block = _world.GetBlock(_pos);
-		if (block.type == BlockType::BLOCK_AIR)
+		BlockType type = _world.GetBlockType(_pos);
+		if (type == BlockType::BLOCK_AIR)
 			return false;
+		BlockMeta meta = _world.GetBlockMeta(_pos);
 
-		if (_ignoreNonCollidable && Blocks::blockBehaviors[block.type].getCollider(block.meta).IsEmpty())
+		if (_ignoreNonCollidable && Blocks::blockBehaviors[type].getCollider(meta).IsEmpty())
 			return false;
 
 		// Fire is never hit
-		if (block.type == BLOCK_FIRE)
+		if (type == BLOCK_FIRE)
 			return false;
-		if (Blocks::blockProperties[block.type].material.isLiquid && !ShouldConsiderFluid(_mode, block.meta))
+		if (Blocks::blockProperties[type].material.isLiquid && !ShouldConsiderFluid(_mode, meta))
 			return false;
 
 		Vec3 offset = { double(_pos.x), double(_pos.y), double(_pos.z) };
-		AABB bounds = Blocks::blockBehaviors[block.type].getRayBounds(block.meta);
+		AABB bounds = Blocks::blockBehaviors[type].getRayBounds(meta);
 		auto hit = bounds.CalculateIntercept(_from - offset, _endPos - offset);
 		if (!hit)
 			return false;
 
 		result.hit = true;
-		result.hitBlock = block;
+		result.hitBlock = { type, meta };
 		result.blockPosition = _pos;
 		result.face = hit->face;
 		result.hitPosition = hit->point + offset;

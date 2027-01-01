@@ -43,8 +43,7 @@ static void ToggleDoor(WorldManager& _world, Int3 _pos, PlayerSession* _triggeri
 
 	_world.SetBlockMeta(_pos, newBottomMeta);
 
-	const Block topBlock = _world.GetBlock(top);
-	if (topBlock.type == _doorType && (topBlock.meta & 8))
+	if (_world.GetBlockType(top) == _doorType && (_world.GetBlockMeta(top) & 8))
 		_world.SetBlockMeta(top, uint8_t(newBottomMeta + 8));
 
 	if (_world.onWorldEvent)
@@ -67,8 +66,7 @@ static void BreakDoor(WorldManager& _world, Int3 _pos, BlockType _doorType) {
 	// pointing at the bottom of the door,
 	// we can continue like this
 	Int3 top = _pos.WithOffset(Cardinal::Value::Up);
-	const Block topBlock = _world.GetBlock(top);
-	if (topBlock.type == _doorType && (topBlock.meta & 8)) {
+	if (_world.GetBlockType(top) == _doorType && (_world.GetBlockMeta(top) & 8)) {
 		_world.SetBlock(top, BLOCK_AIR);
 	}
 	BreakAndDropBlock(_world, _pos);
@@ -117,17 +115,17 @@ std::optional<std::pair<Int3, Int3>> DoubleDoorsAt(WorldManager& _world, Int3 _p
 }
 
 static void NeighborUpdateDoor(WorldManager& _world, Int3 _pos, BlockType _blockType) {
-	const Block door = _world.GetBlock(_pos);
-	if (door.type != BLOCK_DOOR_IRON && door.type != BLOCK_DOOR_WOOD)
+	const BlockType myType = _world.GetBlockType(_pos);
+	if (myType != BLOCK_DOOR_IRON && myType != BLOCK_DOOR_WOOD)
 		return;
-	const BlockMeta meta = door.meta;
+	const BlockMeta meta = _world.GetBlockMeta(_pos);
 	const bool fromPower = RedstoneManager::CanProvidePower(_blockType);
 
 	if (meta & 8) {
 		// If the bottom half is gone then break
 		const Int3 below = _pos.WithOffset(Cardinal::Value::Down);
-		if (_world.GetBlockType(below) != door.type) {
-			BreakDoor(_world, _pos, door.type);
+		if (_world.GetBlockType(below) != myType) {
+			BreakDoor(_world, _pos, myType);
 			return;
 		}
 		if (fromPower)
@@ -137,15 +135,15 @@ static void NeighborUpdateDoor(WorldManager& _world, Int3 _pos, BlockType _block
 
 	// If the top half is gone or we don't have support then break
 	const Int3 above = _pos.WithOffset(Cardinal::Value::Up);
-	if (_world.GetBlockType(above) != door.type || !_world.IsBlockNormalCube(_pos.WithOffset(Cardinal::Value::Down))) {
-		BreakDoor(_world, _pos, door.type);
+	if (_world.GetBlockType(above) != myType || !_world.IsBlockNormalCube(_pos.WithOffset(Cardinal::Value::Down))) {
+		BreakDoor(_world, _pos, myType);
 		return;
 	}
 
 	if (!fromPower)
 		return;
 	if (Gamerule::Get<bool>(Gamerule::Id::DoubleDoorFix)) {
-		auto doorPositions = DoubleDoorsAt(_world, _pos, door.type);
+		auto doorPositions = DoubleDoorsAt(_world, _pos, myType);
 		if (doorPositions)
 			Logger::Debug << "L: " << doorPositions->first << ", R: " << doorPositions->second << "\n";
 	}
@@ -153,7 +151,7 @@ static void NeighborUpdateDoor(WorldManager& _world, Int3 _pos, BlockType _block
 	const bool powered = RedstoneManager::IsPositionPowered(_world, _pos) ||
 						RedstoneManager::IsPositionPowered(_world, above);
 	if (powered != isOpen)
-		ToggleDoor(_world, _pos, nullptr, door.type);
+		ToggleDoor(_world, _pos, nullptr, myType);
 }
 
 void RegisterDoorBehaviors() {

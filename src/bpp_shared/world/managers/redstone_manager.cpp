@@ -43,15 +43,16 @@ static bool IsPoweredByAttachedLeverOrButton(WorldManager& _world, Int3 _pos) {
 	};
 	for (auto dir : ALL_DIRS) {
 		Int3 neighborPos = _pos.WithOffset(dir);
-		const Block neighbor = _world.GetBlock(neighborPos);
-		if (neighbor.type != BLOCK_LEVER && neighbor.type != BLOCK_BUTTON_STONE)
+		BlockType neighborBlock = _world.GetBlockType(neighborPos);
+		if (neighborBlock != BLOCK_LEVER && neighborBlock != BLOCK_BUTTON_STONE)
 			continue;
 
-		if (!(neighbor.meta & 0b1000))
+		BlockMeta neighborMeta = _world.GetBlockMeta(neighborPos);
+		if (!(neighborMeta & 0b1000))
 			continue; // Not switched on
 
 		// A lever/button only powers the block it is actually mounted against
-		if (GetDirectionFromMeta(neighbor.type, neighbor.meta) == dir)
+		if (GetDirectionFromMeta(neighborBlock, neighborMeta) == dir)
 			return true;
 	}
 	return false;
@@ -132,8 +133,7 @@ ComponentProfile RedstoneManager::GetRedstoneDustConnectivity(WorldManager& _wor
 }
 
 bool RedstoneManager::DustPowersToward(WorldManager& _world, Int3 _dustPos, int _dx, int _dz) {
-	const Block dust = _world.GetBlock(_dustPos);
-	if (dust.type != BLOCK_REDSTONE || dust.meta == 0)
+	if (_world.GetBlockType(_dustPos) != BLOCK_REDSTONE || _world.GetBlockMeta(_dustPos) == 0)
 		return false;
 
 	auto c = GetRedstoneDustConnectivity(_world, _dustPos);
@@ -202,9 +202,8 @@ PowerProfile RedstoneManager::GetBlockPowerProfile(WorldManager& _world, Int3 _p
 			softPowered = true;
 
 		// This is a repeater, see if it is facing us and powered
-		const Block thisBlock = _world.GetBlock(thisPos);
-		if (thisBlock.type == BLOCK_REDSTONE_REPEATER_ON) {
-			auto grc = RedstoneManager::GetComponentProfile(BLOCK_REDSTONE_REPEATER_ON, thisBlock.meta);
+		if (_world.GetBlockType(thisPos) == BLOCK_REDSTONE_REPEATER_ON) {
+			auto grc = RedstoneManager::GetComponentProfile(BLOCK_REDSTONE_REPEATER_ON, _world.GetBlockMeta(thisPos));
 			if (rdx == 1) {
 				if (grc.powerNX)
 					return { true, true };
@@ -355,16 +354,16 @@ bool RedstoneManager::IsPositionPowered(WorldManager& _world, Int3 _pos) {
 		int32_t rdx = d[i];
 		int32_t rdz = d[3 - i];
 		Int3 dPos = { rdx + _pos.x, _pos.y, rdz + _pos.z };
-		const Block neighbor = _world.GetBlock(dPos);
+		BlockType neighborBlock = _world.GetBlockType(dPos);
 
 		if (RedstoneManager::GetBlockPowerProfile(_world, dPos).powered)
 			return true;
 
-		if (neighbor.type == BLOCK_REDSTONE_TORCH_ON || neighbor.type == BLOCK_REDSTONE_REPEATER_ON ||
-		    neighbor.type == BLOCK_LEVER || neighbor.type == BLOCK_BUTTON_STONE ||
-		    neighbor.type == BLOCK_PRESSURE_PLATE_STONE || neighbor.type == BLOCK_PRESSURE_PLATE_WOOD ||
-		    neighbor.type == BLOCK_RAIL_DETECTOR) {
-			auto neighborProfile = RedstoneManager::GetComponentProfile(neighbor.type, neighbor.meta);
+		if (neighborBlock == BLOCK_REDSTONE_TORCH_ON || neighborBlock == BLOCK_REDSTONE_REPEATER_ON ||
+		    neighborBlock == BLOCK_LEVER || neighborBlock == BLOCK_BUTTON_STONE ||
+		    neighborBlock == BLOCK_PRESSURE_PLATE_STONE || neighborBlock == BLOCK_PRESSURE_PLATE_WOOD ||
+		    neighborBlock == BLOCK_RAIL_DETECTOR) {
+			auto neighborProfile = RedstoneManager::GetComponentProfile(neighborBlock, _world.GetBlockMeta(dPos));
 
 			// Direction FROM the neighbor TOWARD us
 			bool poweredTowardUs = false;
@@ -382,7 +381,7 @@ bool RedstoneManager::IsPositionPowered(WorldManager& _world, Int3 _pos) {
 		}
 
 		// Dust beside us only counts if it points into us, not if it just runs past
-		if (neighbor.type == BLOCK_REDSTONE && DustPowersToward(_world, dPos, rdx, rdz))
+		if (neighborBlock == BLOCK_REDSTONE && DustPowersToward(_world, dPos, rdx, rdz))
 			return true;
 	}
 

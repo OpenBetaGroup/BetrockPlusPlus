@@ -94,7 +94,7 @@ void FishingBobberEntity::Tick() {
 		--catchableTicks;
 
 	if (inGround) {
-		if (world->GetBlock(tilePosition) == inBlock) {
+		if (world->GetBlockType(tilePosition) == inBlock.type && world->GetBlockMeta(tilePosition) == inBlock.meta) {
 			if (++ticksInGround >= 1200)
 				isDead = true;
 			return;

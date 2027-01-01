@@ -25,10 +25,9 @@ void TickScheduler::Tick() {
 		pending.erase({ entry.pos, entry.expectedBlock }); // Removed before updateTick
 
 		// Only fire if the block is still the one that was scheduled
-		const Block current = world->GetBlock(entry.pos);
-		if (entry.expectedBlock != BLOCK_AIR && current.type == entry.expectedBlock) {
+		if (entry.expectedBlock != BLOCK_AIR && world->GetBlockType(entry.pos) == entry.expectedBlock) {
 			if (auto fn = Blocks::blockBehaviors[entry.expectedBlock].onTick)
-				fn(*world, entry.pos, current.meta, world->rand);
+				fn(*world, entry.pos, world->GetBlockMeta(entry.pos), world->rand);
 		}
 	}
 }

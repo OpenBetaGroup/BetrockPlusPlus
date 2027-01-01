@@ -74,9 +74,10 @@ void ArrowEntity::Tick() {
 	}
 
 	// Check if we are in a block
-	const Block currentBlock = world->GetBlock(this->tilePosition);
-	if (currentBlock.type > BLOCK_AIR) {
-		auto bounds = Blocks::blockBehaviors[currentBlock.type].getCollider(currentBlock.meta).GetBounds();
+	BlockType currentBlockType = world->GetBlockType(this->tilePosition);
+	if (currentBlockType > BLOCK_AIR) {
+		auto bounds =
+		    Blocks::blockBehaviors[currentBlockType].getCollider(world->GetBlockMeta(this->tilePosition)).GetBounds();
 		if (bounds && bounds->Offset(this->tilePosition.x, this->tilePosition.y, this->tilePosition.z)
 		                  .PointIntersects(this->position))
 			this->arrowInGround = true;

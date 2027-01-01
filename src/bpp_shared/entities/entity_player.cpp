@@ -108,8 +108,7 @@ SleepFailureReason PlayerEntity::TrySleep(Int3 _pos) {
 	if (dx > 3.0 || dy > 2.0 || dz > 3.0)
 		return SleepFailureReason::TOO_FAR;
 
-	const Block bed = this->world->GetBlock(_pos);
-	if (bed.type != BLOCK_BED)
+	if (this->world->GetBlockType(_pos) != BLOCK_BED)
 		return SleepFailureReason::OTHER;
 
 	// Successfully sleep!
@@ -117,7 +116,7 @@ SleepFailureReason PlayerEntity::TrySleep(Int3 _pos) {
 	this->bedPosition = _pos;
 	this->yOffset = 0.0f;
 
-	auto dir = GetDirectionFromMeta(BLOCK_BED, bed.meta);
+	auto dir = GetDirectionFromMeta(BLOCK_BED, world->GetBlockMeta(_pos));
 
 	float offsetX = 0.5f;
 	float offsetZ = 0.5f;

@@ -28,11 +28,10 @@
 namespace Blocks {
 
 void TryGrowTree(WorldManager& _world, Int3 _pos) {
-	const Block sapling = _world.GetBlock(_pos);
-	if (sapling.type != BLOCK_SAPLING)
+	if (_world.GetBlockType(_pos) != BLOCK_SAPLING)
 		return;
 
-	const BlockMeta meta = sapling.meta;
+	BlockMeta meta = _world.GetBlockMeta(_pos);
 
 	// Remove the sapling so it doesn't interfere with the tree
 	_world.SetBlock(_pos, BLOCK_AIR);
@@ -109,11 +108,11 @@ static float GetCropGrowthRate(WorldManager& _world, Int3 _pos) {
 	// Our own tile counts fully and neighbor tiles count for 1/4
 	for (int x = _pos.x - 1; x <= _pos.x + 1; x++) {
 		for (int z = _pos.z - 1; z <= _pos.z + 1; z++) {
-			const Block below = _world.GetBlock({ x, _pos.y - 1, z });
+			BlockType below = _world.GetBlockType({ x, _pos.y - 1, z });
 			float contribution = 0.0f;
-			if (below.type == BLOCK_FARMLAND) {
+			if (below == BLOCK_FARMLAND) {
 				contribution = 1.0f;
-				if (below.meta > 0)
+				if (_world.GetBlockMeta({ x, _pos.y - 1, z }) > 0)
 					contribution = 3.0f; // moist farmland scores triple
 
 				if (x != _pos.x || z != _pos.z)
@@ -531,9 +530,8 @@ void RegisterPlantBehaviors() {
 	blockBehaviors[BLOCK_LOG].onBlockRemoval = [](WorldManager& _world, Int3 _pos) -> void {
 		// Mark a 9x9 area dirty if they are leaves
 		ForEachBlockInVolume(_pos, 4, [&](Int3 _blockPos) {
-			Block leaves = _world.GetBlock(_blockPos);
-			if (leaves.type == BLOCK_LEAVES) {
-				BlockMeta meta = leaves.meta;
+			if (_world.GetBlockType(_blockPos) == BLOCK_LEAVES) {
+				BlockMeta meta = _world.GetBlockMeta(_blockPos);
 				if (!(meta & 8))
 					_world.SetBlockMeta(_blockPos, meta |= 8);
 			}
@@ -542,9 +540,8 @@ void RegisterPlantBehaviors() {
 	blockBehaviors[BLOCK_LEAVES].onBlockRemoval = [](WorldManager& _world, Int3 _pos) -> void {
 		// Mark a 3x3 area dirty if they are leaves
 		ForEachBlockInVolume(_pos, 1, [&](Int3 _blockPos) {
-			Block leaves = _world.GetBlock(_blockPos);
-			if (leaves.type == BLOCK_LEAVES) {
-				BlockMeta meta = leaves.meta;
+			if (_world.GetBlockType(_blockPos) == BLOCK_LEAVES) {
+				BlockMeta meta = _world.GetBlockMeta(_blockPos);
 				if (!(meta & 8))
 					_world.SetBlockMeta(_blockPos, meta |= 8);
 			}

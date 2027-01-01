@@ -229,9 +229,9 @@ Blocks::RailShape RailManager::DetermineRailShapeWithAddition(WorldManager& _wor
 }
 
 bool RailManager::IsRailPowered(WorldManager& _world, Int3 _pos) {
-	const Block block = _world.GetBlock(_pos);
-	if (block.type == BLOCK_RAIL_POWERED)
-		return block.meta & 0b1000;
+	BlockType block = _world.GetBlockType(_pos);
+	if (block == BLOCK_RAIL_POWERED)
+		return _world.GetBlockMeta(_pos) & 0b1000;
 	return false;
 }
 
@@ -249,11 +249,10 @@ enum : int {
 static bool SearchPoweredLine(WorldManager& _world, Int3 _pos, uint8_t _meta, bool _forward, int _depth);
 
 static bool IsFeedingRail(WorldManager& _world, Int3 _pos, bool _forward, int _depth, int _axis) {
-	const Block rail = _world.GetBlock(_pos);
-	if (rail.type != BLOCK_RAIL_POWERED)
+	if (_world.GetBlockType(_pos) != BLOCK_RAIL_POWERED)
 		return false;
 
-	const BlockMeta meta = rail.meta;
+	BlockMeta meta = _world.GetBlockMeta(_pos);
 	int shape = meta & 7;
 
 	// Must run along the same axis as us (vanilla doesn't care whether the track actually connects)
