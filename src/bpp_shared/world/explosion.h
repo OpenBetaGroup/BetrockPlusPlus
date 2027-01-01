@@ -16,6 +16,6 @@ struct Entity;
 namespace Explosion {
 
 // This function destroys the blocks but does NOT create particle effects / sounds. That is the callers responsibility.
-std::unordered_set<Int3> DoExplosion(WorldManager& _world, Entity* _exploder, Vec3 _position, float _size, bool _doFire);
+std::unordered_set<Int3> DoExplosion(WorldManager& _world, Entity* _exploder, Vec3 _position, float _size, bool _doFire, bool _ignoreSpawnProtection = false);
 
 } // namespace Explosion

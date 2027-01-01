@@ -24,11 +24,7 @@
 #include <cstdlib>
 #include <utility>
 
-#ifdef BUILD_SERVER
 Runtime::Runtime(Server* _server) : server(_server) {
-#else
-Runtime::Runtime() {
-#endif
 	Blocks::RegisterAll();
 	Items::RegisterAll();
 	recipeManager.AddVanillaRecipes();
@@ -47,12 +43,8 @@ void Runtime::InitializeDimension(std::unique_ptr<DimensionBase> _dimension) {
 	}
 
 	// Set up our world
-#ifdef BUILD_SERVER
 	auto newWorld = std::make_unique<WorldManager>(server);
-#else
-	auto newWorld = std::make_unique<WorldManager>();
-#endif
-	newWorld->entityManager.nextEntityId = &sharedEntityId;
+	newWorld->entityManager->nextEntityId = &sharedEntityId;
 	newWorld->dimension = std::move(_dimension);
 	newWorld->regionManager = std::make_unique<RegionManager>();
 	dimensions[id] = std::move(newWorld);
@@ -117,15 +109,12 @@ void Runtime::Tick(std::vector<std::shared_ptr<PlayerSession>>& _players, bool _
 		auto& world = it.second;
 
 		auto& thisPlayers = activePlayers[dimension];
-		if (thisPlayers.size() <= 0)
-			continue;
-
-		world->Tick(thisPlayers, _advanceSimulation, profiler);
-		world->Update(thisPlayers);
+		const bool hasPlayers = !thisPlayers.empty();
+		world->Tick(thisPlayers, _advanceSimulation && hasPlayers, profiler);
 	}
 }
 
-void Runtime::Init(std::string _levelPath, std::string _seedOverride, int _renderDistance) {
+bool Runtime::Init(std::string _levelPath, std::string _seedOverride, int _renderDistance) {
 	// Override our view distance
 	currentLevelPath = _levelPath;
 	SetViewDistance(_renderDistance);
@@ -142,6 +131,7 @@ void Runtime::Init(std::string _levelPath, std::string _seedOverride, int _rende
 			                                                    : Java::Random().NextLong() })) {
 				Logger::Error << "**** FAILED TO CREATE NEW WORLD! \n";
 				exit(1);
+				return;
 			}
 			Logger::Info << "New world created successfully. \n";
 		};
@@ -149,11 +139,7 @@ void Runtime::Init(std::string _levelPath, std::string _seedOverride, int _rende
 		if (initResult == LevelInitFailureReason::ALPHA_FORMATTED) {
 			Logger::Info << "Alpha Formatted world detected! Attempting to convert...\n";
 			saveManager.Release();
-#ifdef BUILD_SERVER
 			auto conversionResult = Utilities::convertAlphaLevel(_levelPath, server);
-#else
-			auto conversionResult = Utilities::convertAlphaLevel(_levelPath);
-#endif
 
 			if (!conversionResult) {
 				// We failed to convert
@@ -172,7 +158,14 @@ void Runtime::Init(std::string _levelPath, std::string _seedOverride, int _rende
 	}
 
 	// Initialize save data with our world objects
-	saveManager.LoadLevelData();
+	bool success = saveManager.LoadLevelData();
+	if (!success) {
+		// Something is SERIOUSLY wrong, ABORT!
+		Logger::Error << "A critical error has occurred trying to load this level file!\n";
+		Logger::Error << "The process has been aborted to prevent further save corruption.\n";
+		exit(1);
+		return false;
+	}
 	auto& thisLevelData = saveManager.GetLevelData();
 	for (auto& it : dimensions) {
 		auto& uPtr = it.second;
@@ -181,10 +174,11 @@ void Runtime::Init(std::string _levelPath, std::string _seedOverride, int _rende
 
 	// If we created a new save then make a new spawn point
 	auto overworld = GetWorldForDimension(Dimension::Overworld);
-	if (overworld && newSave) {
-		overworld->InitSpawn();
-	} else {
-		overworld->spawnPoint = thisLevelData.spawnPoint;
+	if (overworld) {
+		if (newSave)
+			overworld->InitSpawn();
+		else
+			overworld->spawnPoint = thisLevelData.spawnPoint;
 	}
 
 	// Register the same spawn point for each dimension
@@ -193,6 +187,7 @@ void Runtime::Init(std::string _levelPath, std::string _seedOverride, int _rende
 	}
 
 	Logger::Info << "Game runtime initialized!\n";
+	return true;
 }
 
 void Runtime::InitializeWorld(WorldManager* _world, LevelData& _levelData, std::string _levelPath) {
@@ -209,8 +204,8 @@ void Runtime::InitializeWorld(WorldManager* _world, LevelData& _levelData, std::
 	_world->elapsedTicks = _levelData.time;
 
 	// Initialize weather
-	_world->weatherSystem.isRaining = _levelData.raining;
-	_world->weatherSystem.isThundering = _levelData.thundering;
-	_world->weatherSystem.thunderTimer = _levelData.thunderTime;
-	_world->weatherSystem.rainTimer = _levelData.rainTime;
+	_world->weatherSystem->isRaining = _levelData.raining;
+	_world->weatherSystem->isThundering = _levelData.thundering;
+	_world->weatherSystem->thunderTimer = _levelData.thunderTime;
+	_world->weatherSystem->rainTimer = _levelData.rainTime;
 }

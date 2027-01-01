@@ -59,7 +59,8 @@ void HostileEntity::Tick() {
 		float brightness = GetEntityBrightnessValue();
 
 		Chunk* chunk = world->GetChunkRaw({ blockPos.x >> 4, blockPos.z >> 4 });
-		bool seesSky = chunk && chunk->CanBlockSeeSky({ blockPos.x & 15, blockPos.y, blockPos.z & 15 });
+		bool seesSky = chunk && chunk->CanBlockSeeSky(
+		                            { uint8_t(blockPos.x & 15), uint8_t(blockPos.y), uint8_t(blockPos.z & 15) });
 
 		if (brightness > 0.5f && seesSky && rand.NextFloat() * 30.0f < (brightness - 0.4f) * 2.0f) {
 			fireTicks = 300;
@@ -94,7 +95,10 @@ void HostileEntity::UpdateAIState() {
 		attackTarget.reset();
 		currentTarget = nullptr;
 	} else {
-		float distance = float(position.Distance(currentTarget->position));
+		Vec3 targetRef = currentTarget->position;
+		if (currentTarget->type == EntityType::PLAYER)
+			targetRef.y += PLAYER_EYE_HEIGHT;
+		float distance = float(position.Distance(targetRef));
 		Vec3 eyeFrom = { position.x, position.y + GetEyeHeight(), position.z };
 		Vec3 eyeTo = { currentTarget->position.x, currentTarget->position.y + currentTarget->height * 0.85f,
 			           currentTarget->position.z };
@@ -144,11 +148,7 @@ float HostileEntity::GetWanderWeight(Int3 _pos) {
 	if (!world)
 		return -99999.0f;
 
-	int combinedLight = world->GetBlockLightFull(_pos);
-	float brightness = float(combinedLight) / 15.0f;
-
-	// TODO: needs brightness curve!
-	return 0.5f - brightness;
+	return 0.5f - world->GetLightBrightness(_pos);
 }
 
 bool HostileEntity::CanSpawnAt() {
@@ -166,13 +166,13 @@ bool HostileEntity::CanSpawnAt() {
 	// This checks the ACTUAL light level given the time of day
 	// Thunderstorms darken skylight
 	int combinedLight;
-	if (world->weatherSystem.IsThundering()) {
+	if (world->weatherSystem && world->weatherSystem->IsThundering()) {
 		int savedOffset = world->skylightOffset;
 		world->skylightOffset = 10;
-		combinedLight = world->GetBlockLightFull(footPos);
+		combinedLight = world->GetBlockLightValue(footPos, false);
 		world->skylightOffset = savedOffset;
 	} else {
-		combinedLight = world->GetBlockLightFull(footPos);
+		combinedLight = world->GetBlockLightValue(footPos, false);
 	}
 	if (combinedLight > rand.NextInt(8))
 		return false;

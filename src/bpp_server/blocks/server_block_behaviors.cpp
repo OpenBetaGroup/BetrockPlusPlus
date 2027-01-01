@@ -57,10 +57,10 @@ void ServerBlock::Initialize() {
 		ow.slotCount = 9;
 		ow.title = "Crafting";
 		ow.windowType = PacketData::WindowType::CRAFTING_TABLE;
-		ow.Serialize(_session.stream);
+		ow.Serialize(*_session.stream);
 
 		_session.activeInteraction = std::make_unique<CraftingTableInventoryInteraction>(&_session.inventory, _world,
-		                                                                                 _gameRuntime, _position);
+		                                                                                 _gameRuntime.recipeManager, _position);
 		_session.activeInteraction->InitSnapshot();
 		return false;
 	};
@@ -77,7 +77,7 @@ void ServerBlock::Initialize() {
 		ow.slotCount = 9;
 		ow.title = "Dispenser";
 		ow.windowType = PacketData::WindowType::DISPENSER;
-		ow.Serialize(_session.stream);
+		ow.Serialize(*_session.stream);
 
 		_session.activeInteraction = std::make_unique<TrapInventoryInteraction>(&_session.inventory, trap);
 		_session.activeInteraction->InitSnapshot();
@@ -97,7 +97,7 @@ void ServerBlock::Initialize() {
 		ow.slotCount = 3;
 		ow.title = "Furnace";
 		ow.windowType = PacketData::WindowType::FURNACE;
-		ow.Serialize(_session.stream);
+		ow.Serialize(*_session.stream);
 
 		_session.activeInteraction = std::make_unique<FurnaceInventoryInteraction>(&_session.inventory, furnace);
 		_session.activeInteraction->InitSnapshot();
@@ -108,7 +108,7 @@ void ServerBlock::Initialize() {
 		cd.windowId = _session.openWindowId;
 		cd.containerData.type = PacketData::ContainerDataType::FUEL_DURATION;
 		cd.containerData.value = furnace->GetMaxBurnTime();
-		cd.Serialize(_session.stream);
+		cd.Serialize(*_session.stream);
 
 		return false;
 	};
@@ -124,10 +124,10 @@ void ServerBlock::Initialize() {
 		auto chest = _world.GetTileEntityShared<TileEntityChest>(_position);
 
 		// Are we a double chest?
-		auto l = _world.GetBlockId({ _position.x - 1, _position.y, _position.z });
-		auto r = _world.GetBlockId({ _position.x + 1, _position.y, _position.z });
-		auto f = _world.GetBlockId({ _position.x, _position.y, _position.z - 1 });
-		auto b = _world.GetBlockId({ _position.x, _position.y, _position.z + 1 });
+		BlockType l = _world.GetBlockId({ _position.x - 1, _position.y, _position.z });
+		BlockType r = _world.GetBlockId({ _position.x + 1, _position.y, _position.z });
+		BlockType f = _world.GetBlockId({ _position.x, _position.y, _position.z - 1 });
+		BlockType b = _world.GetBlockId({ _position.x, _position.y, _position.z + 1 });
 		bool doubleChest = (l == BLOCK_CHEST || r == BLOCK_CHEST || f == BLOCK_CHEST || b == BLOCK_CHEST);
 
 		if (doubleChest) {
@@ -156,7 +156,7 @@ void ServerBlock::Initialize() {
 			ow.slotCount = 54;
 			ow.title = "Large Chest";
 			ow.windowType = PacketData::WindowType::CHEST;
-			ow.Serialize(_session.stream);
+			ow.Serialize(*_session.stream);
 
 			_session.activeInteraction = std::make_unique<LargeChestInventoryInteraction>(&_session.inventory, chest,
 			                                                                              partnerChest);
@@ -177,7 +177,7 @@ void ServerBlock::Initialize() {
 		ow.slotCount = 27;
 		ow.title = "Chest";
 		ow.windowType = PacketData::WindowType::CHEST;
-		ow.Serialize(_session.stream);
+		ow.Serialize(*_session.stream);
 
 		// Send inventory
 		PacketUtilities::SendInventory(_session, _session.openWindowId, *_session.activeInteraction->inventory);
@@ -232,13 +232,13 @@ void ServerBlock::Initialize() {
 		if (_world.dimension->id != Dimension::Overworld && Gamerule::Get<bool>(Gamerule::Id::NetherBedsExplode)) {
 			// TODO: Probably deduplicate this via blockBehaviors[BLOCK_BED].onBlockDestroyedByPlayer
 			Int3 headPos = _position;
-			auto meta = _world.GetMetadata(headPos);
+			uint8_t meta = _world.GetMetadata(headPos);
 			if (!(meta & 0b1000)) {
-				auto dir = GetDirectionFromMeta(BLOCK_BED, meta);
+				Cardinal::Value dir = GetDirectionFromMeta(BLOCK_BED, meta);
 				headPos.Offset(dir);
 				meta = _world.GetMetadata(headPos);
 			}
-			auto bedDir = GetDirectionFromMeta(BLOCK_BED, meta);
+			Cardinal::Value bedDir = GetDirectionFromMeta(BLOCK_BED, meta);
 			Int3 footPos = headPos.WithOffset(Cardinal::Opposite(bedDir));
 
 			Vec3 explosionCenter = {
@@ -259,14 +259,14 @@ void ServerBlock::Initialize() {
 		}
 		// If not head, but foot, move to headboard
 		{
-			auto meta = _world.GetMetadata(_position);
+			uint8_t meta = _world.GetMetadata(_position);
 			if (!(meta & 0b1000)) {
-				auto dir = GetDirectionFromMeta(BLOCK_BED, meta);
+				Cardinal::Value dir = GetDirectionFromMeta(BLOCK_BED, meta);
 				_position.Offset(dir);
 			}
 		}
 		// Is someone already sleeping in this bed?
-		for (auto& other : _world.entityManager.entities) {
+		for (auto& other : _world.entityManager->entities) {
 			auto* otherPlayer = dynamic_cast<EntityMPPlayer*>(other.get());
 			if (!otherPlayer || otherPlayer == _session.entity.get())
 				continue;

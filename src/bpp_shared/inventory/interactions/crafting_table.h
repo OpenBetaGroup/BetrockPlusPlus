@@ -11,8 +11,9 @@
 #include "inventory/inventory.h"
 #include "numeric_structs.h"
 #include "runtime.h"
-#include "world.h"
 #include <vector>
+
+class WorldManager;
 
 struct CraftingTableInventoryInteraction : CraftingInventoryInteraction {
 	InventoryCraftingTable craftInventory;
@@ -28,7 +29,7 @@ struct CraftingTableInventoryInteraction : CraftingInventoryInteraction {
 		}
 	} sharedInventory;
 
-	CraftingTableInventoryInteraction(InventoryPlayer* _pinv, WorldManager& _worldMng, Runtime& _gameRuntime,
+	CraftingTableInventoryInteraction(InventoryPlayer* _pinv, WorldManager& _worldMng, RecipeManager& _recipes,
 	                                  Int3 _craftingTablePos);
 	~CraftingTableInventoryInteraction();
 

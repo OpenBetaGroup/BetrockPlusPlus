@@ -23,11 +23,15 @@
 #include <memory>
 #include <unordered_set>
 #include <utility>
+#include "helpers/valid_range.h"
 
 void ChunkBroadcaster::BroadcastBlockChanges(Server& _server,
                                              std::unordered_map<Int32_2, std::vector<PendingBlock>>& _changes,
                                              Dimension _dimension, WorldManager& _dimWorld) {
+	const bool limitCoords = Gamerule::Get<bool>(Gamerule::Id::BlockCoordinateLimit);
 	for (auto& [chunk, blockChanges] : _changes) {
+		if (limitCoords && !IsChunkInWorldBounds(chunk)) 
+			continue;
 		{
 			std::vector<PendingBlock> unique;
 			unique.reserve(blockChanges.size());
@@ -89,7 +93,7 @@ void ChunkBroadcaster::BroadcastBlockChanges(Server& _server,
 			sb.Serialize(tmpStream);
 			const auto& buf = tmpStream.GetRawWriteBuffer();
 			for (auto* session : flushedSessions)
-				session->stream.WriteRaw(buf.data(), buf.size());
+				session->stream->WriteRaw(buf.data(), buf.size());
 		} else if (blockChanges.size() < 10) {
 			// Multi-block packet
 			auto formatMultiBlock = [](int8_t _x, int8_t _y, int8_t _z) {
@@ -108,7 +112,7 @@ void ChunkBroadcaster::BroadcastBlockChanges(Server& _server,
 			smb.Serialize(tmpStream);
 			const auto& buf = tmpStream.GetRawWriteBuffer();
 			for (auto* session : flushedSessions)
-				session->stream.WriteRaw(buf.data(), buf.size());
+				session->stream->WriteRaw(buf.data(), buf.size());
 		} else {
 			// Sub-region: compression is async per-session via ChunkSender.
 			for (auto* session : flushedSessions)

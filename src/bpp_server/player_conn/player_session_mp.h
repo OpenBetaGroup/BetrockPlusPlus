@@ -14,7 +14,6 @@
 #include "numeric_structs.h"
 #include "player/player_session.h"
 #include "runtime.h"
-#include "world.h"
 #include <array>
 #include <chrono>
 #include <cstddef>
@@ -24,11 +23,15 @@
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
+#include "world/pending_block.h"
+
+class WorldManager;
 
 class Server;
-struct PlayerSessionMP : PlayerSession {
-	NetworkStream stream;
+struct PlayerSessionMP : PlayerSession, std::enable_shared_from_this<PlayerSessionMP> {
+	std::unique_ptr<NetworkStream> stream;
 	Server* server = nullptr;
 
 	// What block we are currently breaking, if any
@@ -47,6 +50,8 @@ struct PlayerSessionMP : PlayerSession {
 
 	std::unordered_set<Int32_2> sentChunks;
 	std::unordered_set<Int32_2> flushedChunks; // Actually written to stream
+	std::unordered_set<Int32_2> staleChunks;
+	std::optional<Int32_2> lastScan;
 
 	// Chunks that were written to the stream during the last flush() call.
 	std::vector<Int32_2> newlyFlushed;
@@ -68,12 +73,11 @@ struct PlayerSessionMP : PlayerSession {
 	std::future<bool> pendingAuthFuture;
 	std::chrono::steady_clock::time_point authStartTime;
 
-	explicit PlayerSessionMP(int _socket, Runtime& _gameRuntime)
-	    : stream(_socket), PlayerSession(_gameRuntime) {}
+	explicit PlayerSessionMP(std::unique_ptr<NetworkStream> _stream, RecipeManager& _recipes)
+	    : PlayerSession(_recipes), stream(std::move(_stream)) {}
 	~PlayerSessionMP() {
 		// So our player entity despawns from the world
-		if (entity) {
-			auto mpEntity = GetEntityAsMPEntity();
+		if (auto mpEntity = GetEntityAsMPEntity()) {
 			mpEntity->isDead = true;
 			mpEntity->session = nullptr;
 		}

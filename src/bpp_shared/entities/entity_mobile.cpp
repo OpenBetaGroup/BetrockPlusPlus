@@ -28,10 +28,8 @@
 #include <string>
 #include <unordered_map>
 
-#ifdef BUILD_SERVER
-#include "server.h"
 #include "addon/addon_impl.h"
-#endif
+#include "server.h"
 
 MobileEntity::MobileEntity() {
 	stepHeight = 0.5;
@@ -45,10 +43,10 @@ void MobileEntity::OnDeath(Entity* /*_killer*/, DamageType /*_type*/) {
 void MobileEntity::LoadFromNbt(Tag& _nbt) {
 	Entity::LoadFromNbt(_nbt);
 
-	this->health = _nbt.Has("Health") ? _nbt.compound["Health"].GetShort() : maxHealth;
-	this->hurtResistantTime = _nbt.Has("HurtTime") ? _nbt.compound["HurtTime"].GetShort() : 0;
-	this->deathTime = _nbt.Has("DeathTime") ? _nbt.compound["DeathTime"].GetShort() : 0;
-	this->attackTime = _nbt.Has("AttackTime") ? _nbt.compound["AttackTime"].GetShort() : 0;
+	this->health = _nbt.Get("Health").GetShort(maxHealth);
+	this->hurtResistantTime = _nbt.Get("HurtTime").GetShort(0);
+	this->deathTime = _nbt.Get("DeathTime").GetShort(0);
+	this->attackTime = _nbt.Get("AttackTime").GetShort(0);
 }
 
 void MobileEntity::ApplyFall(float _fallDistance) {
@@ -63,29 +61,11 @@ std::optional<Tag> MobileEntity::SerializeToNbt() {
 	if (!tag)
 		return std::nullopt;
 
-	// Our additions
-	Tag healthTag;
-	healthTag.name = "Health";
-	healthTag.type = TAG_SHORT;
-	healthTag.shortValue = this->health;
-	Tag hurtTimeTag;
-	hurtTimeTag.name = "HurtTime";
-	hurtTimeTag.type = TAG_SHORT;
-	hurtTimeTag.shortValue = this->hurtResistantTime;
-	Tag deathTimeTag;
-	deathTimeTag.name = "DeathTime";
-	deathTimeTag.type = TAG_SHORT;
-	deathTimeTag.shortValue = this->deathTime;
-	Tag attackTimeTag;
-	attackTimeTag.name = "AttackTime";
-	attackTimeTag.type = TAG_SHORT;
-	attackTimeTag.shortValue = this->attackTime;
-
 	// Add our additions to the base tag
-	tag->compound["Health"] = healthTag;
-	tag->compound["HurtTime"] = hurtTimeTag;
-	tag->compound["DeathTime"] = deathTimeTag;
-	tag->compound["AttackTime"] = attackTimeTag;
+	tag->Set("Health", Tag(int16_t(this->health)));
+	tag->Set("HurtTime", Tag(int16_t(this->hurtResistantTime)));
+	tag->Set("DeathTime", Tag(int16_t(this->deathTime)));
+	tag->Set("AttackTime", Tag(int16_t(this->attackTime)));
 
 	return tag;
 }
@@ -95,7 +75,7 @@ bool MobileEntity::IsOnLadder() {
 	return world->GetBlockId({ fd(position.x), fd(collider.minY), fd(position.z) }) == BLOCK_LADDER;
 }
 
-void MobileEntity::SetGoal(std::optional<Int3> _goal) {
+void MobileEntity::SetGoal(std::optional<Int3> _goal, float _maxDistance) {
 	if (!_goal) {
 		currentPath.clear();
 		currentPathIdx = 0;
@@ -103,7 +83,7 @@ void MobileEntity::SetGoal(std::optional<Int3> _goal) {
 	}
 	auto fd = MathHelper::FloorDouble;
 	Int3 start = { fd(collider.minX), fd(collider.minY), fd(collider.minZ) };
-	currentPath = pathFinder.FindPath(start, *_goal, width, height);
+	currentPath = pathFinder.FindPath(start, *_goal, width, height, _maxDistance);
 	currentPathIdx = 0;
 }
 
@@ -280,7 +260,7 @@ void MobileEntity::TickPhysics() {
 }
 
 void MobileEntity::ResolveEntityPushes() {
-	auto collidingEntities = world->entityManager.GetEntitiesWithinAabbExcluding(collider.Expand(0.2, 0.0, 0.2), id);
+	auto collidingEntities = world->entityManager->GetEntitiesWithinAabbExcluding(collider.Expand(0.2, 0.0, 0.2), id);
 
 	for (const auto& entity : collidingEntities) {
 		if (!entity->CanBePushed())
@@ -334,7 +314,7 @@ bool MobileEntity::HeadInOpaqueBlock() {
 		offset.z = (float((corner >> 2) % 2) - 0.5f) * width * 0.9f;
 		auto fd = MathHelper::FloorDouble;
 		Int3 cornerBlockPos = { fd(position.x + offset.x), fd(position.y + GetEyeHeight() + offset.y),
-		                        fd(position.z + offset.z) };
+			                    fd(position.z + offset.z) };
 		if (world->IsBlockNormalCube(cornerBlockPos))
 			return true;
 	}
@@ -406,13 +386,12 @@ bool MobileEntity::AttackEntityFrom(Entity* _entity, int _damage, DamageType _ty
 	if (health <= 0)
 		return false;
 
-#ifdef BUILD_SERVER
-	{
+	if (world && world->server) {
 		bp_entity_damage_event event{ .entity = reinterpret_cast<bp_entity*>(this),
-									  .attacker = reinterpret_cast<bp_entity*>(_entity),
-									  .amount = _damage,
-									  .type = static_cast<bp_damage_type>(_type),
-									  .cancel = false };
+			                          .attacker = reinterpret_cast<bp_entity*>(_entity),
+			                          .amount = _damage,
+			                          .type = static_cast<bp_damage_type>(_type),
+			                          .cancel = false };
 
 		world->server->GetAddonManager().Broadcast(&bp_addon_events::entityDamage, event);
 
@@ -422,7 +401,6 @@ bool MobileEntity::AttackEntityFrom(Entity* _entity, int _damage, DamageType _ty
 		_damage = event.amount;
 		_type = static_cast<DamageType>(event.type);
 	}
-#endif
 
 	bool freshHit = true;
 
@@ -501,7 +479,7 @@ void MobileEntity::Tick() {
 	// Timer for the death animation
 	if (health <= 0) {
 		this->deathTime++;
-		isDead = deathTime >= 20;
+		isDead = deathTime > 20;
 	}
 
 	// Blocked entities drop their inputs

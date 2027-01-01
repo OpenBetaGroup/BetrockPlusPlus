@@ -48,7 +48,7 @@ void WorldEventBroadcaster::BroadcastNoteEvent(Server& _server, Int3 _position, 
 	pkt.Serialize(tmpStream);
 	const auto& buf = tmpStream.GetRawWriteBuffer();
 	for (auto* session : inRange)
-		session->stream.WriteRaw(buf.data(), buf.size());
+		session->stream->WriteRaw(buf.data(), buf.size());
 }
 
 void WorldEventBroadcaster::BroadcastExplosion(Server& _server, Vec3 _position, float _size,
@@ -93,7 +93,7 @@ void WorldEventBroadcaster::BroadcastExplosion(Server& _server, Vec3 _position, 
 	pkt.Serialize(tmpStream);
 	const auto& buf = tmpStream.GetRawWriteBuffer();
 	for (auto* session : inRange)
-		session->stream.WriteRaw(buf.data(), buf.size());
+		session->stream->WriteRaw(buf.data(), buf.size());
 }
 
 void WorldEventBroadcaster::BroadcastWorldEvent(Server& _server, PacketData::WorldEvent _eventType, Int3 _position,
@@ -134,5 +134,5 @@ void WorldEventBroadcaster::BroadcastWorldEvent(Server& _server, PacketData::Wor
 	pkt.Serialize(tmpStream);
 	const auto& buf = tmpStream.GetRawWriteBuffer();
 	for (auto* session : inRange)
-		session->stream.WriteRaw(buf.data(), buf.size());
+		session->stream->WriteRaw(buf.data(), buf.size());
 }

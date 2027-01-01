@@ -52,7 +52,7 @@ public:
 	virtual void ResolveEntityPushes();
 	virtual void Tick() override;
 	virtual void OnDeath(Entity* _killer, DamageType _type);
-	virtual void SetGoal(std::optional<Int3> _goal);
+	virtual void SetGoal(std::optional<Int3> _goal, float _maxDistance = 16.0f);
 	virtual bool IsOnLadder();
 	virtual void UpdateAIState() {}
 	virtual void Move(Vec3& _velocity) override;
@@ -83,7 +83,7 @@ public:
 		this->maxHealth = _health;
 	}
 	bool CanBePushed() override {
-		return true;
+		return !this->isDead;
 	}
 	int GetHeartsHealth() const {
 		return this->health;

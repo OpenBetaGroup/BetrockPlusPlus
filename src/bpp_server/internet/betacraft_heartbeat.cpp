@@ -188,11 +188,9 @@ bool BetacraftHeartbeat::PostJson(const std::string& _url, const std::string& _j
 		curl_easy_setopt(rawCurl, CURLOPT_WRITEFUNCTION, Curl::DefaultWriteCallback);
 	}
     // TODO: Don't like this double-grab :p
-    if (!rawCurl)
-        rawCurl = curl.get();
+    if (!rawCurl) rawCurl = curl.get();
     // If we don't already have rawCurl here, shit's fucked
-    if (!rawCurl)
-        return false;
+    if (!rawCurl) return false;
 	// Init headers
 	curl_slist* headers = nullptr;
 	headers = curl_slist_append(headers, "Content-Type: application/json");

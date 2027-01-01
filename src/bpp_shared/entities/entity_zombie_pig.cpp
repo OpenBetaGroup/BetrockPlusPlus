@@ -45,7 +45,7 @@ void ZombiePigEntity::BecomeAngryAt(Entity* _entity) {
 
 bool ZombiePigEntity::AttackEntityFrom(Entity* _entity, int _damage, DamageType _type) {
 	if (_entity && _entity->type == EntityType::PLAYER) {
-		auto friends = world->entityManager.GetEntitiesWithinAabbOfType(collider.Expand(32.0, 32.0, 32.0), this->type);
+		auto friends = world->entityManager->GetEntitiesWithinAabbOfType(collider.Expand(32.0, 32.0, 32.0), this->type);
 
 		for (const auto& entity : friends) {
 			static_cast<ZombiePigEntity*>(entity)->BecomeAngryAt(_entity);
@@ -70,16 +70,10 @@ std::optional<Tag> ZombiePigEntity::SerializeToNbt() {
 	if (!tag)
 		return std::nullopt;
 
-	Tag angerTag;
-	angerTag.type = TAG_SHORT;
-	angerTag.name = "Anger";
-
 	// Vanilla uses a random integer as "anger level" but doesn't do anything with that number other than checking if it's not 0
 	// We don't have to replicate that, so we just use a bool and convert it to a short when saving to keep NBT compatibility
 	// 400 was chosen as it's the base for the random number in vanilla
-	angerTag.shortValue = angry ? 400 : 0;
-
-	tag->compound["Anger"] = angerTag;
+	tag->Set("Anger", Tag(int16_t(angry ? 400 : 0)));
 
 	return tag;
 }

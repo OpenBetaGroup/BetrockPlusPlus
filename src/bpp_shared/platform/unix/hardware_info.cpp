@@ -19,7 +19,7 @@
 #include <sys/utsname.h>
 
 namespace {
-std::string Trim(const std::string& _text) {
+std::string TrimWhitespace(const std::string& _text) {
 	constexpr const char* WHITESPACE = " \t\r\n";
 	const size_t begin = _text.find_first_not_of(WHITESPACE);
 	if (begin == std::string::npos)
@@ -39,7 +39,7 @@ std::string ReadKey(const char* _path, std::string_view _key, char _sep) {
 			++pos;
 		if (pos >= line.size() || line[pos] != _sep)
 			continue;
-		std::string value = Trim(line.substr(pos + 1));
+		std::string value = TrimWhitespace(line.substr(pos + 1));
 		if (value.size() >= 2 && value.front() == '"' && value.back() == '"')
 			value = value.substr(1, value.size() - 2);
 		return value;

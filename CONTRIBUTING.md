@@ -15,7 +15,7 @@ so long as the following rules are followed.
   - Taking full responsibility for the contribution
 - The AI agent/assistant is forced to:
   - Check for functionality it wants to implement before implementing it, to avoid duplicated code
-  - Keep its changes as minimal as possible, as to avoid overruning the codebase with unmanagable changes
+  - Keep its changes as minimal as possible, as to avoid overrunning the codebase with unmanagable changes
 - The AI agent/assistant is strictly forbidden from:
   - Breaking existing functionality
   - Writing comments
@@ -85,11 +85,16 @@ clang-format -i $(find ./src -name "*.cpp" -o -name "*.h")
 ### General
 
 - Avoid old-style casts, e.g. `(int)5.0f` -> `int(5.0f)`. Using `static_cast<int>(5.0f)` is fine too
+- Don't overuse `auto`!
+  - For lengthier types, such as `std::unordered_map<std::string, std::shared_ptr<BigObjectWithALongName>>` or `std::chrono::steady_clock::time_point`, it is fine to use
+  - For situations where the resulting type is clearly visible, such as the result of a cast (`int16_t(GetAwesomeValue())`), or a function that takes template arguments (e.g. `std::make_shared<EntityMPPlayer>`), it is fine to use
+  - As the type of some templated function, it is fine to use
+  - For iterators, such as `std::iterator` or for usage in loops, it is fine to use
 
 ### Variables
 
 - Variables are written in `camelCase`
-- `#define` blocks and `constexpr` are written in all uppercase snake case, aka `SCREAMING_SNAKE_CASE`
+- `#define` blocks and `constexpr` are written in all uppercase snake case, also known as `SCREAMING_SNAKE_CASE`
 - Avoid **ambiguous abbreviations**. Something like `pos` obviously means position, but just `p` or `m` could be anything. In for-loops or similar these are fine as iterators though
 - **Immutable variables** should be marked as `const`
 - **Magic numbers** should be turned into `#define` blocks or `constexpr` variables if they only belong to a specific class, struct or function
@@ -97,15 +102,17 @@ clang-format -i $(find ./src -name "*.cpp" -o -name "*.h")
 - Enums **must** have a type
 - It's often smart to make enums into **enum classes**, as to avoid arbitrary associations with specific numbers or values
 - **Parameters** are prefixed with an underscore, e.g. `_pos`, `_entity`
+- Variables or parameters that aren't changed by the code should be marked as `const`, so future contributors can determine your intended use for the variable better
+- Pass larger types or objects by reference (`BigStruct& _struct`), instead of copying them. Use `std::move` as well, where appropriate
 
 ### Functions
 
 - Functions are written in `PascalCase`
 - Make use of **existing functionality**. Don't reinvent the wheel. Use what exists!
 - While we are using C++, **avoid using classes** unless necessary or if it results in much cleaner code. Thanks to C++, structs can provide a lot of similar capabilities.
-- If possible, **do not pass values separately**. Make use of structs that combine them. For example, instead of `int32_t posX, int32_t posY, int32_t posZ`, just use `Int3 pos`
+- If possible, **do not pass values separately**. Make use of structs that combine them. For example, instead of `int32_t posX, int32_t posY, int32_t posZ`, just use `Int32_3 pos`
 - Only **pass by reference if it makes sense**. A `bool` can be passed by value. If a set of values are always together, turn them into a struct, then pass that struct of values.
-- **Order variables** in structs from largest to smallest, as to reduce padding
+- **Order variables** in structs and classes from largest to smallest, to reduce padding
 - Combine bools via **bitfields**
 
 ```cpp

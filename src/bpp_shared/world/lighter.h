@@ -18,6 +18,7 @@
 #include <vector>
 
 class WorldManager;
+struct ChunkPtrRegion;
 
 enum class LightType : uint8_t {
 	Sky,
@@ -66,6 +67,10 @@ struct ChunkCache {
 	Chunk* grid[3][3] = {};
 	int cx = INT_MIN, cz = INT_MIN; // chunk coords of center (grid[1][1])
 
+	// Claimed 3x3 for lighting jobs
+	const ChunkPtrRegion* region = nullptr;
+	Int2 regionCenter{ 0, 0 };
+
 	// Fetch chunk at chunk-coord (tcx, tcz) from the grid.
 	Chunk* Get(int _tcx, int _tcz) const {
 		int dx = _tcx - cx, dz = _tcz - cz;
@@ -75,24 +80,24 @@ struct ChunkCache {
 	}
 
 	// Refresh the entire 3x3 grid around (ncx, ncz) if the center has changed.
-	void Refresh(int _ncx, int _ncz, WorldManager& _world);
+	// Returns false when the center didnt change
+	bool Refresh(int _ncx, int _ncz, WorldManager& _world);
 };
 
 struct Lighter {
 public:
 	static constexpr size_t MAX_LIGHT_QUEUE = 1000000;
+	static constexpr size_t MIN_LIGHT_QUEUE = 4096;
 
 	Lighter() {
-		// Avoid repeated vector growth/reallocation during propagation bursts
-		// (explosions, mass sky-column removal, etc). Small enough to not
-		// matter at steady-state, big enough to absorb most normal bursts
-		// before the vector has to double.
-		lightQueue.reserve(4096);
-		unlightQueue.reserve(256);
+		lightQueue.reserve(MIN_LIGHT_QUEUE);
+		unlightQueue.reserve(MIN_LIGHT_QUEUE);
+		dLightQueue.reserve(MIN_LIGHT_QUEUE);
+		dUnlightQueue.reserve(MIN_LIGHT_QUEUE);
 	}
 
 	void PropagateLightAt(int _x, int _y, int _z, LightType _type, WorldManager& _world, ChunkCache& _cache);
-	void UnlightAt(int _x, int _y, int _z, LightType _type, WorldManager& _world);
+	void UnlightAt(int _x, int _y, int _z, LightType _type, WorldManager& _world, ChunkCache& _cache, int _light);
 
 	// Process up to `maxIterations` light-queue entries this call.
 	bool ProcessLightQueue(WorldManager& _world, int _maxIterations = INT_MAX);
@@ -103,6 +108,12 @@ public:
 			return;
 		if (lightQueue.size() < MAX_LIGHT_QUEUE)
 			lightQueue.push_back({ _pos, _pos, _type });
+	}
+	void ScheduleUnlightUpdate(Int3 _pos, LightType _type, int _light) {
+		if (_pos.y < 0 || _pos.y >= CHUNK_HEIGHT)
+			return;
+		if (unlightQueue.size() < MAX_LIGHT_QUEUE)
+			unlightQueue.push_back({ _pos, _type, _light });
 	}
 
 	// Schedule a region [mn, mx] update with merge/dedup
@@ -126,9 +137,29 @@ public:
 		lightQueue.push_back({ _mn, _mx, _type });
 	}
 
+	// Claimed 3x3 for lighting jobs
+	const ChunkPtrRegion* jobRegion = nullptr;
+	Int2 regionCenter{ 0, 0 };
+	// Which region chunks we changed
+	uint16_t touched = 0;
+
+	void PrepareCache(ChunkCache& _cache) const {
+		_cache.region = jobRegion;
+		_cache.regionCenter = regionCenter;
+	}
+	void MarkTouched(int _cx, int _cz) {
+		if (!jobRegion)
+			return;
+		const int dx = _cx - regionCenter.x, dz = _cz - regionCenter.z;
+		if (dx >= -1 && dx <= 1 && dz >= -1 && dz <= 1)
+			touched |= uint16_t(1u << ((dx + 1) * 3 + (dz + 1)));
+	}
+
 private:
 	std::vector<LightRegion> lightQueue;
 	std::vector<UnlightUpdate> unlightQueue;
+	std::vector<LightRegion> dLightQueue;
+	std::vector<UnlightUpdate> dUnlightQueue;
 	int processingDepth = 0;
 };
 

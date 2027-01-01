@@ -45,7 +45,7 @@ const char* WeatherName(Weather _weather) {
 
 // Sets the target weather
 void ApplyWeather(WorldManager& _world, Weather _target) {
-	auto& weather = _world.weatherSystem;
+	auto& weather = *_world.weatherSystem;
 	auto& rand = _world.rand;
 
 	const bool rain = _target != Weather::Clear;
@@ -62,7 +62,7 @@ void ApplyWeather(WorldManager& _world, Weather _target) {
 
 void GetWeather(const strategos::CmdNode&, void* _userData) {
 	auto& ctx = CmdCtx(_userData);
-	const auto& weather = Overworld(ctx).weatherSystem;
+	const auto& weather = *Overworld(ctx).weatherSystem;
 
 	SendFeedback(ctx, std::format("§eWeather: {}", WeatherName(weather.GetWeatherState())));
 	SendFeedback(ctx, std::format("§eRain {} in {}", weather.isRaining ? "stops" : "starts",
@@ -76,7 +76,7 @@ void SetWeather(void* _userData, Weather _target) {
 	auto& world = Overworld(ctx);
 	ApplyWeather(world, _target);
 
-	const auto& weather = world.weatherSystem;
+	const auto& weather = *world.weatherSystem;
 	int32_t duration = _target == Weather::Thundering ? std::min(weather.rainTimer, weather.thunderTimer)
 	                                                  : weather.rainTimer;
 	SendFeedback(ctx, std::format("§eSet weather to {} for {}", WeatherName(_target), FormatTicks(duration)));

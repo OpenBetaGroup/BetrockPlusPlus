@@ -109,11 +109,7 @@ std::optional<Tag> CreeperEntity::SerializeToNbt() {
 	}
 
 	if (powered) {
-		Tag poweredTag;
-		poweredTag.name = "powered";
-		poweredTag.type = TAG_BYTE;
-		poweredTag.byteValue = 1;
-		tag->compound["powered"] = poweredTag;
+		tag->Set("powered", Tag(int8_t{1}));
 	}
 
 	return tag;
@@ -121,5 +117,5 @@ std::optional<Tag> CreeperEntity::SerializeToNbt() {
 
 void CreeperEntity::LoadFromNbt(Tag& _nbt) {
 	HostileEntity::LoadFromNbt(_nbt);
-	powered = _nbt.Has("powered") && _nbt.compound["powered"].GetByte() != 0;
+	powered = _nbt.Get("powered").GetBool(false);
 }

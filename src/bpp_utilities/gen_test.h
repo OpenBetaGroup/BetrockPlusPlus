@@ -114,7 +114,7 @@ public:
 	}
 
 	~WorldStateGuard() {
-		world.pool.wait();
+		world.chunkPipeline->pool.wait();
 		world.chunks.clear();
 		world.chunks = std::move(savedChunks);
 		world.regionManager = std::move(savedRegions);
@@ -158,13 +158,7 @@ inline std::optional<double> GenerateFinishedWorld(WorldManager& _world, int _ra
 
 	// Same pump the server uses for spawn chunks, minus the logging.
 	while (true) {
-		_world.PumpPipeline({});
-		_world.pool.wait();
-		_world.DrainGenQueue();
-		_world.regionManager->iopool.wait();
-		_world.DrainLoadQueue();
-		_world.PopulateReady(INT_MAX);
-		_world.lightManager.ProcessLightQueue(_world);
+		_world.chunkPipeline->RunBlockingPass();
 
 		int generated = 0;
 		int populated = 0;
@@ -194,7 +188,7 @@ inline std::optional<double> GenerateFinishedWorld(WorldManager& _world, int _ra
 
 // Throw away every chunk so the next run starts from nothing.
 inline void DeleteAllChunks(WorldManager& _world) {
-	_world.pool.wait();
+	_world.chunkPipeline->pool.wait();
 	_world.chunks.clear();
 	_world.InvalidateChunkCache();
 }

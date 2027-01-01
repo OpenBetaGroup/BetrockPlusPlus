@@ -47,6 +47,9 @@ static void PlayNoteblock(WorldManager& _world, Int3 _pos) {
 	if (!noteblockTe)
 		return;
 
+	if (_world.GetBlockId(_pos.WithOffset(Cardinal::Value::Up)) != BLOCK_AIR)
+		return;
+
 	BlockType belowBlock = _world.GetBlockId(_pos.WithOffset(Cardinal::Value::Down));
 	switch (Blocks::blockProperties[belowBlock].material.type) {
 	case MaterialType::Wood:
@@ -114,7 +117,7 @@ static void DispenseItemFromDispenser(WorldManager& _world, Int3 _pos, uint8_t _
 		std::shared_ptr<ArrowEntity> entity = std::make_shared<ArrowEntity>(outputPos);
 		entity->SetArrowHeading({ double(xOffset), 0.1, double(zOffset) }, 1.1f, 6.0f);
 		entity->arrowBelongsToPlayer = true;
-		_world.entityManager.AddEntity(entity);
+		_world.entityManager->AddEntity(entity);
 		if (_world.onWorldEvent)
 			_world.onWorldEvent(PacketData::WorldEvent::DISPENSER_ARROW_FIRE, _pos, (xOffset + 1) + (zOffset + 1) * 3,
 			                    nullptr);
@@ -123,7 +126,7 @@ static void DispenseItemFromDispenser(WorldManager& _world, Int3 _pos, uint8_t _
 	case Items::EGG: {
 		std::shared_ptr<EggEntity> entity = std::make_shared<EggEntity>(outputPos);
 		entity->SetHeading({ double(xOffset), 0.1, double(zOffset) }, 1.1f, 6.0f);
-		_world.entityManager.AddEntity(entity);
+		_world.entityManager->AddEntity(entity);
 		if (_world.onWorldEvent)
 			_world.onWorldEvent(PacketData::WorldEvent::DISPENSER_ARROW_FIRE, _pos, (xOffset + 1) + (zOffset + 1) * 3,
 			                    nullptr);
@@ -132,7 +135,7 @@ static void DispenseItemFromDispenser(WorldManager& _world, Int3 _pos, uint8_t _
 	case Items::SNOWBALL: {
 		std::shared_ptr<SnowballEntity> entity = std::make_shared<SnowballEntity>(outputPos);
 		entity->SetHeading({ double(xOffset), 0.1, double(zOffset) }, 1.1f, 6.0f);
-		_world.entityManager.AddEntity(entity);
+		_world.entityManager->AddEntity(entity);
 		if (_world.onWorldEvent)
 			_world.onWorldEvent(PacketData::WorldEvent::DISPENSER_ARROW_FIRE, _pos, (xOffset + 1) + (zOffset + 1) * 3,
 			                    nullptr);
@@ -151,7 +154,7 @@ static void DispenseItemFromDispenser(WorldManager& _world, Int3 _pos, uint8_t _
 		item->velocity.y += _world.rand.NextGaussian() * 0.007 * 6.0;
 		item->velocity.z += _world.rand.NextGaussian() * 0.007 * 6.0;
 
-		_world.entityManager.AddEntity(item);
+		_world.entityManager->AddEntity(item);
 
 		if (_world.onWorldEvent)
 			_world.onWorldEvent(PacketData::WorldEvent::DISPENSER_CLICK_EMPTY, _pos, (xOffset + 1) + (zOffset + 1) * 3,
@@ -192,8 +195,11 @@ static bool PlaceTorchLike(WorldManager& _world, Int3 _pos, Entity& _placer, Car
 		return false;
 
 	uint8_t meta = CanTorchAttachTo(_world, target, attachFace) ? GetMetaFromDirection(_blockId, attachFace) : 0;
-
-	return GenericPlace(_world, _pos, _placer, _face, _blockId, meta);
+	if (!GenericPlace(_world, _pos, _placer, _face, _blockId, 0))
+		return false;
+	if (meta != 0 && _world.GetBlockId(target) == _blockId)
+		_world.SetMeta(target, meta);
+	return true;
 }
 
 static void NotifyAttachedSupportBlock(WorldManager& _world, Int3 _pos, BlockType _blockId, uint8_t _meta) {
@@ -228,11 +234,11 @@ static void SetPressurePlateState(WorldManager& _world, Int3 _pos, BlockType _ty
 
 	// Wooden pressure plates grab everything
 	if (_type == BLOCK_PRESSURE_PLATE_WOOD)
-		entities = _world.entityManager.GetEntitiesWithinAabb(detectionBox);
+		entities = _world.entityManager->GetEntitiesWithinAabb(detectionBox);
 
 	// Stone pressure plates only grab living entities
 	if (_type == BLOCK_PRESSURE_PLATE_STONE)
-		entities = _world.entityManager.GetLivingEntitiesWithinAabb(detectionBox);
+		entities = _world.entityManager->GetLivingEntitiesWithinAabb(detectionBox);
 
 	bool triggered = entities.size() > 0;
 
@@ -249,7 +255,8 @@ static void SetPressurePlateState(WorldManager& _world, Int3 _pos, BlockType _ty
 	}
 
 	if (triggered) {
-		_world.tickScheduler.ScheduleUpdateTick(_pos, _type, 20);
+		if (_world.tickScheduler)
+			_world.tickScheduler->ScheduleUpdateTick(_pos, _type, 20);
 	}
 }
 
@@ -297,7 +304,8 @@ void RegisterRedstoneBehaviors() {
 		    auto newMeta = _world.GetMetadata(_pos) | 0b1000;
 		    _world.SetMeta(_pos, newMeta);
 		    NotifyAttachedSupportBlock(_world, _pos, BLOCK_BUTTON_STONE, newMeta);
-		    _world.tickScheduler.ScheduleUpdateTick(_pos, BLOCK_BUTTON_STONE, 20);
+		    if (_world.tickScheduler)
+			    _world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_BUTTON_STONE, 20);
 		    //if (_world.onWorldEvent)
 		    //    _world.onWorldEvent(PacketData::WorldEvent::DISPENSER_CLICK_EMPTY, _pos, 0, _triggeringSession);
 		},
@@ -385,7 +393,8 @@ void RegisterRedstoneBehaviors() {
 		}
 
 		// Torches take two ticks to update
-		_world.tickScheduler.ScheduleUpdateTick(_pos, BLOCK_REDSTONE_TORCH_ON, 2);
+		if (_world.tickScheduler)
+			_world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_REDSTONE_TORCH_ON, 2);
 	};
 
 	blockBehaviors[BLOCK_REDSTONE_TORCH_ON].onTick = [](WorldManager& _world, Int3 _pos, uint8_t _meta,
@@ -432,7 +441,9 @@ void RegisterRedstoneBehaviors() {
 			return;
 		}
 
-		_world.tickScheduler.ScheduleUpdateTick(_pos, BLOCK_REDSTONE_TORCH_OFF, 2);
+		if (_world.tickScheduler)
+
+			_world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_REDSTONE_TORCH_OFF, 2);
 	};
 
 	blockBehaviors[BLOCK_REDSTONE_TORCH_OFF].onTick = [](WorldManager& _world, Int3 _pos, uint8_t _meta,
@@ -464,7 +475,8 @@ void RegisterRedstoneBehaviors() {
 			return false;
 		_world.SetBlock(target, _blockId, meta);
 		if (RedstoneManager::IsRepeaterInputPowered(_world, target, meta))
-			_world.tickScheduler.ScheduleUpdateTick(target, _blockId, 1);
+			if (_world.tickScheduler)
+				_world.tickScheduler->ScheduleUpdateTick(target, _blockId, 1);
 		return true;
 	};
 
@@ -501,9 +513,11 @@ void RegisterRedstoneBehaviors() {
 		int delayTicks = (delaySetting + 1) * 2;
 
 		if (isPoweredRepeater && !inputPowered) {
-			_world.tickScheduler.ScheduleUpdateTick(_pos, thisBlock, delayTicks);
+			if (_world.tickScheduler)
+				_world.tickScheduler->ScheduleUpdateTick(_pos, thisBlock, delayTicks);
 		} else if (!isPoweredRepeater && inputPowered) {
-			_world.tickScheduler.ScheduleUpdateTick(_pos, thisBlock, delayTicks);
+			if (_world.tickScheduler)
+				_world.tickScheduler->ScheduleUpdateTick(_pos, thisBlock, delayTicks);
 		}
 	};
 
@@ -523,7 +537,8 @@ void RegisterRedstoneBehaviors() {
 				// If we are no longer being powered request another update
 				int delaySetting = (_meta & 12) >> 2;
 				int delayTicks = (delaySetting + 1) * 2;
-				_world.tickScheduler.ScheduleUpdateTick(_pos, BLOCK_REDSTONE_REPEATER_ON, delayTicks);
+				if (_world.tickScheduler)
+					_world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_REDSTONE_REPEATER_ON, delayTicks);
 			}
 		}
 	};
@@ -605,6 +620,20 @@ void RegisterRedstoneBehaviors() {
 		blockBehaviors[BLOCK_LEVER].onBlockClicked(_world, _pos, _triggeringSession);
 		return false;
 	},
+	blockBehaviors[BLOCK_LEVER].onBlockRemoval = [](WorldManager& _world, Int3 _pos) -> void {
+		const uint8_t meta = _world.GetMetadata(_pos);
+		if (!(meta & 0b1000))
+			return;
+		_world.NotifyNeighborsOfUpdate(_pos, BLOCK_LEVER);
+		NotifyAttachedSupportBlock(_world, _pos, BLOCK_LEVER, meta);
+	};
+	blockBehaviors[BLOCK_BUTTON_STONE].onBlockRemoval = [](WorldManager& _world, Int3 _pos) -> void {
+		const uint8_t meta = _world.GetMetadata(_pos);
+		if (!(meta & 0b1000))
+			return;
+		_world.NotifyNeighborsOfUpdate(_pos, BLOCK_BUTTON_STONE);
+		NotifyAttachedSupportBlock(_world, _pos, BLOCK_BUTTON_STONE, meta);
+	};
 
 	blockBehaviors[BLOCK_TORCH].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
 	                                               Cardinal::Value _face, BlockType _blockId,
@@ -752,7 +781,8 @@ void RegisterRedstoneBehaviors() {
 
 		if (RedstoneManager::IsPositionPowered(_world, _pos) ||
 		    RedstoneManager::IsPositionPowered(_world, _pos.WithOffset(Cardinal::Value::Up)))
-			_world.tickScheduler.ScheduleUpdateTick(_pos, BLOCK_DISPENSER, 4);
+			if (_world.tickScheduler)
+				_world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_DISPENSER, 4);
 	};
 
 	blockBehaviors[BLOCK_DISPENSER].onTick = [](WorldManager& _world, Int3 _pos, uint8_t _meta,
@@ -774,39 +804,37 @@ void RegisterRedstoneBehaviors() {
 			return;
 	};
 
-	blockBehaviors[BLOCK_NOTEBLOCK].onTick = [](WorldManager& _world, Int3 _pos, uint8_t /*_meta*/,
-	                                            Java::Random& /*_random*/) -> void {
-		if (RedstoneManager::IsPositionPowered(_world, _pos) ||
-		    RedstoneManager::IsPositionPowered(_world, _pos.WithOffset(Cardinal::Value::Up)))
-			PlayNoteblock(_world, _pos);
-	};
-
 	blockBehaviors[BLOCK_NOTEBLOCK].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
 	                                                           BlockType _blockId) -> void {
 		if (!RedstoneManager::CanProvidePower(_blockId))
 			return;
 
-		if (RedstoneManager::IsPositionPowered(_world, _pos) ||
-		    RedstoneManager::IsPositionPowered(_world, _pos.WithOffset(Cardinal::Value::Up)))
-			blockBehaviors[BLOCK_NOTEBLOCK].onTick(_world, _pos, 0, _world.rand);
+		auto* noteblockTe = _world.GetTileEntityAs<TileEntityNoteblock>(_pos);
+		if (!noteblockTe)
+			return;
+
+		const bool powered = RedstoneManager::GetBlockPowerProfile(_world, _pos).powered;
+		if (powered && !noteblockTe->previousRedstoneState)
+			PlayNoteblock(_world, _pos);
+		noteblockTe->previousRedstoneState = powered;
 	};
 
 	blockBehaviors[BLOCK_NOTEBLOCK].onBlockClicked = [](WorldManager& _world, Int3 _pos,
 	                                                    PlayerSession* /*_triggeringSession*/) -> void {
-		auto noteblockTe = _world.GetTileEntityAs<TileEntityNoteblock>(_pos);
-		if (!noteblockTe)
-			return;
-		noteblockTe->note = (noteblockTe->note + 1) % 25;
-		
-		// Update the chunk the noteblock is in
-		if (noteblockTe->chunk)
-			noteblockTe->chunk->isModified = true;
 		PlayNoteblock(_world, _pos);
 	};
 
 	blockBehaviors[BLOCK_NOTEBLOCK].onBlockActivated = [](WorldManager& _world, Int3 _pos,
-	                                                      PlayerSession* _triggeringSession) -> bool {
-		blockBehaviors[BLOCK_NOTEBLOCK].onBlockClicked(_world, _pos, _triggeringSession);
+	                                                      PlayerSession* /*_triggeringSession*/) -> bool {
+		auto noteblockTe = _world.GetTileEntityAs<TileEntityNoteblock>(_pos);
+		if (!noteblockTe)
+			return false;
+		noteblockTe->note = (noteblockTe->note + 1) % 25;
+
+		// Update the chunk the noteblock is in
+		if (noteblockTe->chunk)
+			noteblockTe->chunk->isModified = true;
+		PlayNoteblock(_world, _pos);
 		return false;
 	};
 }

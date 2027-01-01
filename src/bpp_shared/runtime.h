@@ -16,7 +16,6 @@
 #include "tick_profiler.h"
 #include "world/dimension/dimension.h"
 #include "world/storage/save_manager.h"
-#include "world/world.h"
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -24,7 +23,11 @@
 #include <unordered_map>
 #include <vector>
 
+class WorldManager;
+extern std::atomic<bool> shutdownRequested;
+
 struct PlayerSession;
+class Server;
 
 // General game runtime that the client and server can use so that way we don't reuse a bunch of code and have to maintain it in two places.
 struct Runtime {
@@ -39,12 +42,9 @@ struct Runtime {
 	// Each world shares an entity id counter
 	EntityId sharedEntityId = 2;
 
-#ifdef BUILD_SERVER
-	Server* server;
-	Runtime(Server* _server);
-#else
-	Runtime();
-#endif
+	// The server that owns this runtime, or nullptr when there is none
+	Server* server = nullptr;
+	explicit Runtime(Server* _server = nullptr);
 
 	void InitializeDimension(std::unique_ptr<DimensionBase> _dimension);
 
@@ -62,7 +62,7 @@ struct Runtime {
 	void Tick(std::vector<std::shared_ptr<PlayerSession>>& _players, bool _advanceSimulation = true,
 	          TickProfiler* profiler = nullptr);
 
-	void Init(std::string _levelPath, std::string _seedOverride = "", int _renderDistance = BPP_DEFAULT_VIEW_DISTANCE);
+	bool Init(std::string _levelPath, std::string _seedOverride = "", int _renderDistance = BPP_DEFAULT_VIEW_DISTANCE);
 
 private:
 	void InitializeWorld(WorldManager* _world, LevelData& _levelData, std::string _levelPath);

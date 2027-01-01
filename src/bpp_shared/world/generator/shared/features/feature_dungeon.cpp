@@ -86,7 +86,7 @@ bool FeatureGenerator::GenerateDungeon(WorldWrapper& _world, Java::Random& _rand
 						chest->inventory.SetInventorySlotContents(slotIndex, &stack);
 					}
 				}
-				_world.manager.CreateTileEntity(std::move(chest));
+				_world.CreateTileEntity(std::move(chest));
 				break;
 			}
 		}
@@ -95,7 +95,7 @@ bool FeatureGenerator::GenerateDungeon(WorldWrapper& _world, Java::Random& _rand
 	_world.SetBlock(_pos, BLOCK_MOB_SPAWNER);
 	auto spawner = std::make_shared<TileEntityMobSpawner>(_pos);
 	spawner->entityId = PickMobToSpawn(_rand);
-	_world.manager.CreateTileEntity(std::move(spawner));
+	_world.CreateTileEntity(std::move(spawner));
 	return true;
 }
 

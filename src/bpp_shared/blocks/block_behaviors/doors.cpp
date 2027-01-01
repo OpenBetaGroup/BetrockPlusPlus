@@ -72,6 +72,48 @@ static void BreakDoor(WorldManager& _world, Int3 _pos, BlockType _doorType) {
 	BreakAndDropBlock(_world, _pos);
 }
 
+// Returns the two positions of the door blocks if this is a double door
+// #1 is left
+// #2 is right (with flipped state)
+std::optional<std::pair<Int3, Int3>> DoubleDoorsAt(WorldManager& _world, Int3 _pos, BlockType _type) {
+	const Cardinal::Value sourceDoorDirection = GetDirectionFromMeta(_type, _world.GetMetadata(_pos));
+	// Door directions are a bit weird...
+	// Imagine the fat part of a (closed) door is _
+	// This means its directions look as follows
+	//  F 
+	// L_R
+	//  B
+	// It's based on entering direction, not which way the door faces (ew)...
+	const Int3 leftPos  = _pos.WithOffset(Cardinal::ToRight(sourceDoorDirection));
+	const Int3 rightPos = _pos.WithOffset(sourceDoorDirection);
+
+	const bool neighborOnLeft  = _world.GetBlockId(leftPos)  == _type;
+	const bool neighborOnRight = _world.GetBlockId(rightPos) == _type;
+	if (!neighborOnLeft && !neighborOnRight)
+		return std::nullopt;
+
+	const Int3 otherDoorPos = neighborOnLeft ? leftPos : rightPos;
+	const Cardinal::Value otherDoorDirection = GetDirectionFromMeta(_type, _world.GetMetadata(otherDoorPos));
+
+	// Determine if both doors face the same "closed" direction
+	bool doubleDoorDirected = false;
+
+	if (neighborOnRight && (otherDoorDirection == Cardinal::ToLeft(sourceDoorDirection))) {
+		doubleDoorDirected = true;
+		Logger::Debug << "Left says that right is OK!\n";
+	}	
+	if (neighborOnLeft && (otherDoorDirection == Cardinal::ToRight(sourceDoorDirection))) {
+		doubleDoorDirected = true;
+		Logger::Debug << "Right says that left is OK!\n";
+	}
+
+	if (neighborOnRight)
+		return std::pair(_pos, _pos.WithOffset(Cardinal::ToRight(sourceDoorDirection)));
+	if (neighborOnLeft)
+		return std::pair(_pos.WithOffset(sourceDoorDirection), _pos);
+	return std::nullopt;
+}
+
 static void NeighborUpdateDoor(WorldManager& _world, Int3 _pos, BlockType _blockId) {
 	const auto myType = _world.GetBlockId(_pos);
 	if (myType != BLOCK_DOOR_IRON && myType != BLOCK_DOOR_WOOD)
@@ -100,9 +142,14 @@ static void NeighborUpdateDoor(WorldManager& _world, Int3 _pos, BlockType _block
 
 	if (!fromPower)
 		return;
+	if (Gamerule::Get<bool>(Gamerule::Id::DoubleDoorFix)) {
+		auto doorPositions = DoubleDoorsAt(_world, _pos, myType);
+		if (doorPositions)
+			Logger::Debug << "L: " << doorPositions->first << ", R: " << doorPositions->second << "\n";
+	}
 	const bool isOpen = (meta >> 2) & 1;
 	const bool powered = RedstoneManager::IsPositionPowered(_world, _pos) ||
-	                     RedstoneManager::IsPositionPowered(_world, above);
+						RedstoneManager::IsPositionPowered(_world, above);
 	if (powered != isOpen)
 		ToggleDoor(_world, _pos, nullptr, myType);
 }

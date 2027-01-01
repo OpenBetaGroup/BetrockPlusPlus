@@ -112,7 +112,7 @@ bool WolfEntity::AttackEntityFrom(Entity* _entity, int _damage, DamageType _type
 			attackTarget = entityManager->GetEntityByIdShared(_entity->id);
 		}
 	}
-	return false;
+	return true;
 }
 
 std::shared_ptr<Entity> WolfEntity::FindPlayerToAttack() {
@@ -126,7 +126,7 @@ void WolfEntity::TryAttackEntity(Entity& _target, float _distance) {
 	auto activeTarget = attackTarget.lock();
 	if (!activeTarget)
 		return;
-	if (_distance > 2.0f && _distance < 6.0f && rand.NextInt(10) == 0) {
+	if (_distance > 1.5f && _distance < 6.0f && rand.NextInt(10) == 0) {
 		if (this->onGround) {
 			double dx = _target.position.x - position.x;
 			double dz = _target.position.z - position.z;
@@ -198,7 +198,10 @@ void WolfEntity::UpdateAIState() {
 		attackTarget.reset();
 		currentTarget = nullptr;
 	} else {
-		float distance = float(position.Distance(currentTarget->position));
+		Vec3 targetRef = currentTarget->position;
+		if (currentTarget->type == EntityType::PLAYER)
+			targetRef.y += PLAYER_EYE_HEIGHT;
+		float distance = float(position.Distance(targetRef));
 		Vec3 eyeFrom = { position.x, position.y + GetEyeHeight(), position.z };
 		Vec3 eyeTo = { currentTarget->position.x, currentTarget->position.y + currentTarget->height * 0.85f,
 			           currentTarget->position.z };
@@ -236,7 +239,10 @@ void WolfEntity::UpdateAIState() {
 
 		if (currentTarget) {
 			float turnSpeed = isSitting ? 20.0f : 40.0f;
-			FaceEntity(dynamic_cast<MobileEntity&>(*currentTarget), turnSpeed, turnSpeed);
+			if (auto* mob = dynamic_cast<MobileEntity*>(currentTarget.get()))
+				FaceEntity(*mob, turnSpeed, turnSpeed);
+			else
+				attackTarget.reset(); // not something a wolf can fight, skip
 		}
 	} else {
 		UpdateState();
@@ -352,11 +358,11 @@ bool WolfEntity::DecodeMetadata(const std::vector<PacketData::EntityMetadata::Da
 }
 
 void WolfEntity::LoadFromNbt(Tag& _nbt) {
-	ownerUsername = _nbt.Has("Owner") ? _nbt.compound["Owner"].GetString() : "";
+	ownerUsername = _nbt.Get("Owner").GetString("");
 	if (IsTamed())
 		SetMaxHealth(20);
-	isSitting = _nbt.Has("Sitting") ? _nbt.compound["Sitting"].GetByte() : false;
-	isAngry = _nbt.Has("Angry") ? _nbt.compound["Angry"].GetByte() : false;
+	isSitting = _nbt.Get("Sitting").GetBool(false);
+	isAngry = _nbt.Get("Angry").GetBool(false);
 	AnimalEntity::LoadFromNbt(_nbt);
 
 	// So everything gets properly updated
@@ -370,24 +376,9 @@ std::optional<Tag> WolfEntity::SerializeToNbt() {
 	if (!tag)
 		return std::nullopt;
 
-	Tag sittingTag;
-	sittingTag.type = TAG_BYTE;
-	sittingTag.name = "Sitting";
-	sittingTag.byteValue = this->isSitting;
-
-	Tag angryTag;
-	angryTag.type = TAG_BYTE;
-	angryTag.name = "Angry";
-	angryTag.byteValue = this->isAngry;
-
-	Tag ownerUsernameTag;
-	ownerUsernameTag.type = TAG_STRING;
-	ownerUsernameTag.name = "Owner";
-	ownerUsernameTag.stringValue = this->ownerUsername;
-
-	tag->compound["Sitting"] = sittingTag;
-	tag->compound["Angry"] = angryTag;
-	tag->compound["Owner"] = ownerUsernameTag;
+	tag->Set("Sitting", Tag(this->isSitting));
+	tag->Set("Angry", Tag(this->isAngry));
+	tag->Set("Owner", Tag(this->ownerUsername));
 
 	return tag;
 }

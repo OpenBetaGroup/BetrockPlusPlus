@@ -15,6 +15,7 @@
 #include "world_access.h"
 #include <cstdint>
 #include <memory>
+#include <unordered_set>
 
 // 3x3 region of chunk pointers, centered on the chunk being populated
 struct ChunkPtrRegion {
@@ -27,34 +28,43 @@ struct ChunkPtrRegion {
 	}
 };
 
+
 // Wrapper for world access during chunk population.
 // Holds a 3x3 region of chunk pointers centered on the chunk being populated.
 // Chunks are marked inUse on acquire and released on free.
 class WorldWrapper : public WorldAccess {
 public:
+	struct BleedWrite {
+		BlockType type;
+		Int3 pos;
+		uint8_t meta;
+	};
+	bool dirty[3][3] = {};
 	WorldManager& manager;
 	ChunkPtrRegion chunkRegion;
 	Int2 centerChunkPos;
+	std::vector<std::shared_ptr<TileEntity>> createdTileEntities;
+	std::vector<BleedWrite> bleedWrites;
+	std::unordered_set<Int3> bleedTicks;
 
 	WorldWrapper(WorldManager& _manager, Int2 _centerChunkPos) : manager(_manager), centerChunkPos(_centerChunkPos) {}
 
 	// Grab the 3x3 region. Any chunk that is already inUse is left as nullptr
 	// (writes to it will fall through to the deferred path via the manager).
 	void GetChunkRegion();
-	void FreeChunkRegion();
 	// Convert a world-space position to a region-local chunk offset (-1..1, -1..1)
 	Int2 GetRegionChunkPos(const Int3 _wPos) const;
 
-	int FindTopSolidBlock(const int _wx, const int _wz) override;
-	int GetHeightValue(const int _wx, const int _wz) override;
-	double GetTemperatureAt(const int _wx, const int _wz) override;
+	int FindTopSolidBlock(const Int2 _wpos) override;
+	uint8_t GetHeightValue(const Int2 _wpos) override;
+	double GetTemperatureAt(const Int2 _wpos) override;
 
-	double GetHumidityAt(const int _wx, const int _wz) override;
+	double GetHumidityAt(const Int2 _wpos) override;
 	BlockType GetBlockId(const Int3 _wpos) override;
 	void SetBlock(const Int3 _wpos, const BlockType _type, const uint8_t _meta = 0, const bool _keepTileEntity = false,
 	              const bool _updateNeighbors = true) override;
 	uint8_t GetSkyLight(const Int3 _wpos) override;
-	int GetBlockLightRaw(const Int3 _wpos) override;
+	uint8_t GetBlockLightRaw(const Int3 _wpos) override;
 
 	int64_t GetSeed() const;
 
@@ -62,7 +72,11 @@ public:
 		auto chunk = chunkRegion.GetChunk(GetRegionChunkPos(_pos));
 		if (!chunk)
 			return false;
-		Int3 localPos = { _pos.x & 15, _pos.y, _pos.z & 15 };
+		UInt8_3 localPos = {
+			static_cast<uint8_t>(_pos.x & 15),
+			static_cast<uint8_t>(_pos.y),
+			static_cast<uint8_t>(_pos.z & 15)
+		};
 
 		return chunk->CanBlockSeeSky(localPos);
 	}
@@ -71,4 +85,6 @@ public:
 	static constexpr bool InBounds(int _y) {
 		return _y >= 0 && _y < CHUNK_HEIGHT;
 	}
+
+	void CreateTileEntity(std::shared_ptr<TileEntity> _tileEntity) override;
 };

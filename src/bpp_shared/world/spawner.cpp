@@ -27,6 +27,7 @@
 #include "entities/entity_zombie.h"
 #include "entities/entity_zombie_pig.h"
 #include "java_random.h"
+#include "occupancy.h"
 #include "world.h"
 
 #include "player/player_session.h"
@@ -36,6 +37,15 @@
 #include <optional>
 
 EntitySpawner::EntitySpawner() {
+	// pig
+	// SpawnCategory pig;
+	// pig.spawnListDefault = {
+	// 	{ std::make_shared<PigEntity>(), []() { return std::make_shared<PigEntity>(); }, 10 },
+	// };
+	// pig.spawnListForest = pig.spawnListDefault;
+	// pig.cap = 4000;
+	// categories.push_back(pig);
+
 	// Water
 	SpawnCategory water;
 	water.spawnMaterial = Material::Water();
@@ -89,12 +99,12 @@ EntitySpawner::EntitySpawner() {
 }
 
 // Picks one entry from the weighted list
-static std::optional<SpawnEntry> PickWeighted(Java::Random& _rand, SpawnCategory& _category, Biome _biome) {
+static SpawnEntry* PickWeighted(Java::Random& _rand, SpawnCategory& _category, Biome _biome) {
 	int total = 0;
 	auto& spawnList = _category.GetSpawnSpawnListForBiome(_biome);
 
 	if (spawnList.size() == 0)
-		return std::nullopt;
+		return nullptr;
 
 	for (auto& entry : spawnList)
 		total += entry.weight;
@@ -103,9 +113,9 @@ static std::optional<SpawnEntry> PickWeighted(Java::Random& _rand, SpawnCategory
 	for (auto& entry : spawnList) {
 		roll -= entry.weight;
 		if (roll < 0)
-			return entry;
+			return &entry;
 	}
-	return std::nullopt;
+	return nullptr;
 }
 
 static bool IsValidSpawnBlock(WorldManager& _world, Int3 _pos, Material& _material) {
@@ -117,6 +127,7 @@ static bool IsValidSpawnBlock(WorldManager& _world, Int3 _pos, Material& _materi
 	       !_world.GetMaterial(_pos).isLiquid && !_world.IsBlockNormalCube({ _pos.x, _pos.y + 1, _pos.z });
 }
 
+// TODO: Figure out a smarter way to do this instead of re-creating an unordered_set every time!
 int EntitySpawner::GetCategoryCount(WorldManager& _world, SpawnCategory& _category) {
 	int count = 0;
 	std::unordered_set<EntityType> types;
@@ -130,13 +141,18 @@ int EntitySpawner::GetCategoryCount(WorldManager& _world, SpawnCategory& _catego
 		types.insert(spawnType.entityPtrShared->type);
 	}
 	for (auto& type : types)
-		count += _world.entityManager.CountEntitiesOfType(type);
+		count += _world.entityManager->CountEntitiesOfType(type);
 	return count;
 }
 
-void EntitySpawner::TrySpawnEntities(WorldManager& _world, const std::vector<std::shared_ptr<PlayerSession>>& _players) {
-	BuildActiveSet(_world, _players);
-
+void EntitySpawner::TrySpawnEntities(WorldManager& _world, OccupancyHandler* _occ) {
+	// Only populated chunks can spawn mobs or count towards the cap
+	std::vector<Int32_2> chunksToSpawnIn;
+	for (auto& cpos : _occ->GetSpawnable()) {
+		auto* chunk = _world.GetChunkRaw(cpos.first);
+		if (chunk && chunk->state.load() == ChunkState::Lit)
+			chunksToSpawnIn.push_back(cpos.first);
+	}
 	if (chunksToSpawnIn.empty())
 		return;
 
@@ -147,10 +163,10 @@ void EntitySpawner::TrySpawnEntities(WorldManager& _world, const std::vector<std
 			continue;
 
 		for (auto& cpos : chunksToSpawnIn) {
-			auto biome = _world.GetBiome({ cpos.x << 4, cpos.z << 4 });
-			auto picked = PickWeighted(_world.rand, category, biome);
+			const auto biome = _world.GetBiome({ cpos.x << 4, cpos.z << 4 });
+			const auto& picked = PickWeighted(_world.rand, category, biome);
 
-			if (!picked.has_value())
+			if (!picked)
 				continue;
 
 			Int3 anchorPos = { cpos.x * CHUNK_WIDTH + _world.rand.NextInt(CHUNK_WIDTH),
@@ -161,7 +177,7 @@ void EntitySpawner::TrySpawnEntities(WorldManager& _world, const std::vector<std
 			if (_world.IsBlockNormalCube(anchorPos) || _world.GetMaterial(anchorPos) != category.spawnMaterial)
 				continue; // Discard this chunk
 
-			const int maxCluster = picked.value().maxSpawnedInChunk;
+			const int maxCluster = picked->maxSpawnedInChunk;
 			int spawnedThisCluster = 0;
 			for (int group = 0; group < 3 && spawnedThisCluster < maxCluster; group++) {
 				Int3 pos = anchorPos;
@@ -174,15 +190,15 @@ void EntitySpawner::TrySpawnEntities(WorldManager& _world, const std::vector<std
 
 					if (!IsValidSpawnBlock(_world, pos, category.spawnMaterial))
 						continue;
-					if (_world.entityManager.GetClosestPlayerWithin(pos, 24.0) != nullptr)
+					if (_world.entityManager->GetClosestPlayerWithin(pos, 24.0) != nullptr)
 						continue;
 					if (pos.Distance(_world.GetSpawnPoint(false)) < 24.0)
 						continue;
 
 					// Reused template instance
-					auto& candidate = picked.value().entityPtrShared;
+					auto& candidate = picked->entityPtrShared;
 					candidate->world = &_world;
-					candidate->entityManager = &_world.entityManager;
+					candidate->entityManager = _world.entityManager.get();
 
 					Vec3 position = { pos.x + 0.5, double(pos.y), pos.z + 0.5 };
 					float rotationYaw = _world.rand.NextFloat() * 360.0f;
@@ -192,34 +208,17 @@ void EntitySpawner::TrySpawnEntities(WorldManager& _world, const std::vector<std
 						continue;
 
 					// Once we confirm a spawn we actually make the new entity
-					std::shared_ptr<Entity> newMob = picked.value().factory();
+					std::shared_ptr<Entity> newMob = picked->factory();
 					newMob->world = &_world;
-					newMob->entityManager = &_world.entityManager;
+					newMob->entityManager = _world.entityManager.get();
 					newMob->Teleport(position, { rotationYaw, 0.0 });
 
-					_world.entityManager.AddEntity(newMob);
+					_world.entityManager->AddEntity(newMob);
 					spawnedThisCluster++;
 
 					if (spawnedThisCluster >= maxCluster)
 						break;
 				}
-			}
-		}
-	}
-}
-
-void EntitySpawner::BuildActiveSet(WorldManager& _world, const std::vector<std::shared_ptr<PlayerSession>>& _players) {
-	int range = std::min(8, _world.GetSimulationDistance());
-	chunksToSpawnIn.clear();
-
-	for (auto& player : _players) {
-		Int2 playerChunkPos = { int(std::floor(player->position.x)) >> 4, int(std::floor(player->position.z)) >> 4 };
-		for (int dx = -range; dx <= range; dx++) {
-			for (int dz = -range; dz <= range; dz++) {
-				Int2 chunkPos = { playerChunkPos.x + dx, playerChunkPos.z + dz };
-				auto* chunk = _world.GetChunkRaw(chunkPos);
-				if (chunk && chunk->state.load() == ChunkState::Populated)
-					chunksToSpawnIn.insert(chunkPos);
 			}
 		}
 	}

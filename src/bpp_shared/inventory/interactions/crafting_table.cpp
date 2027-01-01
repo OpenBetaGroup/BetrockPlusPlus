@@ -10,10 +10,11 @@
 #include "inventory/item_stack.h"
 #include "items.h"
 #include <cstddef>
+#include "world/world.h"
 
 CraftingTableInventoryInteraction::CraftingTableInventoryInteraction(InventoryPlayer* _pinv, WorldManager& _worldMng,
-                                                                     Runtime& _gameRuntime, Int3 _craftingTablePos)
-    : CraftingInventoryInteraction(&sharedInventory, &craftInventory, _pinv, _gameRuntime, { 3, 3 }), world(_worldMng),
+                                                                     RecipeManager& _recipes, Int3 _craftingTablePos)
+    : CraftingInventoryInteraction(&sharedInventory, &craftInventory, _pinv, _recipes, { 3, 3 }), world(_worldMng),
       blockPosition(_craftingTablePos) {
 	sharedInventory.owner = this;
 	MergeInventories();

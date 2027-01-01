@@ -28,7 +28,7 @@ public:
 	std::string Parse(const Tag& _tag, Mode /*_mode*/) {
 		std::string parsed;
 
-		if (_tag.type != TAG_COMPOUND)
+		if (_tag.GetType() != TAG_COMPOUND)
 			Throw("Root tag must be a compound!");
 
 		ParseTag(_tag, parsed, _tag.name, /*inList=*/false, /*inCompound=*/true);
@@ -41,7 +41,7 @@ private:
 	void ParseTag(const Tag& _tag, std::string& _string, std::string _name, bool inList = false,
 	              bool inCompound = false, bool writeName = true, bool forceComma = false) {
 		// Write the name of our tag
-		if (_tag.type != TAG_COMPOUND) {
+		if (_tag.GetType() != TAG_COMPOUND) {
 			if (writeName) {
 				_string.append("\"");
 				_string.append(EscapeString(_name));
@@ -53,14 +53,15 @@ private:
 			_string.append("\": ");
 		}
 
-		switch (_tag.type) {
+		switch (_tag.GetType()) {
 		case TagType::TAG_COMPOUND: {
 			_string.append("{");
 			if (!inList)
 				_string.append("\n");
-			auto length = _tag.compound.size();
+			const auto& compoundEntries = _tag.GetCompound();
+			auto length = compoundEntries.size();
 			size_t index = 0;
-			for (auto& tag : _tag.compound) {
+			for (auto& tag : compoundEntries) {
 				ParseTag(tag.second, _string, tag.first, index < length - 1 ? false : true, true, true);
 				index++;
 			}
@@ -75,9 +76,10 @@ private:
 		}
 		case TagType::TAG_LIST: {
 			_string.append("[");
-			auto length = _tag.list.size();
+			auto& listTagEntries = _tag.GetList().entries;
+			auto length = listTagEntries.size();
 			size_t index = 0;
-			for (auto& tag : _tag.list) {
+			for (auto& tag : listTagEntries) {
 				ParseTag(tag, _string, tag.name, true, inCompound, false);
 				if (index < length - 1)
 					_string.append(", ");
@@ -92,9 +94,10 @@ private:
 		}
 		case TagType::TAG_BYTEARRAY: {
 			_string.append("[b; ");
-			auto length = _tag.byteArray.size();
+			const auto& byteArray = _tag.GetByteArray();
+			auto length = byteArray.size();
 			size_t index = 0;
-			for (auto& byte : _tag.byteArray) {
+			for (auto& byte : byteArray) {
 				_string.append(std::to_string(byte) + "b");
 				if (index < length - 1)
 					_string.append(", ");
@@ -109,9 +112,10 @@ private:
 		}
 		case TagType::TAG_INTARRAY: {
 			_string.append("[i; ");
-			auto length = _tag.intArray.size();
+			const auto& intArray = _tag.GetIntArray();
+			auto length = intArray.size();
 			size_t index = 0;
-			for (auto& integer : _tag.intArray) {
+			for (auto& integer : intArray) {
 				_string.append(std::to_string(integer));
 				if (index < length - 1)
 					_string.append(", ");

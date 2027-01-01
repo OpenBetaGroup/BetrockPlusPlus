@@ -25,7 +25,7 @@ inline void SendWeatherToPlayer(PlayerSessionMP& _session, Weather _weather) {
 	pkt.eventId = PacketData::GameEvent::STOP_RAINING;
 	if (_weather == Weather::Raining || _weather == Weather::Thundering)
 		pkt.eventId = PacketData::GameEvent::START_RAINING;
-	pkt.Serialize(_session.stream);
+	pkt.Serialize(*_session.stream);
 }
 
 inline void SendInventory(PlayerSessionMP& _session, WindowId _windowId, Inventory& _inventory) {
@@ -36,7 +36,7 @@ inline void SendInventory(PlayerSessionMP& _session, WindowId _windowId, Invento
 	Packet::FillContainer fc;
 	fc.windowId = _windowId;
 	fc.items = std::move(items);
-	fc.Serialize(_session.stream);
+	fc.Serialize(*_session.stream);
 }
 
 // Sends a single slot update. windowId=-1 / slotId=-1 updates the cursor.
@@ -45,14 +45,14 @@ inline void SendSlot(PlayerSessionMP& _session, WindowId _windowId, NetworkSlotI
 	pkt.windowId = _windowId;
 	pkt.slotId = _slotId;
 	pkt.item = _stack ? ItemStack{ _stack->id, _stack->count, _stack->data } : ItemStack{ Items::Id::INVALID };
-	pkt.Serialize(_session.stream);
+	pkt.Serialize(*_session.stream);
 }
 
 inline void CloseContainer(PlayerSessionMP& _session) {
 	// Get rid of our active interaction and reset the window id
 	Packet::CloseContainer cc;
 	cc.windowId = _session.openWindowId;
-	cc.Serialize(_session.stream);
+	cc.Serialize(*_session.stream);
 	_session.activeInteraction = nullptr;
 	_session.openWindowId = 0;
 }

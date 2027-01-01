@@ -1,5 +1,6 @@
 /*
  * Copyright (c) 2026, Aidan <JcbbcEnjoyer>
+ * Copyright (c) 2026, Tad Walter <spacethaddeus@gmail.com>
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  *
@@ -62,7 +63,7 @@ void Entity::DropItemAtEntity(ItemId _itemId, ItemAmount _count, ItemDamage _dat
 	itemEntity->pickupCooldown = _pickupTime;
 
 	// Register our item with the world
-	this->world->entityManager.AddEntity(std::move(itemEntity));
+	this->world->entityManager->AddEntity(std::move(itemEntity));
 }
 
 bool Entity::PushOutOfBlocks(Vec3 _pos) {
@@ -344,9 +345,6 @@ void Entity::ApplyInput(float _acceleration) {
 }
 
 void Entity::Move(Vec3& _velocity) {
-	// Never simulate garbage. NaN would spin forever in the sneak-clamp loops below
-	// (NaN != 0 and neither branch changes it), and a huge velocity makes the collision
-	// query sweep a gigantic area. No legitimate entity moves anywhere near 128 blocks/tick.
 	static constexpr double K_MAX_STEP = 128.0;
 	auto sanitize = [](double _v) {
 		return std::isfinite(_v) ? std::clamp(_v, -K_MAX_STEP, K_MAX_STEP) : 0.0;
@@ -537,7 +535,7 @@ void Entity::ApplyFall(float _fallDistance) {
 
 void Entity::LoadFromNbt(Tag& _nbt) {
 	if (_nbt.Has("Motion")) {
-		auto& motion = _nbt.compound["Motion"].GetList();
+		auto& motion = _nbt.Get("Motion").GetList().entries;
 		if (motion.size() >= 3) {
 			velocity.x = motion[0].GetDouble();
 			velocity.y = motion[1].GetDouble();
@@ -546,7 +544,7 @@ void Entity::LoadFromNbt(Tag& _nbt) {
 	}
 
 	if (_nbt.Has("Pos")) {
-		auto& pos = _nbt.compound["Pos"].GetList();
+		auto& pos = _nbt.Get("Pos").GetList().entries;
 		if (pos.size() >= 3) {
 			position.x = pos[0].GetDouble();
 			position.y = pos[1].GetDouble();
@@ -555,90 +553,41 @@ void Entity::LoadFromNbt(Tag& _nbt) {
 	}
 
 	if (_nbt.Has("Rotation")) {
-		auto& rotation = _nbt.compound["Rotation"].GetList();
+		auto& rotation = _nbt.Get("Rotation").GetList().entries;
 		if (rotation.size() >= 2) {
 			rotationYaw = rotation[0].GetFloat();
 			rotationPitch = rotation[1].GetFloat();
 		}
 	}
 
-	air = _nbt.Has("Air") ? _nbt.compound["Air"].GetShort() : maxAir;
-	onGround = _nbt.Has("OnGround") ? (_nbt.compound["OnGround"].GetByte() != 0) : true;
-	fallDistance = _nbt.Has("FallDistance") ? _nbt.compound["FallDistance"].GetFloat() : 0.0f;
-	fireTicks = _nbt.Has("Fire") ? _nbt.compound["Fire"].GetShort() : 0;
+	air = _nbt.Get("Air").GetShort(maxAir);
+	onGround = _nbt.Get("OnGround").GetBool(true);
+	fallDistance = _nbt.Get("FallDistance").GetFloat(0.0f);
+	fireTicks = _nbt.Get("Fire").GetShort(0);
 
 	RebuildCollider();
 }
 
 std::optional<Tag> Entity::SerializeToNbt() {
-	Tag rootTag;
-	rootTag.type = TAG_COMPOUND;
-	rootTag.name = "";
-
-	Tag motionTag;
-	motionTag.type = TAG_LIST;
-	motionTag.name = "Motion";
-	motionTag.listType = TAG_DOUBLE;
-	Tag airTag;
-	airTag.type = TAG_SHORT;
-	airTag.name = "Air";
-	airTag.shortValue = this->air;
-	Tag onGroundTag;
-	onGroundTag.type = TAG_BYTE;
-	onGroundTag.name = "OnGround";
-	onGroundTag.byteValue = this->onGround;
-	Tag fallDistanceTag;
-	fallDistanceTag.type = TAG_FLOAT;
-	fallDistanceTag.name = "FallDistance";
-	fallDistanceTag.floatValue = this->fallDistance;
-	Tag posTag;
-	posTag.type = TAG_LIST;
-	posTag.name = "Pos";
-	posTag.listType = TAG_DOUBLE;
-	Tag rotationTag;
-	rotationTag.type = TAG_LIST;
-	rotationTag.name = "Rotation";
-	rotationTag.listType = TAG_FLOAT;
-	Tag fireTag;
-	fireTag.type = TAG_SHORT;
-	fireTag.name = "Fire";
-	fireTag.shortValue = this->fireTicks;
+	Tag rootTag(TAG_COMPOUND);
 
 	// Save position and rotation / velocity
-	Tag posXTag;
-	posXTag.type = TAG_DOUBLE;
-	posXTag.doubleValue = this->position.x;
-	Tag posYTag;
-	posYTag.type = TAG_DOUBLE;
-	posYTag.doubleValue = this->position.y;
-	Tag posZTag;
-	posZTag.type = TAG_DOUBLE;
-	posZTag.doubleValue = this->position.z;
-	posTag.list.push_back(posXTag);
-	posTag.list.push_back(posYTag);
-	posTag.list.push_back(posZTag);
+	Tag posTag(TAG_LIST, TAG_DOUBLE, "Pos");
+	auto& posListEntries = posTag.GetList().entries;
+	posListEntries.push_back(Tag(this->position.x));
+	posListEntries.push_back(Tag(this->position.y));
+	posListEntries.push_back(Tag(this->position.z));
 
-	Tag movXTag;
-	movXTag.type = TAG_DOUBLE;
-	movXTag.doubleValue = this->velocity.x;
-	Tag movYTag;
-	movYTag.type = TAG_DOUBLE;
-	movYTag.doubleValue = this->velocity.y;
-	Tag movZTag;
-	movZTag.type = TAG_DOUBLE;
-	movZTag.doubleValue = this->velocity.z;
-	motionTag.list.push_back(movXTag);
-	motionTag.list.push_back(movYTag);
-	motionTag.list.push_back(movZTag);
+	Tag motionTag(TAG_LIST, TAG_DOUBLE, "Motion");
+	auto& motionListEntries = motionTag.GetList().entries;
+	motionListEntries.push_back(Tag(this->velocity.x));
+	motionListEntries.push_back(Tag(this->velocity.y));
+	motionListEntries.push_back(Tag(this->velocity.z));
 
-	Tag rotYawTag;
-	rotYawTag.type = TAG_FLOAT;
-	rotYawTag.floatValue = this->rotationYaw;
-	Tag rotPitchTag;
-	rotPitchTag.type = TAG_FLOAT;
-	rotPitchTag.floatValue = this->rotationPitch;
-	rotationTag.list.push_back(rotYawTag);
-	rotationTag.list.push_back(rotPitchTag);
+	Tag rotationTag(TAG_LIST, TAG_FLOAT, "Rotation");
+	auto& rotationListEntries = rotationTag.GetList().entries;
+	rotationListEntries.push_back(Tag(this->rotationYaw));
+	rotationListEntries.push_back(Tag(this->rotationPitch));
 
 	// Get our string ID
 	auto stringId = this->entityManager->GetEntityNbtId(type);
@@ -647,20 +596,15 @@ std::optional<Tag> Entity::SerializeToNbt() {
 	if (!stringId)
 		return std::nullopt;
 
-	Tag idTag;
-	idTag.type = TAG_STRING;
-	idTag.name = "id";
-	idTag.stringValue = *stringId;
-
 	// Link together our compound
-	rootTag.compound["Pos"] = posTag;
-	rootTag.compound["Motion"] = motionTag;
-	rootTag.compound["Rotation"] = rotationTag;
-	rootTag.compound["FallDistance"] = fallDistanceTag;
-	rootTag.compound["Fire"] = fireTag;
-	rootTag.compound["Air"] = airTag;
-	rootTag.compound["OnGround"] = onGroundTag;
-	rootTag.compound["id"] = idTag;
+	rootTag.Set("Pos", posTag);
+	rootTag.Set("Motion", motionTag);
+	rootTag.Set("Rotation", rotationTag);
+	rootTag.Set("FallDistance", Tag(this->fallDistance));
+	rootTag.Set("Fire", Tag(int16_t(this->fireTicks)));
+	rootTag.Set("Air", Tag(int16_t(this->air)));
+	rootTag.Set("OnGround", Tag(this->onGround));
+	rootTag.Set("id", Tag(*stringId));
 
 	return rootTag;
 }
@@ -684,4 +628,19 @@ bool Entity::DecodeMetadata(const std::vector<PacketData::EntityMetadata::DataEn
 		return true;
 	}
 	return false;
+}
+
+void Entity::Teleport(Vec3 _newpos, Vec2 _newrot) {
+	position.x = _newpos.x;
+	position.y = _newpos.y;
+	position.z = _newpos.z;
+	rotationYaw = static_cast<float>(_newrot.x);
+	rotationPitch = static_cast<float>(_newrot.y);
+	ySize = 0.0f;
+	velocity.x = 0.0;
+	velocity.y = 0.0;
+	velocity.z = 0.0;
+	fallDistance = 0.0;
+	onGround = true;
+	RebuildCollider();
 }

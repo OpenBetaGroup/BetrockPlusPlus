@@ -84,7 +84,7 @@ void InventoryTracker::Tick(Server& _server) {
 					pkt.windowId = session->openWindowId;
 					pkt.containerData.type = PacketData::ContainerDataType::FUEL_REMAINING;
 					pkt.containerData.value = furnace->GetBurnTime();
-					pkt.Serialize(session->stream);
+					pkt.Serialize(*session->stream);
 				}
 
 				if ((furnace->dirtyFlags & TileEntityFurnace::FLAG_MAX_BURN_TIME) != 0) {
@@ -92,7 +92,7 @@ void InventoryTracker::Tick(Server& _server) {
 					pkt.windowId = session->openWindowId;
 					pkt.containerData.type = PacketData::ContainerDataType::FUEL_DURATION;
 					pkt.containerData.value = furnace->GetMaxBurnTime();
-					pkt.Serialize(session->stream);
+					pkt.Serialize(*session->stream);
 				}
 
 				if ((furnace->dirtyFlags & TileEntityFurnace::FLAG_COOK_TIME) != 0) {
@@ -100,7 +100,7 @@ void InventoryTracker::Tick(Server& _server) {
 					pkt.windowId = session->openWindowId;
 					pkt.containerData.type = PacketData::ContainerDataType::SMELTING_PROGRESS;
 					pkt.containerData.value = furnace->GetCookTime();
-					pkt.Serialize(session->stream);
+					pkt.Serialize(*session->stream);
 				}
 			}
 		}

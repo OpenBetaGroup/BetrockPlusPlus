@@ -30,9 +30,9 @@
 #include <utility>
 #include <vector>
 
-double DistanceBetweenPlayerAndEntity(Entity* _entity, Entity* _player) {
-	auto dx = _entity->position.x - _player->position.x;
-	auto dz = _entity->position.z - _player->position.z;
+static double DistanceBetweenPlayerAndEntity(Entity* _entity, Entity* _player) {
+	double dx = _entity->position.x - _player->position.x;
+	double dz = _entity->position.z - _player->position.z;
 	return dx * dx + dz * dz;
 }
 
@@ -43,11 +43,10 @@ void EntityTracker::SpawnMob(TrackedEntry& _entityEntry, const PacketData::MobTy
 	Packet::SpawnMob pkt;
 	pkt.entityId = _entityEntry.entity->id;
 	pkt.mobType = _networkEntityType;
-	pkt.qPosition = QuantizePosition(_entityEntry.entity->position);
-	pkt.qRotation = { int8_t(QuantizeRotation(_entityEntry.entity->rotationYaw)),
-		              int8_t(QuantizeRotation(_entityEntry.entity->rotationPitch)) };
+	pkt.qPosition = _entityEntry.lastEncodedPos;
+	pkt.qRotation = { int8_t(_entityEntry.lastEncodedYaw), int8_t(_entityEntry.lastEncodedPitch) };
 	_entityEntry.entity->EncodeMetadata(pkt.metadata);
-	pkt.Serialize(_session->stream);
+	pkt.Serialize(*_session->stream);
 }
 
 // Update each player instance so entities properly despawn and spawn for them
@@ -63,60 +62,70 @@ void EntityTracker::Tick() {
 	for (auto& entityId : deadThisTick) {
 		auto& entry = trackedEntities.at(entityId);
 		DespawnEntityForViewers(entityId, entry);
-		for (auto& [id, otherEntry] : trackedEntities) {
-			otherEntry.visibleTo.erase(entityId);
+		if (playerIds.contains(entityId)) {
+			for (auto& [id, otherEntry] : trackedEntities)
+				otherEntry.visibleTo.erase(entityId);
 		}
 		trackedEntities.erase(entityId);
 		playerIds.erase(entityId);
 	}
 
-	// Despawn pass / update
+	// Send updates, then check who can see each entity
+	std::vector<EntityId> movedPlayers;
 	for (auto& [entityId, entry] : trackedEntities) {
 		this->Update(entry); // Determine what packets to send
-		for (auto it = entry.visibleTo.begin(); it != entry.visibleTo.end();) {
-			EntityId playerId = *it;
-			auto playerIt = trackedEntities.find(playerId);
-			if (playerIt == trackedEntities.end()) {
-				it = entry.visibleTo.erase(it);
-				continue;
-			}
-			auto& player = playerIt->second;
 
-			if (DistanceBetweenPlayerAndEntity(entry.entity, player.entity) >
-			    entry.profile.range * entry.profile.range) {
-				auto pSession = server->GetSessionById(playerId);
-				if (!pSession) {
-					it = entry.visibleTo.erase(it);
-					continue;
-				}
-				Packet::DespawnEntity pkt;
-				pkt.entityId = entry.entity->id;
-				pkt.Serialize(pSession->stream);
+		if (!entry.needsVisibilityCheck && !MovedSinceVisibilityCheck(entry))
+			continue;
+		entry.lastVisibilityPos = entry.entity->position;
+		entry.needsVisibilityCheck = false;
 
-				it = entry.visibleTo.erase(it);
-			} else {
-				++it;
-			}
+		for (EntityId playerId : playerIds) {
+			if (!UpdateViewer(entry, trackedEntities.at(playerId)))
+				entry.needsVisibilityCheck = true;
 		}
+		if (playerIds.contains(entityId))
+			movedPlayers.push_back(entityId);
 	}
 
-	// Spawn pass
-	for (EntityId playerId : playerIds) {
+	// A player who moved will see different entities
+	for (EntityId playerId : movedPlayers) {
 		auto& player = trackedEntities.at(playerId);
-
-		for (auto& [entityId, entityEntry] : trackedEntities) {
-			if (entityId == playerId)
-				continue;
-
-			if (DistanceBetweenPlayerAndEntity(entityEntry.entity, player.entity) >
-			        entityEntry.profile.range * entityEntry.profile.range ||
-			    entityEntry.visibleTo.find(playerId) != entityEntry.visibleTo.end()) {
-				continue;
-			}
-
-			SpawnEntityForPlayer(playerId, entityEntry);
+		for (auto& [entityId, entry] : trackedEntities) {
+			if (!UpdateViewer(entry, player))
+				player.needsVisibilityCheck = true;
 		}
 	}
+}
+
+bool EntityTracker::MovedSinceVisibilityCheck(const TrackedEntry& _entry) const {
+	const double dx = _entry.entity->position.x - _entry.lastVisibilityPos.x;
+	const double dz = _entry.entity->position.z - _entry.lastVisibilityPos.z;
+	return dx * dx + dz * dz > VISIBILITY_CHECK_DISTANCE * VISIBILITY_CHECK_DISTANCE;
+}
+
+bool EntityTracker::UpdateViewer(TrackedEntry& _entityEntry, TrackedEntry& _playerEntry) {
+	// This function will only return false if the session couldn't be found based on the player entry
+	// In that case, retry next tick
+	if (_entityEntry.entity == _playerEntry.entity)
+		return true;
+
+	const EntityId playerId = _playerEntry.entity->id;
+	const bool inRange = DistanceBetweenPlayerAndEntity(_entityEntry.entity, _playerEntry.entity) <=
+	                     _entityEntry.profile.range * _entityEntry.profile.range;
+	if (inRange == _entityEntry.visibleTo.contains(playerId))
+		return true;
+
+	if (inRange)
+		return SpawnEntityForPlayer(playerId, _entityEntry);
+
+	_entityEntry.visibleTo.erase(playerId);
+	if (auto pSession = server->GetSessionById(playerId)) {
+		Packet::DespawnEntity pkt;
+		pkt.entityId = _entityEntry.entity->id;
+		pkt.Serialize(*pSession->stream);
+	}
+	return true;
 }
 
 void EntityTracker::TrackEntity(Entity* _entity) {
@@ -134,6 +143,8 @@ void EntityTracker::TrackEntity(Entity* _entity) {
 
 	// Let any player already in range see this entity right away
 	auto& newEntry = trackedEntities.at(_entity->id);
+	newEntry.lastVisibilityPos = _entity->position;
+	newEntry.needsVisibilityCheck = false;
 	for (EntityId playerId : playerIds) {
 		if (playerId == _entity->id)
 			continue;
@@ -144,9 +155,8 @@ void EntityTracker::TrackEntity(Entity* _entity) {
 		if (DistanceBetweenPlayerAndEntity(newEntry.entity, player.entity) >
 		    newEntry.profile.range * newEntry.profile.range)
 			continue;
-		// Register the viewer before spawning
-		newEntry.visibleTo.insert(playerId);
-		SpawnEntityForPlayer(playerId, newEntry);
+		if (!SpawnEntityForPlayer(playerId, newEntry))
+			newEntry.needsVisibilityCheck = true;
 	}
 
 	// Force an update
@@ -160,8 +170,10 @@ void EntityTracker::UntrackEntity(Entity* _entity) {
 
 	DespawnEntityForViewers(_entity->id, it->second);
 
-	for (auto& [id, otherEntry] : trackedEntities)
-		otherEntry.visibleTo.erase(_entity->id);
+	if (playerIds.contains(_entity->id)) {
+		for (auto& [id, otherEntry] : trackedEntities)
+			otherEntry.visibleTo.erase(_entity->id);
+	}
 
 	trackedEntities.erase(it);
 	playerIds.erase(_entity->id);
@@ -181,6 +193,8 @@ void EntityTracker::AddPlayer(Entity* _player) {
 	trackedEntities[_player->id] = std::move(entry);
 	playerIds.insert(_player->id);
 	auto& newPlayerEntry = trackedEntities.at(_player->id);
+	newPlayerEntry.lastVisibilityPos = _player->position;
+	newPlayerEntry.needsVisibilityCheck = false;
 
 	// This new player should immediately see anything already in range
 	for (auto& [entityId, entityEntry] : trackedEntities) {
@@ -189,9 +203,8 @@ void EntityTracker::AddPlayer(Entity* _player) {
 		if (DistanceBetweenPlayerAndEntity(entityEntry.entity, newPlayerEntry.entity) >
 		    entityEntry.profile.range * entityEntry.profile.range)
 			continue;
-		// Register the viewer before spawning
-		entityEntry.visibleTo.insert(_player->id);
-		SpawnEntityForPlayer(_player->id, entityEntry);
+		if (!SpawnEntityForPlayer(_player->id, entityEntry))
+			newPlayerEntry.needsVisibilityCheck = true;
 	}
 
 	for (EntityId otherPlayerId : playerIds) {
@@ -203,8 +216,8 @@ void EntityTracker::AddPlayer(Entity* _player) {
 		if (DistanceBetweenPlayerAndEntity(newPlayerEntry.entity, otherIt->second.entity) >
 		    newPlayerEntry.profile.range * newPlayerEntry.profile.range)
 			continue;
-		newPlayerEntry.visibleTo.insert(otherPlayerId);
-		SpawnEntityForPlayer(otherPlayerId, newPlayerEntry);
+		if (!SpawnEntityForPlayer(otherPlayerId, newPlayerEntry))
+			newPlayerEntry.needsVisibilityCheck = true;
 	}
 
 	// Force an update
@@ -220,24 +233,25 @@ void EntityTracker::RemovePlayer(Entity* _player) {
 			pkt.entityId = otherEntry.entity->id;
 			auto playerSession = server->GetSessionById(_player->id);
 			if (playerSession)
-				pkt.Serialize(playerSession->stream);
+				pkt.Serialize(*playerSession->stream);
 		}
 
 	// Fully untrack this entity as usual
 	UntrackEntity(_player);
 }
 
-void EntityTracker::SpawnEntityForPlayer(EntityId _playerId, TrackedEntry& _entityEntry) {
+bool EntityTracker::SpawnEntityForPlayer(EntityId _playerId, TrackedEntry& _entityEntry) {
 	auto pSession = server->GetSessionById(_playerId);
 	if (!pSession)
-		return;
+		return false;
+
 	switch (_entityEntry.entity->type) {
 	case EntityType::ITEM: {
 		ItemEntity& ie = static_cast<ItemEntity&>(*_entityEntry.entity);
 		Packet::SpawnItem pkt;
 		pkt.entityId = _entityEntry.entity->id;
 		pkt.item = ie.itemStack;
-		pkt.qPosition = QuantizePosition(_entityEntry.entity->position);
+		pkt.qPosition = _entityEntry.lastEncodedPos;
 		// For some reason notch decided this should be a convoluted way of getting the initial spawn velocity
 		auto quantizeSpawnVelocity = [](double _v) -> int8_t {
 			return int8_t(_v * 128.0);
@@ -245,26 +259,25 @@ void EntityTracker::SpawnEntityForPlayer(EntityId _playerId, TrackedEntry& _enti
 		pkt.qVelocity = { quantizeSpawnVelocity(_entityEntry.entity->velocity.x),
 			              quantizeSpawnVelocity(_entityEntry.entity->velocity.y),
 			              quantizeSpawnVelocity(_entityEntry.entity->velocity.z) };
-		pkt.Serialize(pSession->stream);
+		pkt.Serialize(*pSession->stream);
 		break;
 	}
 	case EntityType::PLAYER: {
 		Packet::SpawnPlayer pkt;
 		pkt.entityId = _entityEntry.entity->id;
 		pkt.heldItemId = Items::Id::NONE;
-		pkt.qPosition = QuantizePosition(_entityEntry.entity->position);
-		pkt.qRotation = { int8_t(QuantizeRotation(_entityEntry.entity->rotationYaw)),
-			              int8_t(QuantizeRotation(_entityEntry.entity->rotationPitch)) };
+		pkt.qPosition = _entityEntry.lastEncodedPos;
+		pkt.qRotation = { int8_t(_entityEntry.lastEncodedYaw), int8_t(_entityEntry.lastEncodedPitch) };
 
 		// To prevent bad behavior when we share a name with another entity
-		auto username = server->GetUsernameByEntityId(_entityEntry.entity->id);
+		std::string username = server->GetUsernameByEntityId(_entityEntry.entity->id);
 		if (username.empty()) {
 			// Fallback
 			auto& playerEntity = static_cast<EntityMPPlayer&>(*_entityEntry.entity);
 			username = playerEntity.session ? playerEntity.session->username : " ";
 		}
 		pkt.username = username;
-		pkt.Serialize(pSession->stream);
+		pkt.Serialize(*pSession->stream);
 		SendEquipmentState(_entityEntry, pSession);
 		SendMetadataState(_entityEntry, pSession);
 
@@ -273,7 +286,7 @@ void EntityTracker::SpawnEntityForPlayer(EntityId _playerId, TrackedEntry& _enti
 			Packet::AddPassenger passengerPkt;
 			passengerPkt.vehicleEntityId = vehiclePtr->id;
 			passengerPkt.passengerEntityId = _entityEntry.entity->id;
-			passengerPkt.Serialize(pSession->stream);
+			passengerPkt.Serialize(*pSession->stream);
 		}
 		// If they're already sleeping, let the new joiner see them in bed.
 		if (auto* mpPlayer = static_cast<EntityMPPlayer*>(_entityEntry.entity)) {
@@ -283,7 +296,7 @@ void EntityTracker::SpawnEntityForPlayer(EntityId _playerId, TrackedEntry& _enti
 				sleepingAnim.interactionId = PacketData::BlockInteraction::SLEEPING;
 				sleepingAnim.position = { mpPlayer->bedPosition.x, static_cast<int8_t>(mpPlayer->bedPosition.y),
 					                      mpPlayer->bedPosition.z };
-				sleepingAnim.Serialize(pSession->stream);
+				sleepingAnim.Serialize(*pSession->stream);
 			}
 		}
 		break;
@@ -331,16 +344,15 @@ void EntityTracker::SpawnEntityForPlayer(EntityId _playerId, TrackedEntry& _enti
 		Packet::SpawnObject pkt;
 		pkt.entityId = _entityEntry.entity->id;
 		pkt.objectType = PacketData::ObjectType::BOAT;
-		pkt.qPosition = QuantizePosition(_entityEntry.entity->position);
+		pkt.qPosition = _entityEntry.lastEncodedPos;
 		pkt.qVelocity = QuantizeVelocity(_entityEntry.entity->velocity);
-		pkt.Serialize(pSession->stream);
+		pkt.Serialize(*pSession->stream);
 
 		// This is annoying, but the boat needs a separate rotation packet to be sent after the spawn packet
 		Packet::EntityRotation pktRot;
 		pktRot.entityId = _entityEntry.entity->id;
-		pktRot.qRotation = { int8_t(QuantizeRotation(_entityEntry.entity->rotationYaw)),
-			                 int8_t(QuantizeRotation(_entityEntry.entity->rotationPitch)) };
-		pktRot.Serialize(pSession->stream);
+		pktRot.qRotation = { int8_t(_entityEntry.lastEncodedYaw), int8_t(_entityEntry.lastEncodedPitch) };
+		pktRot.Serialize(*pSession->stream);
 		break;
 	}
 	case EntityType::MINECART: {
@@ -349,15 +361,14 @@ void EntityTracker::SpawnEntityForPlayer(EntityId _playerId, TrackedEntry& _enti
 		// vanilla: object type is 10 + minecartType (10 = minecart, 11 = chest, 12 = furnace)
 		auto cartType = static_cast<MinecartEntity*>(_entityEntry.entity)->cartType;
 		pkt.objectType = PacketData::ObjectType(int(PacketData::ObjectType::MINECART) + int(cartType));
-		pkt.qPosition = QuantizePosition(_entityEntry.entity->position);
+		pkt.qPosition = _entityEntry.lastEncodedPos;
 		pkt.qVelocity = QuantizeVelocity(_entityEntry.entity->velocity);
-		pkt.Serialize(pSession->stream);
+		pkt.Serialize(*pSession->stream);
 
 		Packet::EntityRotation pktRot;
 		pktRot.entityId = _entityEntry.entity->id;
-		pktRot.qRotation = { int8_t(QuantizeRotation(_entityEntry.entity->rotationYaw)),
-			                 int8_t(QuantizeRotation(_entityEntry.entity->rotationPitch)) };
-		pktRot.Serialize(pSession->stream);
+		pktRot.qRotation = { int8_t(_entityEntry.lastEncodedYaw), int8_t(_entityEntry.lastEncodedPitch) };
+		pktRot.Serialize(*pSession->stream);
 		break;
 	}
 	case EntityType::PAINTING: {
@@ -367,33 +378,33 @@ void EntityTracker::SpawnEntityForPlayer(EntityId _playerId, TrackedEntry& _enti
 		pkt.entityId = painting->id;
 		pkt.qPosition = painting->blockCoordinates;
 		pkt.direction = FromDirectionToPaintingDirection(painting->direction);
-		pkt.Serialize(pSession->stream);
+		pkt.Serialize(*pSession->stream);
 		break;
 	}
 	case EntityType::LIGHTNING_BOLT: {
 		Packet::LightningBolt pkt;
 		pkt.entityType = 1;
 		pkt.entityId = _entityEntry.entity->id;
-		pkt.position = QuantizePosition(_entityEntry.entity->position);
-		pkt.Serialize(pSession->stream);
+		pkt.position = _entityEntry.lastEncodedPos;
+		pkt.Serialize(*pSession->stream);
 		break;
 	}
 	case EntityType::FALLING_SAND: {
 		Packet::SpawnObject pkt;
 		pkt.entityId = _entityEntry.entity->id;
 		pkt.objectType = PacketData::ObjectType::FALLING_SAND;
-		pkt.qPosition = QuantizePosition(_entityEntry.entity->position);
+		pkt.qPosition = _entityEntry.lastEncodedPos;
 		pkt.qVelocity = QuantizeVelocity(_entityEntry.entity->velocity);
-		pkt.Serialize(pSession->stream);
+		pkt.Serialize(*pSession->stream);
 		break;
 	}
 	case EntityType::FALLING_GRAVEL: {
 		Packet::SpawnObject pkt;
 		pkt.entityId = _entityEntry.entity->id;
 		pkt.objectType = PacketData::ObjectType::FALLING_GRAVEL;
-		pkt.qPosition = QuantizePosition(_entityEntry.entity->position);
+		pkt.qPosition = _entityEntry.lastEncodedPos;
 		pkt.qVelocity = QuantizeVelocity(_entityEntry.entity->velocity);
-		pkt.Serialize(pSession->stream);
+		pkt.Serialize(*pSession->stream);
 		break;
 	}
 	case EntityType::FISHING_BOBBER: {
@@ -401,18 +412,18 @@ void EntityTracker::SpawnEntityForPlayer(EntityId _playerId, TrackedEntry& _enti
 		auto owner = bobber ? bobber->owner.lock() : nullptr;
 
 		if (!owner || owner->isDead)
-			break;
+			return false;
 		auto* mpOwner = static_cast<EntityMPPlayer*>(owner.get());
 		if (!mpOwner || !mpOwner->session)
-			break;
+			return false;
 
 		Packet::SpawnObject pkt;
 		pkt.entityId = _entityEntry.entity->id;
 		pkt.objectType = PacketData::ObjectType::FISHING_BOBBER;
-		pkt.qPosition = QuantizePosition(_entityEntry.entity->position);
+		pkt.qPosition = _entityEntry.lastEncodedPos;
 		pkt.ownerEntityId = owner->id;
 		pkt.qVelocity = QuantizeVelocity(_entityEntry.entity->velocity);
-		pkt.Serialize(pSession->stream);
+		pkt.Serialize(*pSession->stream);
 		break;
 	}
 	case EntityType::ARROW: {
@@ -421,11 +432,11 @@ void EntityTracker::SpawnEntityForPlayer(EntityId _playerId, TrackedEntry& _enti
 		Packet::SpawnObject pkt;
 		pkt.entityId = _entityEntry.entity->id;
 		pkt.objectType = PacketData::ObjectType::ARROW;
-		pkt.qPosition = QuantizePosition(_entityEntry.entity->position);
+		pkt.qPosition = _entityEntry.lastEncodedPos;
 		// Beta sends the owner id, or the arrow's own id if it has none
 		pkt.ownerEntityId = owner ? owner->id : _entityEntry.entity->id;
 		pkt.qVelocity = QuantizeVelocity(_entityEntry.entity->velocity);
-		pkt.Serialize(pSession->stream);
+		pkt.Serialize(*pSession->stream);
 		break;
 	}
 	case EntityType::FIREBALL: {
@@ -434,11 +445,11 @@ void EntityTracker::SpawnEntityForPlayer(EntityId _playerId, TrackedEntry& _enti
 		Packet::SpawnObject pkt;
 		pkt.entityId = _entityEntry.entity->id;
 		pkt.objectType = PacketData::ObjectType::FIREBALL;
-		pkt.qPosition = QuantizePosition(_entityEntry.entity->position);
+		pkt.qPosition = _entityEntry.lastEncodedPos;
 		// Beta sends the owner id, or the fireball's own id if it has none
 		pkt.ownerEntityId = owner ? owner->id : _entityEntry.entity->id;
 		pkt.qVelocity = QuantizeVelocity(fb->acceleration);
-		pkt.Serialize(pSession->stream);
+		pkt.Serialize(*pSession->stream);
 		break;
 	}
 	case EntityType::THROWN_EGG: {
@@ -447,10 +458,10 @@ void EntityTracker::SpawnEntityForPlayer(EntityId _playerId, TrackedEntry& _enti
 		Packet::SpawnObject pkt;
 		pkt.entityId = _entityEntry.entity->id;
 		pkt.objectType = PacketData::ObjectType::THROWN_EGG;
-		pkt.qPosition = QuantizePosition(_entityEntry.entity->position);
+		pkt.qPosition = _entityEntry.lastEncodedPos;
 		pkt.ownerEntityId = owner ? owner->id : _entityEntry.entity->id;
 		pkt.qVelocity = QuantizeVelocity(_entityEntry.entity->velocity);
-		pkt.Serialize(pSession->stream);
+		pkt.Serialize(*pSession->stream);
 		break;
 	}
 	case EntityType::THROWN_SNOWBALL: {
@@ -459,24 +470,24 @@ void EntityTracker::SpawnEntityForPlayer(EntityId _playerId, TrackedEntry& _enti
 		Packet::SpawnObject pkt;
 		pkt.entityId = _entityEntry.entity->id;
 		pkt.objectType = PacketData::ObjectType::THROWN_SNOWBALL;
-		pkt.qPosition = QuantizePosition(_entityEntry.entity->position);
+		pkt.qPosition = _entityEntry.lastEncodedPos;
 		pkt.ownerEntityId = owner ? owner->id : _entityEntry.entity->id;
 		pkt.qVelocity = QuantizeVelocity(_entityEntry.entity->velocity);
-		pkt.Serialize(pSession->stream);
+		pkt.Serialize(*pSession->stream);
 		break;
 	}
 	case EntityType::LIT_TNT: {
 		Packet::SpawnObject pkt;
 		pkt.entityId = _entityEntry.entity->id;
 		pkt.objectType = PacketData::ObjectType::LIT_TNT;
-		pkt.qPosition = QuantizePosition(_entityEntry.entity->position);
+		pkt.qPosition = _entityEntry.lastEncodedPos;
 		pkt.qVelocity = QuantizeVelocity(_entityEntry.entity->velocity);
-		pkt.Serialize(pSession->stream);
+		pkt.Serialize(*pSession->stream);
 		break;
 	}
 	default:
 		Logger::Warning << "Unhandled entity type: " << int(_entityEntry.entity->type) << "\n";
-		return;
+		return false;
 	}
 	_entityEntry.visibleTo.insert(_playerId);
 
@@ -485,8 +496,9 @@ void EntityTracker::SpawnEntityForPlayer(EntityId _playerId, TrackedEntry& _enti
 		Packet::EntityVelocity velPkt;
 		velPkt.entityId = _entityEntry.entity->id;
 		velPkt.velocity = QuantizeVelocity(_entityEntry.entity->velocity);
-		velPkt.Serialize(pSession->stream);
+		velPkt.Serialize(*pSession->stream);
 	}
+	return true;
 }
 
 void EntityTracker::DespawnEntityForViewers(EntityId _entityId, TrackedEntry& _entry) {
@@ -496,7 +508,7 @@ void EntityTracker::DespawnEntityForViewers(EntityId _entityId, TrackedEntry& _e
 			continue;
 		Packet::DespawnEntity pkt;
 		pkt.entityId = _entityId;
-		pkt.Serialize(pSession->stream);
+		pkt.Serialize(*pSession->stream);
 	}
 }
 
@@ -509,7 +521,7 @@ void EntityTracker::SendPacketToPlayersInTrackedEntry(Packet::BasePacket& _pkt, 
 		auto* player = static_cast<EntityMPPlayer*>(playerIt->second.entity);
 		if (!player || !player->session)
 			continue;
-		_pkt.Serialize(player->session->stream);
+		_pkt.Serialize(*player->session->stream);
 	}
 }
 
@@ -518,7 +530,7 @@ void EntityTracker::SendPacketToAllPlayers(Packet::BasePacket& _pkt) {
 		auto session = server->GetSessionById(player);
 		if (!session)
 			continue;
-		_pkt.Serialize(session->stream);
+		_pkt.Serialize(*session->stream);
 	}
 }
 
@@ -538,7 +550,7 @@ void EntityTracker::SendMetadataState(TrackedEntry& _trackedEntry, std::shared_p
 	Packet::EntityMetadata pkt;
 	pkt.entityId = _trackedEntry.entity->id;
 	_trackedEntry.entity->EncodeMetadata(pkt.metadata);
-	pkt.Serialize(_targetSession->stream);
+	pkt.Serialize(*_targetSession->stream);
 }
 
 void EntityTracker::UpdateMetadataState(TrackedEntry& _trackedEntry) {
@@ -553,7 +565,7 @@ void EntityTracker::UpdateMetadataState(TrackedEntry& _trackedEntry) {
 	// Send the packet to ourselves if we are a player
 	auto mpe = dynamic_cast<EntityMPPlayer*>(_trackedEntry.entity);
 	if (mpe && mpe->session) {
-		pkt.Serialize(mpe->session->stream);
+		pkt.Serialize(*mpe->session->stream);
 	}
 }
 
@@ -568,7 +580,7 @@ void EntityTracker::SendEquipmentState(TrackedEntry& _trackedEntry, std::shared_
 		pkt.itemId = _stack->id;
 		pkt.itemMetadata = _stack->data;
 
-		pkt.Serialize(_targetSession->stream);
+		pkt.Serialize(*_targetSession->stream);
 	};
 
 	MobileEntity& entity = static_cast<MobileEntity&>(*_trackedEntry.entity);
@@ -624,21 +636,18 @@ void EntityTracker::UpdateEquipmentState(TrackedEntry& _trackedEntry) {
 
 void EntityTracker::FlushEventQueue(Entity& _entity) {
 	auto isPlayer = dynamic_cast<EntityMPPlayer*>(&_entity);
-
-	while (_entity.pendingEvents.size() > 0) {
-		auto event = _entity.pendingEvents.back();
+	for (auto event : _entity.pendingEvents) {
 		Packet::EntityEvent pkt;
 		pkt.action = event;
 		pkt.entityId = _entity.id;
 
 		SendPacketToViewers(pkt, _entity.id);
 
-		if (isPlayer) {
-			pkt.Serialize(isPlayer->session->stream);
+		if (isPlayer && isPlayer->session) {
+			pkt.Serialize(*isPlayer->session->stream);
 		}
-
-		_entity.pendingEvents.pop_back();
 	}
+	_entity.pendingEvents.clear();
 }
 
 // TODO: Unnest this a bit
@@ -667,7 +676,7 @@ void EntityTracker::Update(TrackedEntry& _trackedEntry) {
 
 		// If we are a player then we need to recieve this velocity update
 		if (auto thisSession = server->GetSessionById(entity->id)) {
-			pkt.Serialize(thisSession->stream);
+			pkt.Serialize(*thisSession->stream);
 		}
 	}
 

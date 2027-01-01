@@ -47,18 +47,12 @@ constexpr std::string GetTileNbtId(TileType _type) {
 }
 
 Tag TileEntity::Serialize() {
-	auto root = Tag{};
-	root.type = TAG_COMPOUND;
-
-	auto id = Tag{ .type = TAG_STRING, .name = "id", .longValue = 0, .stringValue = GetTileNbtId(type) };
-	auto x = Tag{ .type = TAG_INT, .name = "x", .intValue = position.x };
-	auto y = Tag{ .type = TAG_INT, .name = "y", .intValue = position.y };
-	auto z = Tag{ .type = TAG_INT, .name = "z", .intValue = position.z };
-
-	root.compound["id"] = id;
-	root.compound["x"] = x;
-	root.compound["y"] = y;
-	root.compound["z"] = z;
+	auto root = Tag(TAG_COMPOUND);
+	
+	root.Set("id", Tag(GetTileNbtId(type)));
+	root.Set("x", Tag(position.x));
+	root.Set("y", Tag(position.y));
+	root.Set("z", Tag(position.z));
 
 	return root;
 }

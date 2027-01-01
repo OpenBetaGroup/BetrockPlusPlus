@@ -178,7 +178,7 @@ inline AABB TrapdoorAabb(uint8_t _meta) {
 
 inline CollisionShape FarmlandCollider(uint8_t) {
 	CollisionShape s;
-	s.Add({ 0.0, 0.0, 0.0, 1.0, 0.9375, 1.0 });
+	s.Add({ 0.0, 0.0, 0.0, 1.0, 1.0, 1.0 });
 	return s;
 }
 
@@ -325,7 +325,7 @@ inline AABB RedstoneDustAabb(uint8_t) {
 // farmland
 // Collider is full cube; ray/selection use visual height 0.937
 inline AABB FarmlandAabb(uint8_t) {
-	return { 0.0, 0.0, 0.0, 1.0, 1.0, 1.0 };
+	return { 0.0, 0.0, 0.0, 1.0, 0.9375, 1.0 };
 }
 
 // crop

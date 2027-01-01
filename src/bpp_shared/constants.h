@@ -20,5 +20,10 @@
 // so some values got wrongfully duplicated in the process.
 #define NETHER_BIOME_LAVA_LEVEL 64 // Comes about due to a copy-paste error by notch
 
+// Position stored for a player who has never joined
+#define NEW_PLAYER_POS_X -1.0
+#define NEW_PLAYER_POS_Y -1000000.0
+#define NEW_PLAYER_POS_Z -1.0
+
 #define PLAYER_EYE_HEIGHT 1.62
 #define MAXIMUM_PLACEMENT_REACH 6.0

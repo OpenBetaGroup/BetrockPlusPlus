@@ -70,15 +70,18 @@ bool IsValidActionInSpawnRadius(PlayerSessionMP& _session, Server& _server, Int3
 	if (IsOperator(_session, _server))
 		return true;
 
-	Int3 normalPos = _pos - _world.GetSpawnPoint(/*Adjust=*/false);
+	const Int3 spawn = _world.GetSpawnPoint(/*Adjust=*/false);
+	const int64_t dx = int64_t(_pos.x) - spawn.x;
+	const int64_t dz = int64_t(_pos.z) - spawn.z;
+	const int64_t radius = spawnProtection;
 
-	return (normalPos.x * normalPos.x + normalPos.z * normalPos.z) > (spawnProtection * spawnProtection);
+	return dx * dx + dz * dz > radius * radius;
 }
 
 namespace HandlePacket {
 void KeepAlive(Packet::KeepAlive& /*pkt*/, PlayerSessionMP& _session) {
 	Packet::KeepAlive ka;
-	ka.Serialize(_session.stream);
+	ka.Serialize(*_session.stream);
 }
 
 void ChatMessage(Packet::ChatMessage& _pkt, PlayerSessionMP& _session,
@@ -95,7 +98,7 @@ void ChatMessage(Packet::ChatMessage& _pkt, PlayerSessionMP& _session,
 	}
 	// Control characters and the colour-code character (U+00A7, UTF-8 C2 A7) are not allowed from players
 	for (size_t i = 0; i < _pkt.message.size(); ++i) {
-		const auto c = static_cast<unsigned char>(_pkt.message[i]);
+		const unsigned char c = static_cast<unsigned char>(_pkt.message[i]);
 		const bool colorCode = c == 0xC2 && i + 1 < _pkt.message.size() &&
 		                       static_cast<unsigned char>(_pkt.message[i + 1]) == 0xA7;
 		if (c < 32 || c == 127 || colorCode) {
@@ -144,7 +147,7 @@ void ChatMessage(Packet::ChatMessage& _pkt, PlayerSessionMP& _session,
 	for (auto& receiver : _players) {
 		if (receiver->connState != ConnectionState::Playing)
 			continue;
-		reply.Serialize(receiver->stream);
+		reply.Serialize(*receiver->stream);
 	}
 }
 
@@ -198,7 +201,7 @@ static bool HandlePlayerMove(Vec3 _to, PlayerSessionMP& _session, Server& _serve
 		pkt.onGround = _session.entity ? _session.entity->onGround : true;
 		pkt.position = { finalTo.x, finalTo.y + PLAYER_EYE_HEIGHT, finalTo.z };
 		pkt.cameraY = finalTo.y; // This is backwards, thanks notch
-		pkt.Serialize(_session.stream);
+		pkt.Serialize(*_session.stream);
 	}
 
 	if (event.cancel)
@@ -249,15 +252,13 @@ void MineBlock(Packet::MineBlock& _pkt, PlayerSessionMP& _session, WorldManager&
 	if (!_session.entity)
 		return;
 
-	auto entityPos = _session.entity->position;
-
 	auto resyncBlock = [&](Int3 _pos) {
 		if (!_world.onBlockUpdate)
 			return;
 		auto* chunk = _world.GetChunkRaw({ _pos.x >> 4, _pos.z >> 4 });
 		if (!chunk)
 			return;
-		Int3 local{ _pos.x & 15, _pos.y, _pos.z & 15 };
+		UInt8_3 local{ uint8_t(_pos.x & 15), uint8_t(_pos.y), uint8_t(_pos.z & 15) };
 		_world.onBlockUpdate(PendingBlock{ .block{ chunk->GetBlock(local), chunk->GetMeta(local) },
 		                                   .blockPos{ _pos.x, _pos.y, _pos.z },
 		                                   .light{ chunk->GetBlockLight(local), chunk->GetSkyLight(local) } },
@@ -378,6 +379,8 @@ void MineBlock(Packet::MineBlock& _pkt, PlayerSessionMP& _session, WorldManager&
 	}
 }
 
+// TODO: This could use a big refactor ngl...
+// Aids: it really could but we are all lazy and it works...
 void PlaceBlock(Packet::PlaceBlock& _pkt, PlayerSessionMP& _session, WorldManager& _world, Runtime& _gameRuntime,
                 Server& _server) {
 	Int3 position = { _pkt.position.x, _pkt.position.y, _pkt.position.z };
@@ -394,7 +397,7 @@ void PlaceBlock(Packet::PlaceBlock& _pkt, PlayerSessionMP& _session, WorldManage
 		auto* chunk = _world.GetChunkRaw({ _pos.x >> 4, _pos.z >> 4 });
 		if (!chunk)
 			return;
-		Int3 local{ _pos.x & 15, _pos.y, _pos.z & 15 };
+		UInt8_3 local{ uint8_t(_pos.x & 15), uint8_t(_pos.y), uint8_t(_pos.z & 15) };
 		_world.onBlockUpdate(PendingBlock{ .block{ chunk->GetBlock(local), chunk->GetMeta(local) },
 		                                   .blockPos{ _pos.x, _pos.y, _pos.z },
 		                                   .light{ chunk->GetBlockLight(local), chunk->GetSkyLight(local) } },
@@ -425,22 +428,38 @@ void PlaceBlock(Packet::PlaceBlock& _pkt, PlayerSessionMP& _session, WorldManage
 		}
 	}
 
+	auto canInteract = [&](Int3 _target) -> bool {
+		Vec3& entityPos = _session.entity->position;
+		Vec3 entityEyePos = entityPos.WithOffset(Cardinal::Value::Up, float(_session.entity->GetEyeHeight()));
+		Vec3 blockCenter = { _target.x + 0.5, _target.y + 0.5, _target.z + 0.5 };
+		Vec3 delta = entityEyePos - blockCenter;
+		bool inRange = delta.Length() < MAXIMUM_PLACEMENT_REACH;
+		return inRange && IsValidActionInSpawnRadius(_session, _server, _target, _world, 1);
+	};
+
 	// Function returns true if we can place a block after running the function
 	if (ServerBlock::blockBehaviors[block].onBlockActivated) {
+		if (!canInteract(position)) {
+			resyncBlock(position);
+			return;
+		}
 		if (!ServerBlock::blockBehaviors[block].onBlockActivated(_world, position, _session, _gameRuntime)) {
 			return;
 		}
 	}
 	// The server didn't override our block's behavior so check the base behavior
 	else if (Blocks::blockBehaviors[block].onBlockActivated) {
+		if (!canInteract(position)) {
+			resyncBlock(position);
+			return;
+		}
 		if (!Blocks::blockBehaviors[block].onBlockActivated(_world, position, &_session)) {
 			return;
 		}
 	}
 
-	if (!heldItem) {
+	if (!heldItem)
 		return;
-	}
 
 	// Items skip the block placement check below
 	if (Items::itemBehavior[heldItem->id].onBlockUse && _pkt.face != PacketData::FaceDirection::INVALID_USE) {
@@ -610,7 +629,7 @@ void ClickSlot(Packet::ClickSlot& _pkt, PlayerSessionMP& _session) {
 		ct.accepted = true;
 		ct.transactionId = _session.pendingTransactionId;
 		ct.windowId = _pkt.windowId;
-		ct.Serialize(_session.stream);
+		ct.Serialize(*_session.stream);
 	};
 
 	auto sendFailAndLock = [&]() {
@@ -618,7 +637,7 @@ void ClickSlot(Packet::ClickSlot& _pkt, PlayerSessionMP& _session) {
 		ct.accepted = false;
 		ct.transactionId = _session.pendingTransactionId;
 		ct.windowId = _pkt.windowId;
-		ct.Serialize(_session.stream);
+		ct.Serialize(*_session.stream);
 		_session.inventoryLocked = true;
 	};
 
@@ -727,8 +746,8 @@ void InteractWithEntity(Packet::InteractWithEntity& _pkt, PlayerSessionMP& _sess
 		return;
 
 	// Check if target entity exists
-	auto entity = _world.entityManager.GetEntityByIdShared(_pkt.targetEntityId);
-	auto sourceEntity = _world.entityManager.GetEntityByIdShared(_pkt.sourceEntityId);
+	auto entity = _world.entityManager->GetEntityByIdShared(_pkt.targetEntityId);
+	auto sourceEntity = _world.entityManager->GetEntityByIdShared(_pkt.sourceEntityId);
 	if (!entity || !sourceEntity)
 		return;
 
@@ -816,8 +835,9 @@ void Respawn(Packet::Respawn& /*_pkt*/, PlayerSessionMP& _session, Server& _serv
 
 	// Unregister the dead entity from the world it died in
 	auto oldWorld = _server.GetWorldForDimension(_session.dimension);
-	oldWorld->entityManager.RemoveEntity(_session.entity->id);
-	_session.GetEntityAsMPEntity()->session = nullptr;
+	oldWorld->entityManager->RemoveEntity(_session.entity->id);
+	if (auto entity = _session.GetEntityAsMPEntity())
+    	entity->session = &_session;
 
 	auto newEntity = std::make_shared<EntityMPPlayer>(std::string(_session.username.begin(), _session.username.end()));
 	newEntity->session = &_session;
@@ -834,12 +854,12 @@ void Respawn(Packet::Respawn& /*_pkt*/, PlayerSessionMP& _session, Server& _serv
 		// Pain in my ass -Aids
 		Packet::Respawn pkt;
 		pkt.dimension = Dimension::Nether;
-		pkt.Serialize(_session.stream);
+		pkt.Serialize(*_session.stream);
 	}
 	_session.connState = ConnectionState::WaitingForSpawnChunks;
 	Packet::Respawn pkt;
 	pkt.dimension = TARGET_DIM;
-	pkt.Serialize(_session.stream);
+	pkt.Serialize(*_session.stream);
 
 	auto world = _server.GetWorldForDimension(TARGET_DIM);
 	Int3 spawn = {};
@@ -848,7 +868,7 @@ void Respawn(Packet::Respawn& /*_pkt*/, PlayerSessionMP& _session, Server& _serv
 	_session.pendingRespawn = true;
 
 	newEntity->Teleport(spawnLocation);
-	world->entityManager.AddEntity(newEntity, newEntity->id);
+	world->entityManager->AddEntity(newEntity, newEntity->id);
 
 	_session.position = spawnLocation;
 	_session.pendingTeleport = spawnLocation;
@@ -856,7 +876,7 @@ void Respawn(Packet::Respawn& /*_pkt*/, PlayerSessionMP& _session, Server& _serv
 
 	Packet::SetTime stPkt;
 	stPkt.time = world->elapsedTicks;
-	stPkt.Serialize(_session.stream);
+	stPkt.Serialize(*_session.stream);
 
 	// Send inventory if keep inventory is true
 	if (Gamerule::Get<bool>(Gamerule::Id::KeepInventory))
@@ -875,6 +895,10 @@ void UpdateSign(Packet::UpdateSign& _pkt, PlayerSessionMP& /*_session*/, WorldMa
 	if (blockId != BLOCK_SIGN_STANDING && blockId != BLOCK_SIGN_WALL)
 		return;
 
+		// sanitize in place the same packet is relayed to the viewers below
+	for (auto& line : _pkt.lines)
+		line = TileEntitySign::SanitizeLine(line);
+
 	auto tile = std::make_shared<TileEntitySign>(position);
 
 	tile->text1 = _pkt.lines[0];
@@ -892,7 +916,7 @@ void UpdateSign(Packet::UpdateSign& _pkt, PlayerSessionMP& /*_session*/, WorldMa
 		if (!viewer->sentChunks.contains(chunkCoord))
 			continue;
 
-		_pkt.Serialize(viewer->stream);
+		_pkt.Serialize(*viewer->stream);
 	}
 }
 

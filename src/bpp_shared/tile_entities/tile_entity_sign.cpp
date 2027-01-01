@@ -7,32 +7,32 @@
 */
 
 #include "tile_entity_sign.h"
+#include "ucs2.h"
 #include "tile_entity_base.h"
 #include <unordered_map>
 
+std::string TileEntitySign::SanitizeLine(const std::string& _line) {
+	return ToUCS2(_line).size() > K_MAX_LINE_LENGTH ? "!?" : _line;
+}
+
 void TileEntitySign::Deserialize(const Tag& _tag) {
 	if (_tag.Has("Text1"))
-		this->text1 = _tag.Get("Text1").GetString();
+		this->text1 = SanitizeLine(_tag.Get("Text1").GetString());
 	if (_tag.Has("Text2"))
-		this->text2 = _tag.Get("Text2").GetString();
+		this->text2 = SanitizeLine(_tag.Get("Text2").GetString());
 	if (_tag.Has("Text3"))
-		this->text3 = _tag.Get("Text3").GetString();
+		this->text3 = SanitizeLine(_tag.Get("Text3").GetString());
 	if (_tag.Has("Text4"))
-		this->text4 = _tag.Get("Text4").GetString();
+		this->text4 = SanitizeLine(_tag.Get("Text4").GetString());
 }
 
 Tag TileEntitySign::Serialize() {
 	auto root = TileEntity::Serialize();
 
-	auto vText1 = Tag{ .type = TAG_STRING, .name = "Text1", .longValue = 0, .stringValue = text1 };
-	auto vText2 = Tag{ .type = TAG_STRING, .name = "Text2", .longValue = 0, .stringValue = text2 };
-	auto vText3 = Tag{ .type = TAG_STRING, .name = "Text3", .longValue = 0, .stringValue = text3 };
-	auto vText4 = Tag{ .type = TAG_STRING, .name = "Text4", .longValue = 0, .stringValue = text4 };
-
-	root.compound["Text1"] = vText1;
-	root.compound["Text2"] = vText2;
-	root.compound["Text3"] = vText3;
-	root.compound["Text4"] = vText4;
+	root.Set("Text1", Tag(text1));
+	root.Set("Text2", Tag(text2));
+	root.Set("Text3", Tag(text3));
+	root.Set("Text4", Tag(text4));
 
 	return root;
 }

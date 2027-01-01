@@ -8,9 +8,11 @@
 #pragma once
 #include "dimensions.h"
 #include "numeric_structs.h"
-#include "world/world.h"
 #include <unordered_map>
 #include <vector>
+#include "world/pending_block.h"
+
+class WorldManager;
 
 class Server;
 

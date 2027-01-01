@@ -33,7 +33,7 @@ static void SetDetectorRailState(WorldManager& _world, Int3 _pos, uint8_t _meta)
 	AABB detectorBox = { _pos.x + inset, static_cast<double>(_pos.y), _pos.z + inset, _pos.x + 1 - inset,
 		                 _pos.y + 0.25,  _pos.z + 1 - inset };
 	EntityType type = EntityType::MINECART;
-	auto minecarts = _world.entityManager.GetEntitiesWithinAabbOfType(detectorBox, type);
+	auto minecarts = _world.entityManager->GetEntitiesWithinAabbOfType(detectorBox, type);
 	detectedMinecart = minecarts.size() > 0;
 
 	if (detectedMinecart && !powered) {
@@ -49,7 +49,8 @@ static void SetDetectorRailState(WorldManager& _world, Int3 _pos, uint8_t _meta)
 	}
 
 	if (detectedMinecart)
-		_world.tickScheduler.ScheduleUpdateTick(_pos, BLOCK_RAIL_DETECTOR, 20);
+		if (_world.tickScheduler)
+			_world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_RAIL_DETECTOR, 20);
 }
 
 static void UpdateRail(WorldManager& _world, Int3 _pos, BlockType _block) {

@@ -19,7 +19,7 @@
 
 // Get the information needed by the world for biomes
 struct BiomeGetterNether : BiomeGetter {
-	Biome GetBiomeAtPoint(Int2 /*_worldPos*/) {
+	Biome GetBiomeAtPoint(Int2 /*_worldPos*/) override {
 		return Biome::BIOME_HELL;
 	}
 	void GenerateBiomeMap(PackedArray<CHUNK_AREA, 4>& _biomeMap, std::span<double> _temperature,

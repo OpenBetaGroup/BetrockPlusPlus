@@ -98,6 +98,14 @@ void RegisterChestBehaviors() {
 
 		_world.DropInventory(te->inventory, _pos);
 	};
+
+	// Chest decay???
+	blockBehaviors[BLOCK_CHEST_LOCKED].onTick = [](WorldManager& _world, Int3 _pos, uint8_t /*_meta*/,
+	                                         Java::Random& /*_random*/) -> void {
+		if (Gamerule::Get<bool>(Gamerule::Id::DecayLockedChests))
+			_world.SetBlock(_pos, BLOCK_AIR);
+		return;
+	};
 }
 
 }; // namespace Blocks

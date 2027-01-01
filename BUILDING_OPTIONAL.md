@@ -16,6 +16,7 @@ Here's a list of all optional flags and their default state:
 | `CRASH_LOGGING`                                             | `ON`          |
 | [`BETACRAFT_HEARTBEAT`](#betacraft-server-list-heartbeat)   | `ON`          |
 | [`EXPERIMENTAL`](#experimental)                             | `OFF`         |
+| [`DEFLATE_LIBRARY`](#deflate-library)                       | `LIBDEFLATE`  |
 | [`GENERATION_PRECISION`](#terrain-precision)                | `DOUBLE`      |
 
 ### Online Mode Authentication
@@ -55,6 +56,12 @@ Right now, this includes:
 - Held map items (and their crafting recipe)
 
 Simply add `-DEXPERIMENTAL=ON` to the first build command, if you'd like to enable it.
+
+### Deflate Library
+
+The deflate library is set to **`LIBDEFLATE` by default**. The only alternative value is `SINGLE_HEADER`, which makes it so instead of using `libdeflate`, we use `sdefl` and `sinfl`. This is primarily meant for platforms that don't offer `libdeflate`, and compiling it isn't an option for some reason, or where `libdeflate` is too big to use. Alternatively, it's there for anyone that just prefers it.
+
+Simply add `-DDEFLATE_LIBRARY=SINGLE_HEADER` to the first build command, if you'd like to use `sdefl` and `sinfl`.
 
 ### Terrain Precision
 

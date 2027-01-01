@@ -14,6 +14,7 @@
 #include "chunk.h"
 #include "commands/command.h"
 #include "commands/command_manager.h"
+#include "constants.h"
 #include "entities/entity.h"
 #include "entities/entity_mp_player.h"
 #include "logger.h"
@@ -23,10 +24,13 @@
 #include "player/player_session.h"
 #include "player_conn/player_session_mp.h"
 #include "server.h"
+#include "subchunk.h"
 #include "version.h"
 #include "world.h"
+#include <algorithm>
 #include <atomic>
 #include <cstddef>
+#include <cstring>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -109,7 +113,7 @@ void PlayerSendMessage(bp_player* _player, const char* _message) {
 
 	Packet::ChatMessage pak;
 	pak.message = std::string(_message);
-	pak.Serialize(player->stream);
+	pak.Serialize(*player->stream);
 }
 
 void PlayerKick(const bp_api* _api, bp_player* _player, const char* _reason) {
@@ -147,7 +151,7 @@ bp_player* EntityToPlayer(bp_entity* _entity) {
 	// This code is just perfect
 	auto entity = reinterpret_cast<Entity*>(_entity);
 	if (auto player = dynamic_cast<EntityMPPlayer*>(entity)) {
-		return reinterpret_cast<bp_player*>(player);
+		return reinterpret_cast<bp_player*>(player->session);
 	}
 	return nullptr;
 }
@@ -163,7 +167,7 @@ bp_block GetBlock(bp_world* _world, bp_block_pos _pos) {
 void SetBlock(bp_world* _world, bp_block_pos _pos, bp_block _block) {
 	auto world = reinterpret_cast<WorldManager*>(_world);
 	Int3 blockPos{ _pos.x, _pos.y, _pos.z };
-	world->SetBlock(blockPos, Block{ .type = static_cast<BlockType>(_block.id), .data = _block.meta });
+	world->SetBlock(blockPos, static_cast<BlockType>(_block.id), _block.meta);
 }
 
 void SendBlockUpdate(bp_world* _world, bp_block_pos _pos, bp_block _block) {
@@ -173,11 +177,116 @@ void SendBlockUpdate(bp_world* _world, bp_block_pos _pos, bp_block _block) {
 	auto* chunk = world->GetChunkRaw({ _pos.x >> 4, _pos.z >> 4 });
 	if (!chunk)
 		return;
-	Int3 local{ _pos.x & 15, _pos.y, _pos.z & 15 };
+	UInt8_3 local{ uint8_t(_pos.x & 15), uint8_t(_pos.y), uint8_t(_pos.z & 15) };
 	world->onBlockUpdate(PendingBlock{ .block{ .type = static_cast<BlockType>(_block.id), .data = _block.meta },
 	                                   .blockPos{ _pos.x, _pos.y, _pos.z },
 	                                   .light{ chunk->GetBlockLight(local), chunk->GetSkyLight(local) } },
 	                     chunk->cpos);
+}
+
+static Chunk* GetReadyChunk(bp_world* _world, bp_vec2i _pos) {
+	auto world = reinterpret_cast<WorldManager*>(_world);
+	auto* chunk = world->GetChunkRaw({ _pos.x, _pos.y });
+	return world->IsChunkValid(chunk) ? chunk : nullptr;
+}
+
+static_assert(BP_CHUNK_WIDTH == CHUNK_WIDTH && BP_CHUNK_HEIGHT == CHUNK_HEIGHT && BP_CHUNK_VOLUME == CHUNK_VOLUME,
+              "addon_api.h chunk dimensions must match the server's");
+
+static constexpr size_t ChunkIndex(uint8_t _x, uint8_t _y, uint8_t _z) {
+	return size_t(_y + (_z * CHUNK_HEIGHT) + (_x * CHUNK_HEIGHT * CHUNK_WIDTH));
+}
+
+template <typename WriteFn>
+static void ForEachChunkVoxel(const Chunk& _chunk, WriteFn&& _write) {
+	for (uint8_t s = 0; s < SUB_CHUNK_COUNT; s++) {
+		const SubChunk& sub = _chunk.subChunks[size_t(s)];
+		for (uint8_t ly = 0; ly < SUB_CHUNK_SIZE; ly++) {
+			const uint8_t y = (s * SUB_CHUNK_SIZE) + ly;
+			for (uint8_t z = 0; z < CHUNK_WIDTH; z++) {
+				for (uint8_t x = 0; x < CHUNK_WIDTH; x++)
+					_write(sub, SubChunk::LocalIndex({ x, y, z }), ChunkIndex(x, y, z));
+			}
+		}
+	}
+}
+
+bool IsChunkLoaded(bp_world* _world, bp_vec2i _pos) {
+	return GetReadyChunk(_world, _pos) != nullptr;
+}
+
+bool IsChunkFinished(bp_world* _world, bp_vec2i _pos) {
+	auto* chunk = GetReadyChunk(_world, _pos);
+	return chunk && chunk->state.load() == ChunkState::Lit;
+}
+
+bool GetChunkBlockArray(bp_world* _world, bp_vec2i _pos, int8_t* _out) {
+	auto* chunk = _out ? GetReadyChunk(_world, _pos) : nullptr;
+	if (!chunk)
+		return false;
+	ForEachChunkVoxel(*chunk, [&](const SubChunk& _sub, int _local, size_t _index) {
+		_out[_index] = int8_t(_sub.GetBlock(_local));
+	});
+	return true;
+}
+
+bool GetChunkMetaArray(bp_world* _world, bp_vec2i _pos, uint8_t* _out) {
+	auto* chunk = _out ? GetReadyChunk(_world, _pos) : nullptr;
+	if (!chunk)
+		return false;
+	ForEachChunkVoxel(*chunk, [&](const SubChunk& _sub, int _local, size_t _index) {
+		_out[_index] = _sub.GetMeta(_local);
+	});
+	return true;
+}
+
+bool GetChunkBlockMetaArray(bp_world* _world, bp_vec2i _pos, bp_block* _out) {
+	auto* chunk = _out ? GetReadyChunk(_world, _pos) : nullptr;
+	if (!chunk)
+		return false;
+	ForEachChunkVoxel(*chunk, [&](const SubChunk& _sub, int _local, size_t _index) {
+		_out[_index] = bp_block{ .id = int8_t(_sub.GetBlock(_local)), .meta = _sub.GetMeta(_local) };
+	});
+	return true;
+}
+
+bool GetChunkBlockLightArray(bp_world* _world, bp_vec2i _pos, uint8_t* _out) {
+	auto* chunk = _out ? GetReadyChunk(_world, _pos) : nullptr;
+	if (!chunk)
+		return false;
+	ForEachChunkVoxel(*chunk, [&](const SubChunk& _sub, int _local, size_t _index) {
+		_out[_index] = _sub.GetBlockLight(_local);
+	});
+	return true;
+}
+
+bool GetChunkSkyLightArray(bp_world* _world, bp_vec2i _pos, uint8_t* _out) {
+	auto* chunk = _out ? GetReadyChunk(_world, _pos) : nullptr;
+	if (!chunk)
+		return false;
+	ForEachChunkVoxel(*chunk, [&](const SubChunk& _sub, int _local, size_t _index) {
+		_out[_index] = _sub.GetSkyLight(_local);
+	});
+	return true;
+}
+
+bool GetChunkLightArray(bp_world* _world, bp_vec2i _pos, uint8_t* _out) {
+	auto* chunk = _out ? GetReadyChunk(_world, _pos) : nullptr;
+	if (!chunk)
+		return false;
+	ForEachChunkVoxel(*chunk, [&](const SubChunk& _sub, int _local, size_t _index) {
+		_out[_index] = std::max(_sub.GetBlockLight(_local), _sub.GetSkyLight(_local));
+	});
+	return true;
+}
+
+bool GetChunkHeightmap(bp_world* _world, bp_vec2i _pos, uint8_t* _out) {
+	auto* chunk = _out ? GetReadyChunk(_world, _pos) : nullptr;
+	if (!chunk)
+		return false;
+	static_assert(sizeof(Chunk::heightMap) == BP_CHUNK_AREA);
+	std::memcpy(_out, chunk->heightMap, BP_CHUNK_AREA);
+	return true;
 }
 
 bool ExecuteCommand(const bp_api* _api, bp_player* _sender, const char* _command) noexcept {
@@ -260,7 +369,7 @@ bp_entity* GetCmdActionExecutor(const bp_cmd_action_ctx* _ctx) {
 
 bool GetCmdStringArg(const bp_cmd_action_ctx* _ctx, const char* _name, const char** _out) {
 	if (auto value = _ctx->cmdNode.get_arg<std::string>(_name)) {
-		*_out = value->c_str();
+		*_out = _ctx->stringArgs.emplace_back(std::move(*value)).c_str();
 		return true;
 	}
 	return false;
@@ -347,7 +456,18 @@ bp_api MakeAddonAPI(Addon* _addon) {
 		.server = { .getPlayerCount = GetPlayerCount, .getPlayerAt = GetPlayerAt, .stop = ServerStop, .getMsptAverage = ServerGetMsptAverage, .getTpsAverage = ServerGetTpsAverage, .getVersion = ServerGetVersion },
 		.player = { .sendMessage = PlayerSendMessage, .kick = PlayerKick, .getUsername = PlayerGetUsername, .getEntity = PlayerGetEntity, },
 		.entity = { .getPosition = EntityGetPosition, .setPosition = EntitySetPosition, .getWorld = EntityGetWorld, .toPlayer = EntityToPlayer },
-		.world = { .setBlock = SetBlock, .getBlock = GetBlock, .sendBlockUpdate = SendBlockUpdate },
+		.world = { .setBlock = SetBlock,
+			.getBlock = GetBlock,
+			.sendBlockUpdate = SendBlockUpdate,
+			.isChunkLoaded = IsChunkLoaded,
+			.isChunkFinished = IsChunkFinished,
+			.getChunkBlockArray = GetChunkBlockArray,
+			.getChunkMetaArray = GetChunkMetaArray,
+			.getChunkBlockMetaArray = GetChunkBlockMetaArray,
+			.getChunkBlockLightArray = GetChunkBlockLightArray,
+			.getChunkSkyLightArray = GetChunkSkyLightArray,
+			.getChunkLightArray = GetChunkLightArray,
+			.getChunkHeightmap = GetChunkHeightmap },
 		.cmd = { .makeNode = MakeCommandNode,
 			.makeIntegerEx = MakeIntegerCmdNode,
 			.makeFloatEx = MakeFloatCmdNode,

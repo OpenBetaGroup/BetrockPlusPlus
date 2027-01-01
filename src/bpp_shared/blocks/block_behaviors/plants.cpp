@@ -312,6 +312,26 @@ void RegisterPlantBehaviors() {
 		return false;
 	};
 
+	// Dead bush
+	blockBehaviors[BLOCK_DEADBUSH].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
+	                                                  Cardinal::Value _face, BlockType _blockId, uint8_t _meta) -> bool {
+		auto position = CanPlace(_world, _pos, _placer, _face, _blockId, _meta);
+		if (position == Int3{ -1, -1, -1 })
+			return false;
+		if (_world.GetBlockId(position.WithOffset(Cardinal::Value::Down)) == BLOCK_SAND) {
+			return GenericPlace(_world, _pos, _placer, _face, _blockId, _meta);
+		}
+		return false;
+	};
+
+	blockBehaviors[BLOCK_DEADBUSH].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
+	                                                          BlockType /*_blockId*/) -> void {
+		// mmm sand
+		if (_world.GetBlockId({ _pos.x, _pos.y - 1, _pos.z }) != BLOCK_SAND) {
+			BreakAndDropBlock(_world, _pos);
+		}
+	};
+
 	// Farmland
 	blockBehaviors[BLOCK_FARMLAND].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
 	                                                          BlockType /*_blockId*/) -> void {

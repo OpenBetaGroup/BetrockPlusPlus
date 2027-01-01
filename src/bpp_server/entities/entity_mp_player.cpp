@@ -1,6 +1,7 @@
 /*
  * Copyright (c) 2026, Aidan <JcbbcEnjoyer>
  * Copyright (c) 2026, jomner <github.com/jomner>
+ * Copyright (c) 2026, Tad Walter <spacethaddeus@gmail.com>
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  *
@@ -69,7 +70,7 @@ SleepFailureReason EntityMPPlayer::TrySleep(Int3 _pos) {
 	pkt.entityId = session->entity->id;
 	pkt.interactionId = PacketData::BlockInteraction::SLEEPING;
 	pkt.position = { _pos.x, static_cast<int8_t>(_pos.y), _pos.z };
-	pkt.Serialize(session->stream);
+	pkt.Serialize(*session->stream);
 
 	Packet::Animation anim;
 	anim.entityId = session->entity->id;
@@ -91,7 +92,7 @@ void EntityMPPlayer::WakeUp(bool _confirmSpawn) {
 	Packet::Animation anim;
 	anim.entityId = this->id;
 	anim.animation = PacketData::Animation::LEAVE_BED;
-	anim.Serialize(session->stream);
+	anim.Serialize(*session->stream);
 	session->entityTracker->SendPacketToViewers(anim, this->id);
 
 	this->Teleport(this->position, { rotationYaw, rotationPitch });
@@ -102,7 +103,7 @@ void EntityMPPlayer::WakeUp(bool _confirmSpawn) {
 	pos.onGround = false;
 	pos.position = { this->position.x, this->position.y + PLAYER_EYE_HEIGHT, this->position.z };
 	pos.cameraY = this->position.y; // This is backwards, thanks notch
-	pos.Serialize(session->stream);
+	pos.Serialize(*session->stream);
 }
 
 void EntityMPPlayer::OnMountEntity() {
@@ -112,7 +113,7 @@ void EntityMPPlayer::OnMountEntity() {
 		pkt.passengerEntityId = this->id;
 		pkt.vehicleEntityId = vehiclePtr->id;
 		this->session->entityTracker->SendPacketToViewers(pkt, this->id);
-		pkt.Serialize(session->stream);
+		pkt.Serialize(*session->stream);
 	}
 }
 
@@ -124,7 +125,7 @@ void EntityMPPlayer::OnDismountEntity() {
 		pkt.passengerEntityId = this->id;
 		pkt.vehicleEntityId = -1;
 		this->session->entityTracker->SendPacketToViewers(pkt, this->id);
-		pkt.Serialize(session->stream);
+		pkt.Serialize(*session->stream);
 	}
 }
 
@@ -155,7 +156,7 @@ bool EntityMPPlayer::DropItem(ItemStack _stack) {
 	itemEntity->velocity.z += double(std::sin(angle) * initVelocity);
 
 	// Register our item with the world
-	this->world->entityManager.AddEntity(std::move(itemEntity));
+	this->world->entityManager->AddEntity(std::move(itemEntity));
 	return true;
 }
 
@@ -176,7 +177,7 @@ bool EntityMPPlayer::PickupItem(ItemStack& _stack, EntityId _entityId) {
 	pkt.itemEntityId = _entityId;
 	if (this->session->entityTracker)
 		this->session->entityTracker->SendPacketToViewers(pkt, this->id);
-	pkt.Serialize(this->session->stream);
+	pkt.Serialize(*this->session->stream);
 	return true;
 }
 
@@ -186,7 +187,7 @@ static constexpr double ROLLBACK_NUDGE = 0.06;
 void EntityMPPlayer::HandlePositionChecks() {
 	if (isDead || !world)
 		return;
-	
+
 	auto inVehicle = this->vehicle.lock().get();
 
 	if (inVehicle && !session->pendingTeleport) {
@@ -245,15 +246,15 @@ void EntityMPPlayer::HandlePositionChecks() {
 			pkt.onGround = onGround;
 			pkt.position = { position.x, position.y + PLAYER_EYE_HEIGHT, position.z };
 			pkt.cameraY = position.y; // This is backwards, thanks notch
-			pkt.Serialize(session->stream);
+			pkt.Serialize(*session->stream);
 			return;
 		}
 
 		// Reset fall state
 		fallDistance = 0;
 		onGround = true;
-		Vec3 delta = *session->pendingPosition - *session->pendingTeleport;
-		auto dist = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+		const Vec3 delta = *session->pendingPosition - *session->pendingTeleport;
+		const double dist = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
 		const int checkRange = 32;
 
 		if (dist > 0.0625 || !world->AABBinValidChunks(this->collider.Expand(checkRange, checkRange, checkRange))) {
@@ -265,7 +266,7 @@ void EntityMPPlayer::HandlePositionChecks() {
 			pkt.onGround = onGround;
 			pkt.position = { position.x, position.y + PLAYER_EYE_HEIGHT, position.z };
 			pkt.cameraY = position.y; // This is backwards, thanks notch
-			pkt.Serialize(session->stream);
+			pkt.Serialize(*session->stream);
 			return;
 		}
 
@@ -277,7 +278,8 @@ void EntityMPPlayer::HandlePositionChecks() {
 		// If this is a 2d teleport, snap to the highest block
 		if (session->pending2dTeleport) {
 			session->pending2dTeleport.reset();
-			auto newY = world->GetHeightValue(MathHelper::FloorDouble(position.x), MathHelper::FloorDouble(position.z));
+			uint8_t newY = world->GetHeightValue(
+			    { MathHelper::FloorDouble(position.x), MathHelper::FloorDouble(position.z) });
 			Vec3 tpPos = { position.x, double(newY) + 0.01, position.z };
 			session->pendingTeleport = tpPos;
 
@@ -287,7 +289,7 @@ void EntityMPPlayer::HandlePositionChecks() {
 			pkt.onGround = onGround;
 			pkt.position = { position.x, position.y + PLAYER_EYE_HEIGHT, position.z };
 			pkt.cameraY = position.y; // This is backwards, thanks notch
-			pkt.Serialize(session->stream);
+			pkt.Serialize(*session->stream);
 			return;
 		}
 	}
@@ -388,7 +390,7 @@ void EntityMPPlayer::HandlePositionChecks() {
 			}
 		}
 
-		auto resolvedDelta = delta;
+		Vec3 resolvedDelta = delta;
 
 		// How far is our simulated move vs what the client says?
 		// Vanilla ignores Y here
@@ -417,6 +419,12 @@ void EntityMPPlayer::HandlePositionChecks() {
 		if (!Gamerule::Get<bool>(Gamerule::Id::PlayerMovementCheck)) {
 			movedWrong = false;
 			willCorrect = false;
+			if (residualTooLarge || claimedTravelDistSq > 100.0) {
+				this->position = claimed;
+				session->position = claimed;
+				ySize = 0.0f;
+				RebuildCollider();
+			}
 		}
 
 		if (movedWrong) {
@@ -440,7 +448,7 @@ void EntityMPPlayer::HandlePositionChecks() {
 			pkt.onGround = onGround;
 			pkt.position = { safeRollback.x, safeRollback.y + PLAYER_EYE_HEIGHT, safeRollback.z };
 			pkt.cameraY = safeRollback.y; // This is backwards, thanks notch
-			pkt.Serialize(session->stream);
+			pkt.Serialize(*session->stream);
 		}
 
 		// We moved successfully!
@@ -491,7 +499,7 @@ void EntityMPPlayer::DropInventory() {
 			itemEntity->velocity.y = 0.2;
 
 			// Register our item with the world
-			this->world->entityManager.AddEntity(std::move(itemEntity));
+			this->world->entityManager->AddEntity(std::move(itemEntity));
 
 			// Erase this item from the inventory
 			stack->count = 0;
@@ -521,6 +529,17 @@ void EntityMPPlayer::OnDeath(Entity* _killer, DamageType _type) {
 void EntityMPPlayer::Move(Vec3& _velocity) {
 	// Remove the step logic so we can do it ourselves in the anti cheat
 	Entity::Move(_velocity);
+
+	//We calculate the new center pos.
+	Int2 newCenterPos = { int(std::floor(position.x)) >> 4, int(std::floor(position.z)) >> 4 };
+	//If we are in a different chunk, we tell the world to update
+	if (oldCenterPos != newCenterPos) {
+		oldCenterPos = newCenterPos;
+	}
+}
+
+void EntityMPPlayer::Teleport(Vec3 _newpos, Vec2 _newrot) {
+	Entity::Teleport(_newpos, _newrot);
 }
 
 void EntityMPPlayer::OnEnterPortal() {
@@ -541,7 +560,7 @@ ItemStack* EntityMPPlayer::GetHeldItem() {
 void EntityMPPlayer::NotifyBedMissing() {
 	Packet::ChatMessage pkt;
 	pkt.message = "Your home bed was missing or obstructed";
-	pkt.Serialize(session->stream);
+	pkt.Serialize(*session->stream);
 }
 
 void EntityMPPlayer::Tick() {
@@ -596,7 +615,7 @@ void EntityMPPlayer::Tick() {
 	if (this->lastNotifiedHealth != GetHeartsHealth()) {
 		Packet::SetHealth healthPkt;
 		healthPkt.health = GetHeartsHealth();
-		healthPkt.Serialize(session->stream);
+		healthPkt.Serialize(*session->stream);
 		this->lastNotifiedHealth = GetHeartsHealth();
 	}
 

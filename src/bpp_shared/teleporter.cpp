@@ -128,9 +128,9 @@ bool PlaceInExistingPortal(WorldManager& _world, Entity& _entity) {
 				for (int z = z0; z <= z1; z++) {
 					double dz = z + 0.5 - pos.z;
 					for (int y = CHUNK_HEIGHT - 1; y >= 0; y--) {
-						if (chunk->GetBlock({ x & 15, y, z & 15 }) != BLOCK_NETHER_PORTAL)
+						if (chunk->GetBlock({ uint8_t(x & 15), uint8_t(y), uint8_t(z & 15) }) != BLOCK_NETHER_PORTAL)
 							continue;
-						while (y > 0 && chunk->GetBlock({ x & 15, y - 1, z & 15 }) == BLOCK_NETHER_PORTAL)
+						while (y > 0 && chunk->GetBlock({ uint8_t(x & 15), uint8_t(y - 1), uint8_t(z & 15) }) == BLOCK_NETHER_PORTAL)
 							y--;
 
 						const double dy = y + 0.5 - pos.y;

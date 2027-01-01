@@ -19,6 +19,8 @@ option(BPP_USE_CCACHE "Use ccache as compiler launcher when it is installed" ON)
 option(BPP_USE_MOLD "Link with mold when it is installed and the compiler supports it (Linux only)" ON)
 set(GENERATION_PRECISION "DOUBLE" CACHE STRING "Reduces perlin and simplex noise precision (all values other than DOUBLE are experimental and not really supported)")
 set_property(CACHE GENERATION_PRECISION PROPERTY STRINGS "DOUBLE" "FLOAT" "LONG" "INT")
+set(DEFLATE_LIBRARY "DOUBLE" CACHE STRING "Allows the use of alternative deflate libraries, such as sdefl")
+set_property(CACHE DEFLATE_LIBRARY PROPERTY STRINGS "LIBDEFLATE" "SINGLE_HEADER")
 option(BUILD_ADDON_EXAMPLES "Build example addons" OFF)
 
 option(BUILD_SERVER "Build as server" ON)
@@ -62,7 +64,7 @@ if(NOT BUILD_SERVER)
     endif()
 endif()
 
-project(Betrock++ VERSION 0.3.9)
+project(Betrock++ VERSION 0.3.19)
 
 # Drop fortify for Alpine
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND EXISTS "/usr/include/fortify/stdio.h")
@@ -78,6 +80,13 @@ if(NOT CMAKE_CONFIGURATION_TYPES AND NOT CMAKE_BUILD_TYPE)
         "Release"
         "RelWithDebInfo"
         "MinSizeRel")
+endif()
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT MSVC)
+    add_compile_options("SHELL:-Xclang -fno-pch-timestamp")
+endif()
+if(MSVC AND CMAKE_UNITY_BUILD)
+    add_compile_options(/bigobj)
 endif()
 
 # Build acceleration (ccache + mold)
@@ -239,6 +248,8 @@ set(SHARED_SOURCES
     src/bpp_shared/entities/entity_ghast.cpp
 
     # NBT
+    src/bpp_shared/nbt/nbt.cpp
+    src/bpp_shared/nbt/nbt_tag.cpp
     src/bpp_shared/nbt/nbt_textifier.cpp
 
     # World
@@ -253,6 +264,14 @@ set(SHARED_SOURCES
     src/bpp_shared/world/managers/tick_scheduler.cpp
     src/bpp_shared/world/managers/redstone_manager.cpp
     src/bpp_shared/world/managers/rail_manager.cpp
+    src/bpp_shared/world/world_blocks.cpp
+    src/bpp_shared/world/world_collision.cpp
+    src/bpp_shared/world/world_environment.cpp
+    src/bpp_shared/world/world_lighting.cpp
+    src/bpp_shared/world/generator/chunk_pipeline.cpp
+    src/bpp_shared/world/managers/random_ticker.cpp
+    src/bpp_shared/world/occupancy.cpp
+    src/bpp_shared/world/explosion.cpp
 
     # Dimensions
     src/bpp_shared/world/dimension/nether/dimension_nether.cpp
@@ -305,9 +324,9 @@ set(SHARED_SOURCES
     src/bpp_shared/runtime.cpp
 
     # Generation
-    src/bpp_shared/world/noise/noise_generator.cpp
-    src/bpp_shared/world/noise/noise_perlin.cpp
-    src/bpp_shared/world/noise/noise_simplex.cpp
+    src/bpp_shared/world/generator/noise/noise_generator.cpp
+    src/bpp_shared/world/generator/noise/noise_perlin.cpp
+    src/bpp_shared/world/generator/noise/noise_simplex.cpp
     src/bpp_shared/world/generator/generator.cpp
 
     # Overworld generator
@@ -336,8 +355,8 @@ set(SHARED_SOURCES
 
     # Utilities
     src/bpp_utilities/utilities.cpp
-    src/bpp_shared/helpers/explosion.cpp
     src/bpp_shared/helpers/deflate_pool.cpp
+    src/bpp_shared/helpers/raycast.cpp
     src/bpp_shared/helpers/direction_fixer.cpp
     src/bpp_shared/enums/biomes.cpp
     src/bpp_shared/strings/ucs2.cpp
@@ -348,6 +367,7 @@ set(SHARED_SOURCES
 # Server-specific source code
 set(SERVER_SOURCES
     src/bpp_server/server.cpp
+    src/bpp_server/public_server.cpp
     src/bpp_server/console/server_console.cpp
     src/bpp_server/internet/uuid.cpp
     src/bpp_server/internet/online_auth.cpp
@@ -356,11 +376,11 @@ set(SERVER_SOURCES
     src/bpp_server/player_conn/server_pconnstate_manager.cpp
     src/bpp_server/packet/packet_dispatcher.cpp
     src/bpp_server/chunk_io/chunk_broadcaster.cpp
+    src/bpp_server/chunk_io/chunk_sender.cpp
     src/bpp_server/trackers/entity_tracker.cpp
     src/bpp_server/trackers/inventory_tracker.cpp
     src/bpp_server/entities/entity_mp_player.cpp
     src/bpp_server/blocks/server_block_behaviors.cpp
-    src/bpp_server/entities/entity_dummy_player.cpp
     src/bpp_server/world/world_event_broadcaster.cpp
 
     src/bpp_server/commands/command.cpp
@@ -440,7 +460,7 @@ include_directories(
     "${PROJECT_SOURCE_DIR}/src/bpp_shared/strings"
     "${PROJECT_SOURCE_DIR}/src/bpp_shared/logger"
     "${PROJECT_SOURCE_DIR}/src/bpp_shared/world"
-    "${PROJECT_SOURCE_DIR}/src/bpp_shared/world/noise"
+    "${PROJECT_SOURCE_DIR}/src/bpp_shared/world/generator/noise"
     "${PROJECT_SOURCE_DIR}/src/bpp_shared/helpers/java"
     "${PROJECT_SOURCE_DIR}/src/bpp_shared/helpers"
 )
@@ -464,6 +484,7 @@ if(NOT replxx_FOUND)
         GIT_SHALLOW    TRUE
     )
     FetchContent_MakeAvailable(replxx)
+    set_target_properties(replxx PROPERTIES UNITY_BUILD OFF)
 endif()
 target_link_libraries(BetrockPlusPlus PRIVATE replxx::replxx)
 endif()
@@ -585,7 +606,12 @@ endif()
 # REMEMBER TO UPDATE THIS FOR FUTURE TOGGLES!!!!!!
 target_compile_definitions(BetrockPlusPlus PRIVATE
     GENERATION_PRECISION_${GENERATION_PRECISION}
+    DEFLATE_LIBRARY_${DEFLATE_LIBRARY}
 )
+
+if (DEFLATE_LIBRARY_SINGLE_HEADER)
+    warning("Not yet implemented! Hopefully something for the future!")
+endif()
 
 if(CRASH_LOGGING)
     target_compile_definitions(BetrockPlusPlus PRIVATE CRASH_LOGGING)
@@ -627,6 +653,7 @@ target_compile_options(BetrockPlusPlus PRIVATE
         #-Wmissing-field-initializers
         # Multiple declarations of the same function/variable
         -Wredundant-decls
+        -Wreturn-local-addr
         #-Wuseless-cast
         # Comparing floating-point values for equality can be iffy
         #-Wfloat-equal

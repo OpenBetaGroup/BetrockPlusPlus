@@ -1,5 +1,6 @@
 /*
  * Copyright (c) 2026, Aidan <JcbbcEnjoyer>
+ * Copyright (c) 2026, Tad Walter <spacethaddeus@gmail.com>
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  *
@@ -26,10 +27,6 @@
 namespace Blocks {
 
 static constexpr int MAX_PUSH_COUNT = 12;
-
-static int GetDirectionFromYaw(float _yaw, int _directionCount) {
-	return MathHelper::FloorDouble((_yaw * _directionCount / 360.0f) + 0.5f) & 3;
-}
 
 static Int3 GetDirectionVectorFromMeta(uint8_t _meta) {
 	auto orientation = _meta & 7;
@@ -234,7 +231,8 @@ static bool IsProvidingPowerTo(WorldManager& _world, Int3 _src, Cardinal::Value 
 	if (_world.IsBlockNormalCube(_src))
 		return RedstoneManager::GetBlockPowerProfile(_world, _src).powered;
 
-	const uint8_t meta = _world.GetMetadata(_src);
+	uint8_t meta = _world.GetMetadata(_src);
+
 	switch (id) {
 	case BLOCK_REDSTONE_TORCH_ON: {
 		// Powers every side except the block it's attached to
@@ -262,6 +260,7 @@ static bool IsProvidingPowerTo(WorldManager& _world, Int3 _src, Cardinal::Value 
 	}
 	case BLOCK_LEVER:
 	case BLOCK_BUTTON_STONE:
+	case BLOCK_RAIL_DETECTOR:
 		return (meta & 8) != 0;
 	case BLOCK_PRESSURE_PLATE_STONE:
 	case BLOCK_PRESSURE_PLATE_WOOD:
@@ -434,6 +433,13 @@ void RegisterPistonBehaviors() {
 		// Forward to the base, respecting its ignore flag like Java does
 		if (!ignoreUpdates[baseId == BLOCK_PISTON_STICKY ? 1 : 0])
 			UpdatePistonState(_world, basePos);
+	};
+
+	blockBehaviors[BLOCK_PISTON_HEAD].onBlockRemoval = [](WorldManager& _world, Int3 _pos) -> void {
+		Int3 basePos = _pos - GetDirectionVectorFromMeta(_world.GetMetadata(_pos));
+		BlockType baseId = _world.GetBlockId(basePos);
+		if ((baseId == BLOCK_PISTON || baseId == BLOCK_PISTON_STICKY) && PistonPowered(_world.GetMetadata(basePos)))
+			BreakAndDropBlock(_world, basePos);
 	};
 
 	// Breaking the head breaks the base

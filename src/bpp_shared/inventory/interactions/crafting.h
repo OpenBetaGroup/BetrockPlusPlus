@@ -9,6 +9,7 @@
 #include "inventory/inventories.h"
 #include "inventory/inventory.h"
 #include "numeric_structs.h"
+#include "crafting/recipe_manager.h"
 #include "runtime.h"
 #include <array>
 
@@ -18,12 +19,12 @@ private:
 
 public:
 	InventoryPlayer* playerInventory;
-	Runtime& runtime;
+	RecipeManager& recipes;
 
 	// We don't do any inventory merging in this class because
 	// sharedInventory, craftingInventory, playerInventory all may or may not be the same thing.
 	CraftingInventoryInteraction(Inventory* _sharedInventory, Inventory* _craftingInventory,
-	                             InventoryPlayer* _playerInventory, Runtime& _gameRuntime, UInt8_2 _gridSize);
+	                             InventoryPlayer* _playerInventory, RecipeManager& _recipes, UInt8_2 _gridSize);
 
 	void OnLeftClick(int _slot) override;
 	void OnRightClick(int _slot) override;

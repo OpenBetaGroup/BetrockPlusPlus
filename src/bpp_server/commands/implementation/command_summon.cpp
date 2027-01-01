@@ -83,7 +83,7 @@ std::optional<Tag> ParseSummonNbt(const strategos::CmdNode& _cmd) {
 		TextNBTifier parser;
 		auto nbt = parser.Parse(*nbtText);
 
-		if (nbt.type != TAG_COMPOUND)
+		if (nbt.GetType() != TAG_COMPOUND)
 			throw std::runtime_error("NBT root must be a compound");
 
 		return nbt;
@@ -128,7 +128,7 @@ void SummonEntity(const strategos::CmdNode& _cmd, void* _userData) {
 
 	entity->Teleport(spawnPos);
 
-	ctx.world->entityManager.AddEntity(entity);
+	ctx.world->entityManager->AddEntity(entity);
 
 	SendFeedback(ctx, std::format("§eSpawned entity at {}!", spawnPos.Str()));
 }
@@ -169,7 +169,7 @@ void SummonEntityAtPos(const strategos::CmdNode& _cmd, void* _userData) {
 
 	entity->Teleport(ePos);
 
-	ctx.world->entityManager.AddEntity(entity);
+	ctx.world->entityManager->AddEntity(entity);
 
 	SendFeedback(ctx, std::format("§eSpawned entity at {}!", ePos.Str()));
 }

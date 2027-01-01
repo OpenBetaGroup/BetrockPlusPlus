@@ -52,8 +52,10 @@ We provide a C ABI that allows for the creation of addons.
 This feature is still in its infancy, so don't expect it to be reliable or stable just yet.
 None the less, a few addons exist to demonstrate what's possible.
 
-- [bpa_luau](https://github.com/OfficialPixelBrush/bpa_luau): A luau plugin API for easier plugin development
+- [bpa_lua](https://github.com/OfficialPixelBrush/bpa_lua): A lua plugin API for easier plugin development
 - [bpa_discord](https://github.com/OfficialPixelBrush/bpa_discord): Discord chat integration
+- [bpa_offauth](https://github.com/OfficialPixelBrush/bpa_offauth): Offline-mode authentication (in-server login)
+- [beta-map](https://github.com/jomner/beta-map): Isometric web map for Minecraft Beta (McRegion) worlds (uses `bpa_lua` to get live player positions)
 
 For anyone curious in how to use the addon C ABI, check our [addon_api.h](./include/addon_api.h) file to see what interfaces are available.
 
@@ -71,6 +73,7 @@ For anyone curious in how to use the addon C ABI, check our [addon_api.h](./incl
 - Keith Potz. Licensed under the MIT license. CrashCatch. https://github.com/keithpotz/CrashCatch
 - Dugy. Licensed under the MIT license. quick_arg_parser. https://github.com/Dugy/quick_arg_parser
 - Andre Weissflog. Licensed under the zlib license. sokol. https://github.com/floooh/sokol
+- Micha Mettke. Licensed under the MIT license/Public Domain. sdefl & sinfl. https://github.com/vurtun/lib
 
 ## Star History
 

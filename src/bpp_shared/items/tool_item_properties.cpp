@@ -290,9 +290,9 @@ void RegisterAll() {
 
 		PaintingEntity painting(_pos, _face);
 		painting.world = &_world;
-		painting.entityManager = &_world.entityManager;
+		painting.entityManager = _world.entityManager.get();
 		if (painting.PickValidArt()) {
-			_world.entityManager.AddEntity(std::make_shared<PaintingEntity>(painting));
+			_world.entityManager->AddEntity(std::make_shared<PaintingEntity>(painting));
 			_stack->DecrementCount(1);
 		}
 	};
@@ -425,7 +425,7 @@ void RegisterAll() {
 		pkt.itemId = MAP;
 		pkt.mapId = 0;
 		pkt.data = mapIcons;
-		pkt.Serialize(_session.stream);
+		pkt.Serialize(*_session.stream);
 
 		static int8_t x = 0;
 		if (x >= INT8_MAX - 1)
@@ -438,11 +438,11 @@ void RegisterAll() {
 		Map::InitGraphics(mapData, Byte2{ x, 0 });
 
 		for (int z = 0; z < INT8_MAX; z++) {
-			int8_t northY = world->GetHeightValue(x, z - 1);
-			int8_t y = world->GetHeightValue(x, z);
+			uint8_t northY = world->GetHeightValue({x, z - 1});
+			uint8_t y = world->GetHeightValue({x, z});
 			Int3 bpos{ x, y - 1, z };
 			BlockType block = world->GetBlockId(bpos);
-			int8_t brightness = 1;
+			uint8_t brightness = 1;
 			if (northY > y)
 				brightness--;
 			if (northY < y)
@@ -454,7 +454,7 @@ void RegisterAll() {
 		gfxPkt.itemId = MAP;
 		gfxPkt.mapId = 0;
 		gfxPkt.data = mapData;
-		gfxPkt.Serialize(_session.stream);
+		gfxPkt.Serialize(*_session.stream);
 		x++;
 		*/
 	};

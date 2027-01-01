@@ -14,6 +14,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <format>
+#include "world/world.h"
 
 namespace {
 

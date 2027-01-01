@@ -183,7 +183,8 @@ static void FlowingFluidTick(WorldManager& _world, Int3 _pos, BlockType _flowing
 				// Vanilla keeps going with level == -1 (see the downward flow below)
 			} else {
 				_world.SetMeta(_pos, uint8_t(level));
-				_world.tickScheduler.ScheduleUpdateTick(_pos, _flowingId, _tickRate);
+				if (_world.tickScheduler)
+					_world.tickScheduler->ScheduleUpdateTick(_pos, _flowingId, _tickRate);
 				_world.NotifyNeighborsOfUpdate(_pos, _flowingId);
 			}
 		} else if (settle) {
@@ -367,14 +368,16 @@ void RegisterFluidBehaviors() {
 	// Lava physics
 	blockBehaviors[BLOCK_LAVA_FLOWING].onBlockAdded = [](WorldManager& _world, Int3 _pos) -> void {
 		// Schedule ourselves for an update
-		_world.tickScheduler.ScheduleUpdateTick(_pos, BLOCK_LAVA_FLOWING,
+		if (_world.tickScheduler)
+			_world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_LAVA_FLOWING,
 		                                        _world.GetDimension() == Dimension::Nether ? 10 : 30);
 		TryLavaHarden(_world, _pos);
 	};
 	blockBehaviors[BLOCK_LAVA_FLOWING].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
 	                                                              BlockType /*_blockId*/) -> void {
 		// Stack overflow if this was regular set block!
-		_world.tickScheduler.ScheduleUpdateTick(_pos, BLOCK_LAVA_FLOWING,
+		if (_world.tickScheduler)
+			_world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_LAVA_FLOWING,
 		                                        _world.GetDimension() == Dimension::Nether ? 10 : 30);
 		TryLavaHarden(_world, _pos);
 	};
@@ -382,7 +385,8 @@ void RegisterFluidBehaviors() {
 	                                                            BlockType /*_blockId*/) -> void {
 		// Stack overflow if this was regular set block!
 		_world.SetBlockRaw(_pos, BLOCK_LAVA_FLOWING, _world.GetMetadata(_pos));
-		_world.tickScheduler.ScheduleUpdateTick(_pos, BLOCK_LAVA_FLOWING,
+		if (_world.tickScheduler)
+			_world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_LAVA_FLOWING,
 		                                        _world.GetDimension() == Dimension::Nether ? 10 : 30);
 		TryLavaHarden(_world, _pos);
 	};
@@ -424,18 +428,21 @@ void RegisterFluidBehaviors() {
 	// FLUID PHYSICS (water)
 	blockBehaviors[BLOCK_WATER_FLOWING].onBlockAdded = [](WorldManager& _world, Int3 _pos) -> void {
 		// Schedule ourselves for an update
-		_world.tickScheduler.ScheduleUpdateTick(_pos, BLOCK_WATER_FLOWING, 5);
+		if (_world.tickScheduler)
+			_world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_WATER_FLOWING, 5);
 	};
 	blockBehaviors[BLOCK_WATER_FLOWING].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
 	                                                               BlockType /*_blockId*/) -> void {
 		// Stack overflow if this was regular set block!
-		_world.tickScheduler.ScheduleUpdateTick(_pos, BLOCK_WATER_FLOWING, 5);
+		if (_world.tickScheduler)
+			_world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_WATER_FLOWING, 5);
 	};
 	blockBehaviors[BLOCK_WATER_STILL].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
 	                                                             BlockType /*_blockId*/) -> void {
 		// Stack overflow if this was regular set block!
 		_world.SetBlockRaw(_pos, BLOCK_WATER_FLOWING, _world.GetMetadata(_pos));
-		_world.tickScheduler.ScheduleUpdateTick(_pos, BLOCK_WATER_FLOWING, 5);
+		if (_world.tickScheduler)
+			_world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_WATER_FLOWING, 5);
 	};
 	blockBehaviors[BLOCK_WATER_FLOWING].onTick = [](WorldManager& _world, Int3 _pos, uint8_t /*_meta*/,
 	                                                Java::Random& _random) -> void {

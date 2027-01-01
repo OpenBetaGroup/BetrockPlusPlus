@@ -105,11 +105,7 @@ bool isAlphaLevel(const std::string& _dir) {
 	return (result.size() > 0);
 }
 
-#ifdef BUILD_SERVER
 bool convertAlphaLevel(std::string& _dir, Server* _server) {
-#else
-bool convertAlphaLevel(std::string& _dir) {
-#endif
 	auto decompressChunk = [](const char* _compressedData, size_t _compressedSize,
 	                          size_t& _decompressedSize) -> std::unique_ptr<char[]> {
 		// TODO: Where does 81920 come from??? Who wrote this? Keeping it just because it seems to not have fucked up thus far...
@@ -159,7 +155,7 @@ bool convertAlphaLevel(std::string& _dir) {
 
 		// Register our entities
 		for (auto& entityTag : _chunk->entityTags) {
-			_world.entityManager.CreateEntityFromNbt(entityTag);
+			_world.entityManager->CreateEntityFromNbt(entityTag);
 		}
 		_chunk->entityTags.clear();
 		_chunk->entityTags.shrink_to_fit();
@@ -260,13 +256,8 @@ bool convertAlphaLevel(std::string& _dir) {
 	hellRegionManager->Initialize(tempDir + "/DIM-1/region");
 
 	// Set up our world(s)
-#ifdef BUILD_SERVER
 	WorldManager world(_server);
 	WorldManager hellWorld(_server);
-#else
-	WorldManager world;
-	WorldManager hellWorld;
-#endif
 
 	overworldRegionManager->world = &world;
 	hellRegionManager->world = &hellWorld;
@@ -304,7 +295,7 @@ bool convertAlphaLevel(std::string& _dir) {
 			Logger::Info << "Processed " << chunksProcessed << "/" << result.size() << "\n";
 		}
 	}
-	world.DrainLoadQueue();
+	world.chunkPipeline->DrainLoadQueue();
 	world.SaveChunks(/*saveIfEntities=*/true);
 
 	// Convert nether
@@ -334,7 +325,7 @@ bool convertAlphaLevel(std::string& _dir) {
 			Logger::Info << "Processed " << chunksProcessed << "/" << netherResult.size() << "\n";
 		}
 	}
-	hellWorld.DrainLoadQueue();
+	hellWorld.chunkPipeline->DrainLoadQueue();
 	hellWorld.SaveChunks(/*saveIfEntities=*/true);
 
 	// Save everything
@@ -391,18 +382,10 @@ bool convertAlphaLevel(std::string& _dir) {
 }
 
 // Converts an old betrock server world to mcregion
-#ifdef BUILD_SERVER
 bool convertBetrockServerLevel(std::string& _dir, Server* _server) {
-#else
-bool convertBetrockServerLevel(std::string& _dir) {
-#endif
 	Blocks::RegisterAll();
 	SaveManager saveManager;
-#ifdef BUILD_SERVER
 	WorldManager world(_server);
-#else
-	WorldManager world;
-#endif
 	recreateTempDir("ConvertedWorld");
 
 	saveManager.Initialize("ConvertedWorld", true);
@@ -430,8 +413,8 @@ bool convertBetrockServerLevel(std::string& _dir) {
 		Logger::Warning << "No Betrock player files found!\n";
 	}
 
-	auto blockIndexToPosition = [](int32_t _index) -> Int3 {
-		Int3 pos;
+	auto blockIndexToPosition = [](size_t _index) -> UInt8_3 {
+		UInt8_3 pos;
 		pos.y = _index % CHUNK_HEIGHT;
 		_index /= CHUNK_HEIGHT;
 
@@ -502,7 +485,7 @@ bool convertBetrockServerLevel(std::string& _dir) {
 		}
 		c->isTerrainPopulated = true;
 		c->isModified = true;
-		c->state = ChunkState::Populated;
+		c->state = ChunkState::Lit;
 
 		return c;
 	};
@@ -535,12 +518,13 @@ bool convertBetrockServerLevel(std::string& _dir) {
 		auto& root = nbt.root;
 		auto& level = root.Get("Level");
 		auto& blocksTag = level.Get("Blocks");
+		auto& blockData = blocksTag.GetByteArray();
 		auto& metaTag = level.Get("Data");
-		auto& metaData = metaTag.byteArray;
+		auto& metaData = metaTag.GetByteArray();
 
 		// Block ids
 		for (size_t i = 0; i < blockDataSize; i++) {
-			c->SetBlock(blockIndexToPosition(i), BlockType(blocksTag.byteArray[i]));
+			c->SetBlock(blockIndexToPosition(i), BlockType(blockData[i]));
 		}
 
 		// Metadata
@@ -551,7 +535,7 @@ bool convertBetrockServerLevel(std::string& _dir) {
 
 		c->isTerrainPopulated = true;
 		c->isModified = true;
-		c->state = ChunkState::Populated;
+		c->state = ChunkState::Lit;
 
 		return c;
 	};

@@ -19,6 +19,7 @@ struct Chunk;
 struct PlayerSession;
 struct MobEntity;
 struct Entity;
+struct OccupancyHandler;
 
 struct SpawnEntry {
 	std::shared_ptr<MobEntity> entityPtrShared;
@@ -28,6 +29,7 @@ struct SpawnEntry {
 };
 
 struct SpawnCategory {
+	// TODO: Maybe figure out a slightly nicer way for this? Seems a smidge gross (subjectively)
 	std::vector<SpawnEntry>& GetSpawnSpawnListForBiome(const Biome _biome) {
 		switch (_biome) {
 		case BIOME_FOREST:
@@ -48,12 +50,10 @@ struct SpawnCategory {
 
 // For spawning entities in the world like mobs and animals
 struct EntitySpawner {
-	std::unordered_set<Int32_2> chunksToSpawnIn;
 	std::vector<SpawnCategory> categories;
 
 	EntitySpawner();
 
-	void TrySpawnEntities(WorldManager& _world, const std::vector<std::shared_ptr<PlayerSession>>& _players);
-	void BuildActiveSet(WorldManager& _world, const std::vector<std::shared_ptr<PlayerSession>>& _players);
+	void TrySpawnEntities(WorldManager& _world, OccupancyHandler* _occ);
 	int GetCategoryCount(WorldManager& _world, SpawnCategory& _category);
 };

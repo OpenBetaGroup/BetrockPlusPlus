@@ -15,14 +15,14 @@
 #include <vector>
 
 CraftingInventoryInteraction::CraftingInventoryInteraction(Inventory* _sharedInventory, Inventory* _craftingInventory,
-                                                           InventoryPlayer* _playerInventory, Runtime& _gameRuntime,
+                                                           InventoryPlayer* _playerInventory, RecipeManager& _recipes,
                                                            UInt8_2 _gridSize)
     : InventoryInteraction(_sharedInventory), craftInventory(_craftingInventory), playerInventory(_playerInventory),
-      runtime(_gameRuntime), gridSize(_gridSize) {}
+      recipes(_recipes), gridSize(_gridSize) {}
 
 void CraftingInventoryInteraction::UpdateResult() {
 	auto grid = std::span<const ItemStack>(craftInventory->slots.data() + 1, gridSize.Total());
-	auto result = runtime.recipeManager.MatchGrid(grid, gridSize);
+	auto result = recipes.MatchGrid(grid, gridSize);
 	craftInventory->slots[0] = result.second;
 	lastRecipe = result.first;
 }

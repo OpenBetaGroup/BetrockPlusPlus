@@ -8,7 +8,7 @@
 #include "command.h"
 #include "../../bpp_shared/helpers/identifiers.h"
 #include "../entities/entity_mp_player.h"
-#include "../server.h"
+#include "../public_server.h"
 #include "base_types.h"
 #include "command_manager.h"
 #include "entities/entity_manager.h"
@@ -38,7 +38,14 @@
 #include <utility>
 
 bool IsOperator(PlayerSessionMP& _session, Server& _server) {
-	return ContainsUsername(_server.operatorUsernames, _session.username);
+	return _server.IsOperator(_session.username);
+}
+
+PublicServer* RequirePublicServer(const CommandContext& _ctx) {
+	PublicServer* server = _ctx.server ? _ctx.server->AsPublicServer() : nullptr;
+	if (!server)
+		SendErrorFeedback(_ctx, "This command is only available on dedicated servers.");
+	return server;
 }
 
 bool IsOperator(const CommandContext& _ctx) {
@@ -47,7 +54,7 @@ bool IsOperator(const CommandContext& _ctx) {
 
 void SendCommandFeedback(PlayerSessionMP* _recipient, const std::string& _message) {
 	if (_recipient) {
-		if (!_recipient->stream.IsConnected())
+		if (!_recipient->stream->IsConnected())
 			return;
 		SendChat(*_recipient, _message);
 		return;
@@ -95,7 +102,9 @@ ItemStack ParseItemStack(const std::string& _itemArg, std::optional<int> _count)
 		}
 	}
 
-	item.count = _count ? static_cast<int8_t>(*_count) : Items::GetMaxStack(item.id);
+	// TODO: Maybe allow arbitrary sizes here, and just put excess items into other slots?
+	// Limit count to 127 max (to avoid overflowing into negatives)
+	item.count = _count ? static_cast<int8_t>(std::min<int>(INT8_MAX, int(*_count))) : Items::GetMaxStack(item.id);
 	return item;
 }
 
@@ -362,7 +371,7 @@ std::expected<std::vector<CommandTarget>, std::string> ResolveCmdTargets(std::st
 	if (_target.empty() || _target.front() != '@') {
 		auto player = _ctx.server->GetSessionByUsername(std::string(_target));
 		if (!player || !player->entity || player->entity->isDead || player->connState != ConnectionState::Playing ||
-		    !player->stream.IsConnected())
+		    !player->stream->IsConnected())
 			return std::unexpected(std::string(_target) + " is not connected!");
 
 		return std::vector<CommandTarget>{ { player->entity.get(), player.get() } };
@@ -401,14 +410,14 @@ std::expected<std::vector<CommandTarget>, std::string> ResolveCmdTargets(std::st
 	std::vector<CommandTarget> eligible;
 	if (selector == "@a" || selector == "@r" || selector == "@p") {
 		for (const auto& session : _ctx.server->GetPlayers()) {
-			if (!session || !session->stream.IsConnected() || session->connState != ConnectionState::Playing ||
+			if (!session || !session->stream->IsConnected() || session->connState != ConnectionState::Playing ||
 			    !session->entity || session->entity->isDead ||
 			    _ctx.server->GetWorldForDimension(session->dimension) != _ctx.world)
 				continue;
 			eligible.push_back({ session->entity.get(), session.get() });
 		}
 	} else if (selector == "@e" || selector == "@n") {
-		for (const auto& entity : _ctx.world->entityManager.entities)
+		for (const auto& entity : _ctx.world->entityManager->entities)
 			if (entity && !entity->isDead)
 				eligible.push_back(fromEntity(entity.get()));
 	} else if (selector == "@s" && _ctx.executionEntity && !_ctx.executionEntity->isDead &&
@@ -422,11 +431,11 @@ std::expected<std::vector<CommandTarget>, std::string> ResolveCmdTargets(std::st
 	};
 
 	const double squareLimit = std::sqrt(std::numeric_limits<double>::max());
-	std::erase_if(eligible, [&](const CommandTarget& _target) {
-		if (filters->type && ((_target.entity->type == *filters->type) == filters->negateType))
+	std::erase_if(eligible, [&](const CommandTarget& _candidate) {
+		if (filters->type && ((_candidate.entity->type == *filters->type) == filters->negateType))
 			return true;
 		if (filters->minDistance || filters->maxDistance) {
-			const double squared = distance(_target.entity);
+			const double squared = distance(_candidate.entity);
 
 			if (filters->minDistance &&
 			    (*filters->minDistance > squareLimit || squared < *filters->minDistance * *filters->minDistance))
@@ -439,14 +448,14 @@ std::expected<std::vector<CommandTarget>, std::string> ResolveCmdTargets(std::st
 		if (!filters->nbt.empty()) {
 			std::optional<Tag> actual;
 
-			if (_target.entity->entityManager) {
-				if (_target.session)
-					actual = _target.session->SerializeToNbt();
+			if (_candidate.entity->entityManager) {
+				if (_candidate.session)
+					actual = _candidate.session->SerializeToNbt();
 				else
-					actual = _target.entity->SerializeToNbt();
+					actual = _candidate.entity->SerializeToNbt();
 			}
 
-			const bool represented = actual && actual->type == TAG_COMPOUND;
+			const bool represented = actual && actual->GetType() == TAG_COMPOUND;
 
 			for (const auto& [pattern, negate] : filters->nbt) {
 				const bool matches = represented && actual->Matches(pattern);

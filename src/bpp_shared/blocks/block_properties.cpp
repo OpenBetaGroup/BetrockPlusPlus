@@ -56,7 +56,7 @@ void BreakAndDropBlock(WorldManager& _world, Int3 _pos) {
 		dropPos.z += (_world.rand.NextFloat() * offset) + (1.0f - offset) * 0.5;
 		ItemEntity item(dropPos);
 		item.itemStack = drop;
-		_world.entityManager.AddEntity(std::make_shared<ItemEntity>(item));
+		_world.entityManager->AddEntity(std::make_shared<ItemEntity>(item));
 	}
 	return;
 }
@@ -83,7 +83,7 @@ void DropBlockItemsWithChance(WorldManager& _world, Int3 _pos, BlockType _blockI
 			dropPos.z += (_world.rand.NextFloat() * offset) + (1.0f - offset) * 0.5;
 			ItemEntity item(dropPos);
 			item.itemStack = drop;
-			_world.entityManager.AddEntity(std::make_shared<ItemEntity>(item));
+			_world.entityManager->AddEntity(std::make_shared<ItemEntity>(item));
 		}
 	}
 	return;
@@ -97,7 +97,7 @@ void DropBlockAt(WorldManager& _world, Int3 _pos, BlockType _id, ItemAmount _cou
 	dropPos.z += (_world.rand.NextFloat() * offset) + (1.0f - offset) * 0.5;
 	ItemEntity item(dropPos);
 	item.itemStack = { .id = _id, .count = _count, .data = _data };
-	_world.entityManager.AddEntity(std::make_shared<ItemEntity>(item));
+	_world.entityManager->AddEntity(std::make_shared<ItemEntity>(item));
 	return;
 }
 
@@ -109,7 +109,7 @@ void DropItemAt(WorldManager& _world, Int3 _pos, Items::Id _id, ItemAmount _coun
 	dropPos.z += (_world.rand.NextFloat() * offset) + (1.0f - offset) * 0.5;
 	ItemEntity item(dropPos);
 	item.itemStack = { .id = _id, .count = _count, .data = _data };
-	_world.entityManager.AddEntity(std::make_shared<ItemEntity>(item));
+	_world.entityManager->AddEntity(std::make_shared<ItemEntity>(item));
 	return;
 }
 
@@ -1157,6 +1157,18 @@ void RegisterBlockProperties() {
 		.isOpaqueCube = false,
 		.isNormalCube = false,
 		.enableStats = false,
+	};
+
+	// May not be 100% accurate!
+	blockProperties[BlockType::BLOCK_CHEST_LOCKED] = {
+		.material = Material::Wood(),
+		.hardness = 0.0f,
+		.lightEmission = 15,
+		.lightOpacity = 0,
+		.stepSound = StepSound::Wood,
+		.isOpaqueCube = true,
+		.isNormalCube = true,
+		.ticksOnLoad = true,
 	};
 
 	// Trapdoor

@@ -114,13 +114,13 @@ bool PaintingEntity::OnValidSurface() {
 void PaintingEntity::LoadFromNbt(Tag& _nbt) {
 	Entity::LoadFromNbt(_nbt);
 	this->direction = _nbt.Has("Dir") ? FromPaintingDirectionToDirection(
-	                                        static_cast<PacketData::PaintingDirection>(_nbt.compound["Dir"].GetByte()))
+	                                        static_cast<PacketData::PaintingDirection>(_nbt.Get("Dir").GetByte()))
 	                                  : Cardinal::Value::North;
-	art = _nbt.Has("Motive") ? GetArtProfile(_nbt.compound["Motive"].stringValue) : GetArtProfile("Kebab");
+	art = GetArtProfile(_nbt.Get("Motive").GetString("Kebab"));
 	if (_nbt.Has("TileX") && _nbt.Has("TileY") && _nbt.Has("TileZ")) {
-		this->blockCoordinates.x = _nbt.Get("TileX").intValue;
-		this->blockCoordinates.y = _nbt.Get("TileY").intValue;
-		this->blockCoordinates.z = _nbt.Get("TileZ").intValue;
+		this->blockCoordinates.x = _nbt.Get("TileX").GetInt();
+		this->blockCoordinates.y = _nbt.Get("TileY").GetInt();
+		this->blockCoordinates.z = _nbt.Get("TileZ").GetInt();
 
 		this->SetDirection(direction);
 		return;
@@ -133,36 +133,11 @@ std::optional<Tag> PaintingEntity::SerializeToNbt() {
 	if (!tag)
 		return std::nullopt;
 
-	Tag dirTag;
-	dirTag.type = TAG_BYTE;
-	dirTag.name = "Dir";
-	dirTag.byteValue = static_cast<int8_t>(FromDirectionToPaintingDirection(direction));
-
-	Tag motiveTag;
-	motiveTag.type = TAG_STRING;
-	motiveTag.name = "Motive";
-	motiveTag.stringValue = art.title;
-
-	Tag tileX;
-	tileX.type = TAG_INT;
-	tileX.name = "TileX";
-	tileX.intValue = blockCoordinates.x;
-
-	Tag tileY;
-	tileY.type = TAG_INT;
-	tileY.name = "TileY";
-	tileY.intValue = blockCoordinates.y;
-
-	Tag tileZ;
-	tileZ.type = TAG_INT;
-	tileZ.name = "TileZ";
-	tileZ.intValue = blockCoordinates.z;
-
-	tag->compound["Dir"] = dirTag;
-	tag->compound["TileX"] = tileX;
-	tag->compound["TileY"] = tileY;
-	tag->compound["TileZ"] = tileZ;
-	tag->compound["Motive"] = motiveTag;
+	tag->Set("Dir", Tag(static_cast<int8_t>(FromDirectionToPaintingDirection(direction))));
+	tag->Set("TileX", Tag(blockCoordinates.x));
+	tag->Set("TileY", Tag(blockCoordinates.y));
+	tag->Set("TileZ", Tag(blockCoordinates.z));
+	tag->Set("Motive", Tag(art.title));
 
 	return tag;
 }

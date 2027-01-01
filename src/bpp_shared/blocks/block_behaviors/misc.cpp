@@ -40,11 +40,7 @@ namespace Blocks {
 static void IgniteTnt(WorldManager& _world, Int3 _pos, int _fuse = 80) {
 	auto tnt = std::make_shared<TntEntity>(Vec3{ _pos.x + 0.5, _pos.y + 0.5, _pos.z + 0.5 });
 	tnt->fuse = _fuse;
-	_world.entityManager.AddEntity(tnt);
-}
-
-static int GetDirectionFromYaw(float _yaw, int _directionCount) {
-	return MathHelper::FloorDouble((_yaw * _directionCount / 360.0f) + 0.5f) & 3;
+	_world.entityManager->AddEntity(tnt);
 }
 
 static bool EatCake(WorldManager& _world, Int3 _pos, PlayerSession* _triggeringSession) {
@@ -288,6 +284,10 @@ void RegisterMiscBehaviors() {
 			return;
 
 		DropItemAt(_world, _pos, static_cast<Items::Id>(int16_t(te->recordItemId)), /*count=*/1, 0);
+
+		// Tell clients to stop the music
+		if (_world.onWorldEvent)
+			_world.onWorldEvent(PacketData::WorldEvent::RECORD_PLAY, _pos, 0, nullptr);
 	};
 
 	// Stairs

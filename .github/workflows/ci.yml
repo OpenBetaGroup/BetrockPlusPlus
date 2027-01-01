@@ -15,6 +15,8 @@ env:
   LIBSTDCXX_VERSION: "14"
   LIBDEFLATE_VERSION: "1.23"
   BINARY_NAME: BetrockPlusPlus
+  CCACHE_COMPILERCHECK: content
+  CCACHE_MAXSIZE: 500M
 
 permissions:
   contents: read
@@ -29,8 +31,16 @@ jobs:
   # Windows x86_64 (MSVC + vcpkg)
   # ---------------------------------------------------------------------
   windows:
-    name: Windows x86_64
-    runs-on: windows-2022
+    name: Windows ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: windows-2022
+          - arch: arm64
+            runner: windows-11-arm
+    runs-on: ${{ matrix.runner }}
     env:
       VCPKG_ROOT: ${{ github.workspace }}\vcpkg
       VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}\.vcpkg-cache
@@ -46,15 +56,15 @@ jobs:
 
       - uses: ilammy/msvc-dev-cmd@v1
         with:
-          arch: x64
+          arch: ${{ matrix.arch }}
 
       # vcpkg's binary cache: compiled packages are reused between runs
       - name: Cache vcpkg binary packages
         uses: actions/cache@v4
         with:
           path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
-          key: vcpkg-bincache-x64-windows-static-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
-          restore-keys: vcpkg-bincache-x64-windows-static-
+          key: vcpkg-bincache-${{ matrix.arch }}-windows-static-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
+          restore-keys: vcpkg-bincache-${{ matrix.arch }}-windows-static-
 
       - name: Configure
         # server-ci is a Debug build, so the static runtime must follow the
@@ -63,20 +73,48 @@ jobs:
           cmake --preset server-ci
           -DBETACRAFT_HEARTBEAT=ON
           -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT\scripts\buildsystems\vcpkg.cmake"
-          -DVCPKG_TARGET_TRIPLET=x64-windows-static
+          -DVCPKG_TARGET_TRIPLET=${{ matrix.arch }}-windows-static
           '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded$<$<CONFIG:Debug>:Debug>'
 
       - name: Build
         run: cmake --build build/server-ci --parallel
 
+      - name: Upload server binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-windows-${{ matrix.arch }}-${{ github.sha }}
+          path: build/server-ci/BetrockPlusPlus.exe
+          if-no-files-found: error
+          retention-days: 14
+      
   # ---------------------------------------------------------------------
   # Linux x86_64 (glibc)
   # ---------------------------------------------------------------------
   linux-glibc:
-    name: Linux (glibc) x86_64
-    runs-on: ubuntu-22.04 # glibc 2.35 = BUILDING.md minimum
+    name: Linux (glibc) ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-22.04
+            unity: "OFF"
+          - arch: aarch64
+            runner: ubuntu-22.04-arm
+            unity: "ON"
+    runs-on: ${{ matrix.runner }} # glibc 2.35 = BUILDING.md minimum
     steps:
       - uses: actions/checkout@v4
+
+      - name: Cache compiler output
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-linux-glibc-${{ matrix.arch }}-${{ github.sha }}
+          restore-keys: ccache-linux-glibc-${{ matrix.arch }}-
+
+      - name: Set compiler cache directory
+        run: echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache" >> "$GITHUB_ENV"
 
       - name: Install toolchain + dependencies
         run: |
@@ -85,7 +123,7 @@ jobs:
           echo "deb http://apt.llvm.org/jammy/ llvm-toolchain-jammy-${LINUX_CLANG_VERSION} main" | sudo tee /etc/apt/sources.list.d/llvm.list
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            git cmake ninja-build \
+            git cmake ninja-build ccache \
             clang-${LINUX_CLANG_VERSION} \
             libstdc++-${LIBSTDCXX_VERSION}-dev \
             libcurl4-openssl-dev
@@ -109,11 +147,20 @@ jobs:
             -DBETACRAFT_HEARTBEAT=ON \
             -DCMAKE_PREFIX_PATH=/usr/local \
             -DCMAKE_C_COMPILER=clang-${LINUX_CLANG_VERSION} \
-            -DCMAKE_CXX_COMPILER=clang++-${LINUX_CLANG_VERSION}
+            -DCMAKE_CXX_COMPILER=clang++-${LINUX_CLANG_VERSION} \
+            -DCMAKE_UNITY_BUILD=${{ matrix.unity }}
 
       - name: Build
         run: cmake --build build/server-ci -j"$(nproc)"
 
+      - name: Upload server binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-linux-glibc-${{ matrix.arch }}-${{ github.sha }}
+          path: build/server-ci/BetrockPlusPlus
+          if-no-files-found: error
+          retention-days: 14
+      
   # ---------------------------------------------------------------------
   # Linux x86_64 (musl / Alpine)
   # ---------------------------------------------------------------------
@@ -125,8 +172,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Cache compiler output
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-linux-musl-${{ github.sha }}
+          restore-keys: ccache-linux-musl-
+
+      - name: Set compiler cache directory
+        run: echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache" >> "$GITHUB_ENV"
+
       - name: Install toolchain + dependencies
-        run: apk add --no-cache build-base clang cmake ninja git curl-dev openssl-dev linux-headers
+        run: apk add --no-cache build-base ccache clang cmake ninja git curl-dev openssl-dev linux-headers
 
       - name: Build & install libdeflate (static)
         run: |
@@ -152,18 +209,273 @@ jobs:
       - name: Build
         run: cmake --build build/server-ci --parallel
 
+      - name: Upload server binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-linux-musl-x86_64-${{ github.sha }}
+          path: build/server-ci/BetrockPlusPlus
+          if-no-files-found: error
+          retention-days: 14
+      
+  linux-musl-aarch64:
+    name: Linux (musl) aarch64
+    runs-on: ubuntu-22.04-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache compiler output
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-linux-musl-aarch64-${{ github.sha }}
+          restore-keys: ccache-linux-musl-aarch64-
+
+      - name: Build inside Alpine container
+        run: |
+          docker run --rm \
+            -e LIBDEFLATE_VERSION \
+            -e CCACHE_DIR=/work/.ccache -e CCACHE_COMPILERCHECK -e CCACHE_MAXSIZE \
+            -v "$PWD:/work" -w /work \
+            alpine:3.22 sh -euxc '
+              apk add --no-cache build-base ccache clang cmake ninja git curl-dev openssl-dev linux-headers
+              git config --global --add safe.directory /work
+
+              git clone --depth 1 --branch "v${LIBDEFLATE_VERSION}" https://github.com/ebiggers/libdeflate.git /tmp/libdeflate
+              cmake -S /tmp/libdeflate -B /tmp/libdeflate/build -G Ninja \
+                -DCMAKE_BUILD_TYPE=Release \
+                -DCMAKE_INSTALL_PREFIX=/usr/local \
+                -DLIBDEFLATE_BUILD_STATIC_LIB=ON \
+                -DLIBDEFLATE_BUILD_SHARED_LIB=OFF \
+                -DLIBDEFLATE_BUILD_GZIP=OFF \
+                -DCMAKE_C_COMPILER=clang
+              cmake --build /tmp/libdeflate/build --parallel
+              cmake --install /tmp/libdeflate/build
+
+              cmake --preset server-ci \
+                -DBETACRAFT_HEARTBEAT=ON \
+                -DCMAKE_PREFIX_PATH=/usr/local \
+                -DCMAKE_C_COMPILER=clang \
+                -DCMAKE_CXX_COMPILER=clang++
+              cmake --build build/server-ci --parallel
+            '
+
+      - name: Upload server binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-linux-musl-aarch64-${{ github.sha }}
+          path: build/server-ci/BetrockPlusPlus
+          if-no-files-found: error
+          retention-days: 14
+  
+  # ---------------------------------------------------------------------
+  # Linux PowerPC 32-bit (Wii) - GCC cross-compiler
+  # ---------------------------------------------------------------------
+  linux-powerpc:
+    name: Linux (glibc) powerpc
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache compiler output
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-linux-powerpc-${{ github.sha }}
+          restore-keys: ccache-linux-powerpc-
+
+      - name: Set compiler cache directory
+        run: echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache" >> "$GITHUB_ENV"
+
+      - name: Install clang + PowerPC sysroot
+        run: |
+          wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key | sudo tee /etc/apt/trusted.gpg.d/apt.llvm.org.asc >/dev/null
+          echo "deb http://apt.llvm.org/noble/ llvm-toolchain-noble-${LINUX_CLANG_VERSION} main" | sudo tee /etc/apt/sources.list.d/llvm.list
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build ccache clang-${LINUX_CLANG_VERSION} \
+            g++-14-powerpc-linux-gnu binutils-powerpc-linux-gnu
+
+      - name: Cross-compile dependencies
+        run: |
+          PREFIX="$RUNNER_TEMP/ppc"
+          mkdir -p "$PREFIX/src"
+          cat > "$PREFIX/toolchain.cmake" <<EOF
+          set(CMAKE_SYSTEM_NAME Linux)
+          set(CMAKE_SYSTEM_PROCESSOR ppc)
+          set(CMAKE_C_COMPILER clang-${LINUX_CLANG_VERSION})
+          set(CMAKE_CXX_COMPILER clang++-${LINUX_CLANG_VERSION})
+          set(CMAKE_C_COMPILER_TARGET powerpc-linux-gnu)
+          set(CMAKE_CXX_COMPILER_TARGET powerpc-linux-gnu)
+          set(PPC_FLAGS "-mcpu=750 -mbig-endian -mno-altivec --gcc-install-dir=/usr/lib/gcc-cross/powerpc-linux-gnu/14")
+          set(CMAKE_C_FLAGS_INIT "\${PPC_FLAGS}")
+          set(CMAKE_CXX_FLAGS_INIT "\${PPC_FLAGS}")
+          set(CMAKE_EXE_LINKER_FLAGS_INIT "-static-libstdc++ -static-libgcc")
+          set(CMAKE_FIND_ROOT_PATH "$PREFIX")
+          set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
+          set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
+          set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+          set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
+          EOF
+
+          dep() {
+            src=$1; shift
+            cmake -S "$src" -B "$src/build" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PREFIX/toolchain.cmake" \
+              -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PREFIX" -DCMAKE_PREFIX_PATH="$PREFIX" "$@"
+            cmake --build "$src/build" --parallel
+            cmake --install "$src/build"
+          }
+
+          git clone --depth 1 --branch "v$LIBDEFLATE_VERSION" https://github.com/ebiggers/libdeflate.git "$PREFIX/src/libdeflate"
+          dep "$PREFIX/src/libdeflate" -DLIBDEFLATE_BUILD_SHARED_LIB=OFF -DLIBDEFLATE_BUILD_GZIP=OFF
+
+          curl -fsSL https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.6/mbedtls-3.6.6.tar.bz2 | tar -xj -C "$PREFIX/src"
+          dep "$PREFIX/src/mbedtls-3.6.6" -DENABLE_TESTING=OFF -DENABLE_PROGRAMS=OFF -DMBEDTLS_FATAL_WARNINGS=OFF
+
+          curl -fsSL https://github.com/curl/curl/releases/download/curl-8_21_0/curl-8.21.0.tar.gz | tar -xz -C "$PREFIX/src"
+          dep "$PREFIX/src/curl-8.21.0" -DBUILD_SHARED_LIBS=OFF -DBUILD_CURL_EXE=OFF -DBUILD_TESTING=OFF \
+            -DHTTP_ONLY=ON -DCURL_USE_MBEDTLS=ON -DCURL_USE_OPENSSL=OFF -DCURL_USE_LIBPSL=OFF \
+            -DCURL_USE_LIBSSH2=OFF -DUSE_LIBIDN2=OFF -DUSE_NGHTTP2=OFF -DCURL_ZLIB=OFF \
+            -DCURL_BROTLI=OFF -DCURL_ZSTD=OFF -DCURL_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+
+      - name: Configure
+        run: |
+          cmake --preset server-ci \
+            -DBETACRAFT_HEARTBEAT=ON \
+            -DNO_NATIVE_OPTIMIZATION=ON \
+            -DUNITY_BUILDS=OFF \
+            -DPRECOMPILE_HEADERS=ON \
+            -DWHOLE_PROGRAM_OPTIMISATION=ON \
+            -DCMAKE_TOOLCHAIN_FILE="$RUNNER_TEMP/ppc/toolchain.cmake" \
+            -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/ppc"
+
+      - name: Build
+        run: cmake --build build/server-ci --parallel
+
+      - name: Upload server binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-linux-glibc-powerpc-${{ github.sha }}
+          path: build/server-ci/BetrockPlusPlus
+          if-no-files-found: error
+          retention-days: 14
+
+  # ---------------------------------------------------------------------
+  # Linux MIPS little-endian - GCC cross-compiler
+  # ---------------------------------------------------------------------
+  linux-mipsel:
+    name: Linux (musl) mipsel
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache compiler output
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-linux-mipsel-${{ github.sha }}
+          restore-keys: ccache-linux-mipsel-
+
+      - name: Set compiler cache directory
+        run: echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache" >> "$GITHUB_ENV"
+
+      - name: Cache cross-compiler
+        id: toolchain
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/openwrt-toolchain-25.12.5-ramips-mt7621_gcc-14.3.0_musl.Linux-x86_64
+          key: openwrt-toolchain-25.12.5-ramips-mt7621_gcc-14.3.0_musl.Linux-x86_64
+
+      - name: Install cross-compiler (OpenWrt MT7621, soft float)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build ccache zstd
+          # LLM disclosure
+          if [ "${{ steps.toolchain.outputs.cache-hit }}" != "true" ]; then
+            curl -fsSL https://downloads.openwrt.org/releases/25.12.5/targets/ramips/mt7621/openwrt-toolchain-25.12.5-ramips-mt7621_gcc-14.3.0_musl.Linux-x86_64.tar.zst | tar --zstd -x -C "$RUNNER_TEMP"
+          fi
+          # End LLM disclosure
+          BIN=$(echo "$RUNNER_TEMP"/openwrt-toolchain-25.12.5-ramips-mt7621_gcc-14.3.0_musl.Linux-x86_64/toolchain-*/bin)
+          echo "$BIN" >> "$GITHUB_PATH"
+          echo "STAGING_DIR=$RUNNER_TEMP/staging" >> "$GITHUB_ENV"
+
+      - name: Cross-compile dependencies
+        run: |
+          PREFIX="$RUNNER_TEMP/mips"
+          mkdir -p "$PREFIX/src"
+          cat > "$PREFIX/toolchain.cmake" <<EOF
+          set(CMAKE_SYSTEM_NAME Linux)
+          set(CMAKE_SYSTEM_PROCESSOR mipsel)
+          set(CMAKE_C_COMPILER mipsel-openwrt-linux-musl-gcc)
+          set(CMAKE_CXX_COMPILER mipsel-openwrt-linux-musl-g++)
+          set(CMAKE_C_FLAGS_INIT "-march=24kc -msoft-float")
+          set(CMAKE_CXX_FLAGS_INIT "-march=24kc -msoft-float")
+          set(CMAKE_EXE_LINKER_FLAGS_INIT "-static-libstdc++")
+          set(CMAKE_FIND_ROOT_PATH "$PREFIX")
+          set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
+          set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
+          set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+          set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
+          EOF
+
+          dep() {
+            src=$1; shift
+            cmake -S "$src" -B "$src/build" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PREFIX/toolchain.cmake" \
+              -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PREFIX" -DCMAKE_PREFIX_PATH="$PREFIX" "$@"
+            cmake --build "$src/build" --parallel
+            cmake --install "$src/build"
+          }
+
+          git clone --depth 1 --branch "v$LIBDEFLATE_VERSION" https://github.com/ebiggers/libdeflate.git "$PREFIX/src/libdeflate"
+          dep "$PREFIX/src/libdeflate" -DLIBDEFLATE_BUILD_SHARED_LIB=OFF -DLIBDEFLATE_BUILD_GZIP=OFF
+
+          curl -fsSL https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.6/mbedtls-3.6.6.tar.bz2 | tar -xj -C "$PREFIX/src"
+          dep "$PREFIX/src/mbedtls-3.6.6" -DENABLE_TESTING=OFF -DENABLE_PROGRAMS=OFF -DMBEDTLS_FATAL_WARNINGS=OFF
+
+          curl -fsSL https://github.com/curl/curl/releases/download/curl-8_21_0/curl-8.21.0.tar.gz | tar -xz -C "$PREFIX/src"
+          dep "$PREFIX/src/curl-8.21.0" -DBUILD_SHARED_LIBS=OFF -DBUILD_CURL_EXE=OFF -DBUILD_TESTING=OFF \
+            -DHTTP_ONLY=ON -DCURL_USE_MBEDTLS=ON -DCURL_USE_OPENSSL=OFF -DCURL_USE_LIBPSL=OFF \
+            -DCURL_USE_LIBSSH2=OFF -DUSE_LIBIDN2=OFF -DUSE_NGHTTP2=OFF -DCURL_ZLIB=OFF \
+            -DCURL_BROTLI=OFF -DCURL_ZSTD=OFF -DCURL_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+
+      - name: Configure
+        run: |
+          cmake --preset server-ci \
+            -DBETACRAFT_HEARTBEAT=ON \
+            -DCMAKE_TOOLCHAIN_FILE="$RUNNER_TEMP/mips/toolchain.cmake" \
+            -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/mips"
+
+      - name: Build
+        run: cmake --build build/server-ci --parallel
+
+      - name: Upload server binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-linux-musl-mipsel-${{ github.sha }}
+          path: build/server-ci/BetrockPlusPlus
+          if-no-files-found: error
+          retention-days: 14
+
   # ---------------------------------------------------------------------
   # macOS arm64 (Apple Silicon)
   # ---------------------------------------------------------------------
   macos:
     name: macOS arm64
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
 
+      - name: Cache compiler output
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-macos-${{ github.sha }}
+          restore-keys: ccache-macos-
+
+      - name: Set compiler cache directory
+        run: echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache" >> "$GITHUB_ENV"
+
       - name: Install toolchain + dependencies
         run: |
-          brew install ninja llvm curl
+          brew install ninja llvm curl ccache
 
       - name: Build & install libdeflate (static)
         run: |
@@ -192,13 +504,23 @@ jobs:
       - name: Build
         run: cmake --build build/server-ci -j"$(sysctl -n hw.ncpu)"
 
+      
+      - name: Upload server binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-macos-arm64-${{ github.sha }}
+          path: build/server-ci/BetrockPlusPlus
+          if-no-files-found: error
+          retention-days: 14
+      
+
   # ---------------------------------------------------------------------
   # Single required status check for branch protection
   # ---------------------------------------------------------------------
   ci-ok:
     name: CI passed
     if: always()
-    needs: [windows, linux-glibc, linux-musl, macos]
+    needs: [windows, linux-glibc, linux-musl, linux-musl-aarch64, linux-powerpc, linux-mipsel, macos]
     runs-on: ubuntu-latest
     steps:
       - name: Fail if any build failed

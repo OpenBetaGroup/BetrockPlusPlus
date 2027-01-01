@@ -7,12 +7,12 @@
 #include "dimension.h"
 #include <cstddef>
 
-Biome BiomeGetter::GetBiomeAtPoint(Int2 _worldPos) {
+Biome BiomeGetter::GetBiomeAtPoint(Int2 /*_worldPos*/) {
 	return Biome::BIOME_NONE;
 }
 
 void BiomeGetter::GenerateBiomeMap(PackedArray<CHUNK_AREA, 4>& _biomeMap, std::span<double> _temperature,
-                                      std::span<double> _humidity, std::span<double> _weirdness, Int2 _blockPos) {
+                                      std::span<double> _humidity, std::span<double> /*_weirdness*/, Int2 /*_blockPos*/) {
 	size_t index = 0;
 	// Iterate over each block column
 	for (int32_t iX = 0; iX < CHUNK_WIDTH; ++iX) {

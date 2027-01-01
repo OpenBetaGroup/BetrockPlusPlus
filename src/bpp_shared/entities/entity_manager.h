@@ -40,11 +40,10 @@ struct EntityContainer {
 // For ticking all entities and keeping track of them in the world
 struct PlayerEntity;
 struct EntityManager {
-	const int REMOVAL_DEFAULT_SIZE = 128;
-	EntityId* nextEntityId = nullptr; // Vanilla seems to reserve 0 and 1
+	EntityId* nextEntityId = nullptr;              // Vanilla seems to reserve 0 and 1
 	std::vector<std::shared_ptr<Entity>> entities;
+	std::unordered_map<EntityId, std::shared_ptr<Entity>> entitiesById;
 	std::vector<std::weak_ptr<Entity>> players;
-	std::vector<EntityId> entitiesToRemove;
 	std::unordered_map<Int2, EntityContainer> entityContainers;
 	WorldManager* world = nullptr; // we need to bind a pointer to this later
 
@@ -68,12 +67,21 @@ struct EntityManager {
 	void CreateEntityFromNbt(Tag& _nbt);
 	void UpdateEntityBucket(Entity* _entity);
 
-	EntityManager() {
-		entitiesToRemove.reserve(REMOVAL_DEFAULT_SIZE);
-	}
-
 private:
+	struct PlayerPos {
+		Vec3 position;
+		std::weak_ptr<Entity> entity;
+	};
+	std::vector<PlayerPos> playerPositions;
+	void DetachEntity(const std::shared_ptr<Entity>& _entity);
+	void RemoveDeadEntities();
 	void TickEntityAndPassenger(const std::shared_ptr<Entity>& _entity, TickProfiler* _profiler);
+	void RefreshPlayerPositions() {
+		playerPositions.clear();
+		for (const auto& weak : players)
+			if (auto player = weak.lock())
+				playerPositions.push_back({ player->position, weak });
+	}
 	constexpr bool IsMonster(const EntityType _type) {
 		switch (_type) {
 		case EntityType::CREEPER:
@@ -138,11 +146,8 @@ public:
 	}
 
 	std::shared_ptr<Entity> GetEntityByIdShared(EntityId _id) {
-		for (auto& entity : entities) {
-			if (entity->id == _id)
-				return entity;
-		}
-		return nullptr;
+		auto it = entitiesById.find(_id);
+		return it != entitiesById.end() ? it->second : nullptr;
 	}
 
 	EntityId GetNextEntityId() {
@@ -162,22 +167,20 @@ public:
 
 	template <typename T>
 	std::shared_ptr<Entity> GetClosestPlayerWithin(T _pos, int _distance) {
-		double minDist = 0;
-		std::shared_ptr<Entity> closestPlayer = nullptr;
+		double best = _distance < 0 ? std::numeric_limits<double>::infinity() : double(_distance) * _distance;
+		const PlayerPos* closest = nullptr;
 
-		for (const auto& playerWeak : players) {
-			if (auto player = playerWeak.lock()) {
-				double dist = Vec3{ double(_pos.x), double(_pos.y), double(_pos.z) }.Distance(player->position);
-				if ((_distance < 0 || dist <= _distance) && (minDist == 0 || dist < minDist)) {
-					minDist = dist;
-					closestPlayer = player;
-					if (dist == 0)
-						break;
-				}
+		for (const auto& p : playerPositions) {
+			const double dx = double(_pos.x) - p.position.x;
+			const double dy = double(_pos.y) - p.position.y;
+			const double dz = double(_pos.z) - p.position.z;
+			const double dist = dx * dx + dy * dy + dz * dz;
+			if (closest ? dist < best : dist <= best) {
+				best = dist;
+				closest = &p;
 			}
 		}
-
-		return closestPlayer;
+		return closest ? closest->entity.lock() : nullptr;
 	}
 
 	std::shared_ptr<PlayerEntity> GetPlayerWithName(std::string _name);

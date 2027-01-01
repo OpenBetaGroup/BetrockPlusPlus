@@ -9,7 +9,7 @@
 #include "../command_manager.h"
 #include "../command_registry.h"
 #include "commands/strategos.h"
-#include "server.h"
+#include "public_server.h"
 #include "username.h"
 #include <cstddef>
 #include <format>
@@ -21,10 +21,10 @@ namespace {
 
 // Load the whitelist for this command; unload again if it stays disabled.
 struct WhitelistSession {
-	Server& server;
+	PublicServer& server;
 	const bool unloadOnExit;
 
-	explicit WhitelistSession(Server& _server) : server(_server), unloadOnExit(!_server.useWhitelist) {
+	explicit WhitelistSession(PublicServer& _server) : server(_server), unloadOnExit(!_server.useWhitelist) {
 		server.LoadWhitelist();
 	}
 
@@ -39,6 +39,9 @@ struct WhitelistSession {
 
 void WhitelistAdd(const strategos::CmdNode& _cmd, void* _userData) {
 	auto& ctx = CmdCtx(_userData);
+	auto* server = RequirePublicServer(ctx);
+	if (!server)
+		return;
 	auto name = _cmd.get_arg<std::string>("username");
 	if (!name) {
 		SendErrorFeedback(ctx, ERROR_REASON_TOO_FEW_PARAMETERS);
@@ -48,14 +51,14 @@ void WhitelistAdd(const strategos::CmdNode& _cmd, void* _userData) {
 		SendErrorFeedback(ctx, "Invalid username!");
 		return;
 	}
-	WhitelistSession list(*ctx.server);
-	auto it = FindUsername(ctx.server->whitelistedUsernames, *name);
-	if (it != ctx.server->whitelistedUsernames.end()) {
+	WhitelistSession list(*server);
+	auto it = FindUsername(server->whitelistedUsernames, *name);
+	if (it != server->whitelistedUsernames.end()) {
 		SendErrorFeedback(ctx, "User is already on whitelist!");
 		return;
 	}
-	ctx.server->whitelistedUsernames.push_back(NormalizeUsername(*name));
-	if (!ctx.server->SaveWhitelist()) {
+	server->whitelistedUsernames.push_back(NormalizeUsername(*name));
+	if (!server->SaveWhitelist()) {
 		SendErrorFeedback(ctx, "Failed to save whitelist!");
 		return;
 	}
@@ -64,19 +67,22 @@ void WhitelistAdd(const strategos::CmdNode& _cmd, void* _userData) {
 
 void WhitelistRemove(const strategos::CmdNode& _cmd, void* _userData) {
 	auto& ctx = CmdCtx(_userData);
+	auto* server = RequirePublicServer(ctx);
+	if (!server)
+		return;
 	auto name = _cmd.get_arg<std::string>("username");
 	if (!name) {
 		SendErrorFeedback(ctx, ERROR_REASON_TOO_FEW_PARAMETERS);
 		return;
 	}
-	WhitelistSession list(*ctx.server);
-	auto it = FindUsername(ctx.server->whitelistedUsernames, *name);
-	if (it == ctx.server->whitelistedUsernames.end()) {
+	WhitelistSession list(*server);
+	auto it = FindUsername(server->whitelistedUsernames, *name);
+	if (it == server->whitelistedUsernames.end()) {
 		SendErrorFeedback(ctx, "User is not on the whitelist!");
 		return;
 	}
-	ctx.server->whitelistedUsernames.erase(it);
-	if (!ctx.server->SaveWhitelist()) {
+	server->whitelistedUsernames.erase(it);
+	if (!server->SaveWhitelist()) {
 		SendErrorFeedback(ctx, "Failed to save whitelist!");
 		return;
 	}
@@ -85,20 +91,29 @@ void WhitelistRemove(const strategos::CmdNode& _cmd, void* _userData) {
 
 void WhitelistOn(const strategos::CmdNode&, void* _userData) {
 	auto& ctx = CmdCtx(_userData);
-	ctx.server->SetWhitelistEnabled(true);
+	auto* server = RequirePublicServer(ctx);
+	if (!server)
+		return;
+	server->SetWhitelistEnabled(true);
 	SendFeedback(ctx, "Whitelist has been enabled!");
 }
 
 void WhitelistOff(const strategos::CmdNode&, void* _userData) {
 	auto& ctx = CmdCtx(_userData);
-	ctx.server->SetWhitelistEnabled(false);
+	auto* server = RequirePublicServer(ctx);
+	if (!server)
+		return;
+	server->SetWhitelistEnabled(false);
 	SendFeedback(ctx, "Whitelist has been disabled!");
 }
 
 void WhitelistList(const strategos::CmdNode&, void* _userData) {
 	auto& ctx = CmdCtx(_userData);
-	WhitelistSession list(*ctx.server);
-	const auto& names = ctx.server->whitelistedUsernames;
+	auto* server = RequirePublicServer(ctx);
+	if (!server)
+		return;
+	WhitelistSession list(*server);
+	const auto& names = server->whitelistedUsernames;
 	SendFeedback(ctx, std::format("§7-- {} Whitelisted Player(s) --", names.size()));
 	std::string line = "§7";
 	for (size_t i = 0; i < names.size(); i++) {
@@ -116,11 +131,14 @@ void WhitelistList(const strategos::CmdNode&, void* _userData) {
 
 void WhitelistReload(const strategos::CmdNode&, void* _userData) {
 	auto& ctx = CmdCtx(_userData);
-	if (!ctx.server->useWhitelist) {
+	auto* server = RequirePublicServer(ctx);
+	if (!server)
+		return;
+	if (!server->useWhitelist) {
 		SendErrorFeedback(ctx, "Whitelist is not enabled!");
 		return;
 	}
-	ctx.server->ReloadWhitelist();
+	server->ReloadWhitelist();
 	SendFeedback(ctx, "Reloaded whitelist!");
 }
 

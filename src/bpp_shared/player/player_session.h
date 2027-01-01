@@ -1,6 +1,7 @@
 /*
  * Copyright (c) 2026, Pixel Brush <pixelbrush.dev>
  * Copyright (c) 2026, Aidan <JcbbcEnjoyer>
+ * Copyright (c) 2026, Tad Walter <spacethaddeus@gmail.com>
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  *
@@ -48,8 +49,11 @@ struct PendingBlockBreak {
 struct PlayerSession {
 	Vec3 position;
 
-	// Override
-	int viewDistanceOverride = 0;
+	//Session chunks
+	std::unordered_set<Int32_2> chunks;
+
+	// rotation.x = yaw, rotation.y = pitch
+	Float2 rotation = { 0.0f, 0.0f };
 
 	// Nether spawn finding
 	bool pendingPortalPlacement = false;
@@ -61,9 +65,6 @@ struct PlayerSession {
 
 	// Our player entity
 	std::shared_ptr<PlayerEntity> entity;
-
-	// rotation.x = yaw, rotation.y = pitch
-	Float2 rotation = { 0.0f, 0.0f };
 
 	ConnectionState connState = ConnectionState::Handshaking;
 	std::string username = "(username not yet set)";
@@ -92,7 +93,9 @@ struct PlayerSession {
 
 	Dimension dimension = Dimension::Overworld; // 0 = overworld, -1 = nether
 
-	explicit PlayerSession(Runtime& _gameRuntime) : inventoryInteraction(&inventory, _gameRuntime) {}
+	// Takes the game's RecipeManager (Runtime::recipeManager or ClientRuntime::recipeManager): crafting is all the
+	// session needs from the game runtime
+	explicit PlayerSession(RecipeManager& _recipes) : inventoryInteraction(&inventory, _recipes) {}
 	virtual ~PlayerSession() {
 		// So our player entity despawns from the world
 		if (entity) {
@@ -105,15 +108,14 @@ struct PlayerSession {
 		if (!entity)
 			return;
 
-		if (_nbt.type != TAG_COMPOUND) {
+		if (_nbt.GetType() != TAG_COMPOUND) {
 			Logger::Error << "Player NBT data is not a compound tag!\n";
 			return;
 		}
 
 		entity->LoadFromNbt(_nbt);
 
-		dimension = _nbt.Has("Dimension") ? static_cast<Dimension>(_nbt.Get("Dimension").GetInt())
-		                                  : Dimension::Overworld;
+		dimension = static_cast<Dimension>(_nbt.Get("Dimension").GetInt(int(Dimension::Overworld)));
 
 		entity->hasBedSpawn = _nbt.Has("SpawnX") && _nbt.Has("SpawnY") && _nbt.Has("SpawnZ");
 		if (entity->hasBedSpawn) {
@@ -122,7 +124,7 @@ struct PlayerSession {
 		}
 
 		if (_nbt.Has("Inventory")) {
-			auto& it3 = _nbt.Get("Inventory").GetList();
+			auto& it3 = _nbt.Get("Inventory").GetList().entries;
 			for (auto& item : it3) {
 				NbtSlotId nbtSlot = item.Get("Slot").GetByte();
 				NetworkSlotId networkSlot = inventory.GetNetworkSlotId(nbtSlot);
@@ -146,77 +148,31 @@ struct PlayerSession {
 		if (!entityNBT.has_value())
 			return {};
 
-		Tag sleepTimerTag;
-		sleepTimerTag.type = TAG_SHORT;
-		sleepTimerTag.name = "SleepTimer";
-		sleepTimerTag.shortValue = static_cast<int16_t>(entity->isSleeping ? entity->ticksInBed : 0);
-		Tag dimensionTag;
-		dimensionTag.type = TAG_INT;
-		dimensionTag.name = "Dimension";
-		dimensionTag.intValue = int(dimension);
-		Tag sleepingTag;
-		sleepingTag.type = TAG_BYTE;
-		sleepingTag.name = "Sleeping";
-		sleepingTag.byteValue = entity->isSleeping;
-		Tag spawnXTag;
-		spawnXTag.type = TAG_INT;
-		spawnXTag.name = "SpawnX";
-		spawnXTag.intValue = entity->spawnPosition.x;
-		Tag spawnYTag;
-		spawnYTag.type = TAG_INT;
-		spawnYTag.name = "SpawnY";
-		spawnYTag.intValue = entity->spawnPosition.y;
-		Tag spawnZTag;
-		spawnZTag.type = TAG_INT;
-		spawnZTag.name = "SpawnZ";
-		spawnZTag.intValue = entity->spawnPosition.z;
-		Tag inventoryTag;
-		inventoryTag.type = TAG_LIST;
-		inventoryTag.name = "Inventory";
-		inventoryTag.listType = TAG_COMPOUND;
-
+		Tag inventoryTag(TAG_LIST, TAG_COMPOUND, "Inventory");
+		auto& listItems = inventoryTag.GetList().entries;
 		// Save our current inventory
 		NetworkSlotId slotId = 0;
 		for (auto& item : inventory.slots) {
 			if (item.id != Items::Id::INVALID) {
-				Tag itemTag;
-				itemTag.type = TAG_COMPOUND;
-				itemTag.name = "";
-				Tag slotTag;
-				slotTag.type = TAG_BYTE;
-				slotTag.name = "Slot";
-				slotTag.byteValue = inventory.GetNbtSlotId(slotId);
-				Tag idTag;
-				idTag.type = TAG_SHORT;
-				idTag.name = "id";
-				idTag.shortValue = item.id;
-				Tag countTag;
-				countTag.type = TAG_BYTE;
-				countTag.name = "Count";
-				countTag.byteValue = item.count;
-				Tag damageTag;
-				damageTag.type = TAG_SHORT;
-				damageTag.name = "Damage";
-				damageTag.shortValue = item.data;
-
-				itemTag.compound["Slot"] = slotTag;
-				itemTag.compound["id"] = idTag;
-				itemTag.compound["Count"] = countTag;
-				itemTag.compound["Damage"] = damageTag;
-				inventoryTag.list.push_back(itemTag);
+				Tag itemTag(TAG_COMPOUND);
+				itemTag.Set("Slot", Tag(int8_t(inventory.GetNbtSlotId(slotId))));
+				itemTag.Set("id", Tag(int16_t(item.id)));
+				itemTag.Set("Count", Tag(int8_t(item.count)));
+				itemTag.Set("Damage", Tag(item.data));
+				listItems.push_back(itemTag);
 			}
 			slotId++;
 		}
 
 		auto& rootTag = entityNBT.value();
-		rootTag.compound["SleepTimer"] = sleepTimerTag;
-		rootTag.compound["Dimension"] = dimensionTag;
-		rootTag.compound["Sleeping"] = sleepingTag;
-		rootTag.compound["Inventory"] = inventoryTag;
+		rootTag.Set("SleepTimer", Tag(static_cast<int16_t>(entity->isSleeping ? entity->ticksInBed : 0)));
+		rootTag.Set("Dimension", Tag(int32_t(dimension)));
+		rootTag.Set("Sleeping", Tag(entity->isSleeping));
+		rootTag.Set("Inventory", inventoryTag);
 		if (entity->hasBedSpawn) {
-			rootTag.compound["SpawnX"] = spawnXTag;
-			rootTag.compound["SpawnY"] = spawnYTag;
-			rootTag.compound["SpawnZ"] = spawnZTag;
+			rootTag.Set("SpawnX", Tag(entity->spawnPosition.x));
+			rootTag.Set("SpawnY", Tag(entity->spawnPosition.y));
+			rootTag.Set("SpawnZ", Tag(entity->spawnPosition.z));
 		}
 		return rootTag;
 	}

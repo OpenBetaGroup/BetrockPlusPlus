@@ -14,8 +14,8 @@
 #include <cstddef>
 #include <vector>
 
-PlayerInventoryInteraction::PlayerInventoryInteraction(InventoryPlayer* _inv, Runtime& _gameRuntime)
-    : CraftingInventoryInteraction(_inv, _inv, _inv, _gameRuntime, { 2, 2 }), playerInventory(_inv) {}
+PlayerInventoryInteraction::PlayerInventoryInteraction(InventoryPlayer* _inv, RecipeManager& _recipes)
+    : CraftingInventoryInteraction(_inv, _inv, _inv, _recipes, { 2, 2 }), playerInventory(_inv) {}
 
 void PlayerInventoryInteraction::OnInteractionClosed(PlayerEntity& _player) {
 	// Drop the crafting grid items on inventory close

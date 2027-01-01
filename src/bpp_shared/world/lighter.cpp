@@ -10,6 +10,8 @@
 #include "constants.h"
 #include "world.h"
 #include "world/dimension/dimension.h"
+#include "world/generator/chunk_pipeline.h"
+#include "world/world_wrapper.h"
 #include <atomic>
 #include <cassert>
 #include <memory>
@@ -20,26 +22,39 @@ const float BrightnessArray[16] = { 0.035f, 0.044f, 0.055f, 0.069f, 0.086f, 0.10
 } // namespace Lighting
 
 // ChunkCache so we don't have to do map lookups for every neighbor access during light propagation.
-void ChunkCache::Refresh(int _ncx, int _ncz, WorldManager& _world) {
+bool ChunkCache::Refresh(int _ncx, int _ncz, WorldManager& _world) {
 	if (_ncx == cx && _ncz == cz)
-		return;
-	cx = _ncx;
-	cz = _ncz;
+		return true;
 	for (int dx = -1; dx <= 1; ++dx) {
 		for (int dz = -1; dz <= 1; ++dz) {
 			int tcx = _ncx + dx, tcz = _ncz + dz;
-			Chunk* fetched = _world.GetChunkRaw({ tcx, tcz });
-			Chunk* c = (fetched && fetched->state.load(std::memory_order_acquire) >= ChunkState::Generated) ? fetched
-			                                                                                                : nullptr;
+			Chunk* c = nullptr;
+			if (region) {
+				// Only our claimed chunks
+				c = region->GetChunk({ tcx - regionCenter.x, tcz - regionCenter.z });
+			} else {
+				// Skip chunks a worker owns
+				Chunk* fetched = _world.GetChunkRaw({ tcx, tcz });
+				bool isBusy = _world.chunkPipeline && _world.chunkPipeline->IsBusy({ tcx, tcz });
+				if (fetched && fetched->state.load(std::memory_order_acquire) >= ChunkState::Generated && !isBusy) {
+					c = fetched;
+				} else if (isBusy) {
+					cx = cz = INT_MIN;
+					return false;
+				}
+			}
 			grid[dx + 1][dz + 1] = c;
 		}
 	}
+	cx = _ncx;
+	cz = _ncz;
+	return true;
 }
 
-static inline int GetLightDirect(Chunk* _chunk, int _lx, int _y, int _lz, LightType _type) {
+static inline int GetLightDirect(Chunk* _chunk, uint8_t _lx, int _y, uint8_t _lz, LightType _type) {
 	if (!_chunk || _y < 0 || _y >= CHUNK_HEIGHT)
 		return 0;
-	return (_type == LightType::Sky) ? _chunk->GetSkyLight({ _lx, _y, _lz }) : _chunk->GetBlockLight({ _lx, _y, _lz });
+	return (_type == LightType::Sky) ? _chunk->GetSkyLight({ _lx, uint8_t(_y), _lz }) : _chunk->GetBlockLight({ _lx, uint8_t(_y), _lz });
 }
 
 void Lighter::PropagateLightAt(int _x, int _y, int _z, LightType _type, WorldManager& _world, ChunkCache& _cache) {
@@ -52,14 +67,20 @@ void Lighter::PropagateLightAt(int _x, int _y, int _z, LightType _type, WorldMan
 	int cx = _x >> 4, cz = _z >> 4;
 
 	// Refresh the 3x3 cache only when we cross a chunk boundary.
-	_cache.Refresh(cx, cz, _world);
+	bool checkBusy = !_cache.Refresh(cx, cz, _world);
+	if (checkBusy) {
+		// Requeue
+		dLightQueue.insert(dLightQueue.begin(), { { _x, _y, _z }, { _x, _y, _z }, _type });
+		return;
+	}
 
 	Chunk* chunk = _cache.grid[1][1]; // Center
 	if (!chunk)
 		return;
 
-	int lx = _x & 15, lz = _z & 15;
-	BlockType blockId = chunk->GetBlock({ lx, _y, lz });
+	const uint8_t lx = uint8_t(_x & 15);
+	const uint8_t lz = uint8_t(_z & 15);
+	BlockType blockId = chunk->GetBlock({ lx, uint8_t(_y), lz });
 	int opacity = Blocks::blockProperties[blockId].lightOpacity;
 	if (opacity == 0)
 		opacity = 1;
@@ -103,15 +124,16 @@ void Lighter::PropagateLightAt(int _x, int _y, int _z, LightType _type, WorldMan
 	int newVal = 0;
 
 	if (_type == LightType::Sky) {
-		if (chunk->CanBlockSeeSky({ lx, _y, lz })) {
+		if (chunk->CanBlockSeeSky({ lx, uint8_t(_y), lz })) {
 			newVal = 15;
 		} else if (opacity < 15) {
 			newVal = std::max<int>(0, scanBest() - opacity);
 		}
-		int oldVal = chunk->GetSkyLight({ lx, _y, lz });
+		int oldVal = chunk->GetSkyLight({ lx, uint8_t(_y), lz });
 		if (oldVal == newVal)
 			return;
-		chunk->SetSkyLight({ lx, _y, lz }, uint8_t(newVal));
+		chunk->SetSkyLight({ lx, uint8_t(_y), lz }, uint8_t(newVal));
+		MarkTouched(cx, cz);
 	} else {
 		int emitted = Blocks::blockProperties[blockId].lightEmission;
 		if (opacity < 15) {
@@ -119,10 +141,11 @@ void Lighter::PropagateLightAt(int _x, int _y, int _z, LightType _type, WorldMan
 		} else {
 			newVal = emitted;
 		}
-		int oldVal = chunk->GetBlockLight({ lx, _y, lz });
+		int oldVal = chunk->GetBlockLight({ lx, uint8_t(_y), lz });
 		if (oldVal == newVal)
 			return;
-		chunk->SetBlockLight({ lx, _y, lz }, uint8_t(newVal));
+		chunk->SetBlockLight({ lx, uint8_t(_y), lz }, uint8_t(newVal));
+		MarkTouched(cx, cz);
 	}
 
 	// Propagate to neighbors. Reuses the cached reads from scanBest() above
@@ -144,87 +167,70 @@ void Lighter::PropagateLightAt(int _x, int _y, int _z, LightType _type, WorldMan
 	maybeQueue(_x, _y, _z + 1, czp, lx, lzp, 5);
 }
 
-void Lighter::UnlightAt(int _x, int _y, int _z, LightType _type, WorldManager& _world) {
+void Lighter::UnlightAt(int _x, int _y, int _z, LightType _type, WorldManager& _world, ChunkCache& _cache, int _light) {
 	// Separate function for this since beta's lighting engine can't decrease light values in place
 	if (_y < 0 || _y >= CHUNK_HEIGHT)
 		return;
 
-	ChunkCache unlightCache;
+	int cx = _x >> 4, cz = _z >> 4;
+	bool checkBusy = !_cache.Refresh(cx, cz, _world);
+	if (checkBusy) {
+		// Requeue
+		dUnlightQueue.insert(dUnlightQueue.begin(), { { _x, _y, _z }, _type, _light});
+		return;
+	}
 
-	unlightCache.Refresh(_x >> 4, _z >> 4, _world);
-	Chunk* chunk = unlightCache.grid[1][1];
+	Chunk* chunk = _cache.grid[1][1];
 	if (!chunk)
 		return;
 
-	int lx = _x & 15, lz = _z & 15;
-	int oldVal = (_type == LightType::Sky) ? chunk->GetSkyLight({ lx, _y, lz }) : chunk->GetBlockLight({ lx, _y, lz });
-	if (oldVal == 0)
+	const uint8_t lx = uint8_t(_x & 15);
+	const uint8_t lz = uint8_t(_z & 15);
+	if (_light == 0)
 		return;
 
-	// Block/meta and the untouched light channel aren't affected by the light
-	// write below, so grab them once now instead of re-reading after.
-	BlockType blockId = chunk->GetBlock({ lx, _y, lz });
-	uint8_t meta = chunk->GetMeta({ lx, _y, lz });
-	uint8_t otherLight = (_type == LightType::Sky) ? chunk->GetBlockLight({ lx, _y, lz })
-	                                               : chunk->GetSkyLight({ lx, _y, lz });
-
 	if (_type == LightType::Sky)
-		chunk->SetSkyLight({ lx, _y, lz }, 0);
+		chunk->SetSkyLight({ lx, uint8_t(_y), lz }, 0);
 	else
-		chunk->SetBlockLight({ lx, _y, lz }, 0);
+		chunk->SetBlockLight({ lx, uint8_t(_y), lz }, 0);
 
-	unlightQueue.push_back({ { _x, _y, _z }, _type, oldVal });
+	const int ndx[] = { -1, 1, 0, 0, 0, 0 };
+	const int ndy[] = { 0, 0, -1, 1, 0, 0 };
+	const int ndz[] = { 0, 0, 0, 0, -1, 1 };
+	for (int i = 0; i < 6; ++i) {
+		int nx = _x + ndx[i];
+		int ny = _y + ndy[i];
+		int nz = _z + ndz[i];
+		if (ny < 0 || ny >= CHUNK_HEIGHT)
+			continue;
 
-	// Drain everything at once since there isn't a lot of unlighting events
-	while (!unlightQueue.empty()) {
-		auto [pos, t, val] = unlightQueue.back();
-		unlightQueue.pop_back();
+		int ncx = nx >> 4, ncz = nz >> 4;
+		uint8_t nlx = uint8_t(nx & 15), nlz = uint8_t(nz & 15);
+		int dx = ncx - _cache.cx, dz = ncz - _cache.cz;
+		// unlightCache was just refreshed to pos's chunk, and (nx,ny,nz) is
+		// only one block away from pos, so the neighbor chunk is always
+		// within the refreshed 3x3 grid; no map-lookup fallback needed.
+		assert(dx >= -1 && dx <= 1 && dz >= -1 && dz <= 1);
+		Chunk* nc = _cache.grid[dx + 1][dz + 1];
+		if (!nc)
+			continue;
 
-		unlightCache.Refresh(pos.x >> 4, pos.z >> 4, _world);
+		const UInt8_3 localPos{nlx, uint8_t(ny), nlz};
+		int nVal = (_type == LightType::Sky) ? nc->GetSkyLight(localPos) : nc->GetBlockLight(localPos);
+		if (nVal == 0)
+			continue;
 
-		const int ndx[] = { -1, 1, 0, 0, 0, 0 };
-		const int ndy[] = { 0, 0, -1, 1, 0, 0 };
-		const int ndz[] = { 0, 0, 0, 0, -1, 1 };
-		for (int i = 0; i < 6; ++i) {
-			int nx = pos.x + ndx[i];
-			int ny = pos.y + ndy[i];
-			int nz = pos.z + ndz[i];
-			if (ny < 0 || ny >= CHUNK_HEIGHT)
-				continue;
-
-			int ncx = nx >> 4, ncz = nz >> 4;
-			int nlx = nx & 15, nlz = nz & 15;
-			int dx = ncx - unlightCache.cx, dz = ncz - unlightCache.cz;
-			// unlightCache was just refreshed to pos's chunk, and (nx,ny,nz) is
-			// only one block away from pos, so the neighbor chunk is always
-			// within the refreshed 3x3 grid; no map-lookup fallback needed.
-			assert(dx >= -1 && dx <= 1 && dz >= -1 && dz <= 1);
-			Chunk* nc = unlightCache.grid[dx + 1][dz + 1];
-			if (!nc)
-				continue;
-
-			int nVal = (t == LightType::Sky) ? nc->GetSkyLight({ nlx, ny, nlz }) : nc->GetBlockLight({ nlx, ny, nlz });
-			if (nVal == 0)
-				continue;
-
-			if (nVal < val) {
-				// Block/meta aren't affected by the light write; grab them first.
-				BlockType nBlockId = nc->GetBlock({ nlx, ny, nlz });
-				uint8_t nMeta = nc->GetMeta({ nlx, ny, nlz });
-				uint8_t nOtherLight = (t == LightType::Sky) ? nc->GetBlockLight({ nlx, ny, nlz })
-				                                            : nc->GetSkyLight({ nlx, ny, nlz });
-
-				if (t == LightType::Sky)
-					nc->SetSkyLight({ nlx, ny, nlz }, 0);
-				else
-					nc->SetBlockLight({ nlx, ny, nlz }, 0);
-				unlightQueue.push_back({ { nx, ny, nz }, t, nVal });
-				// Always re-queue for re-light
-				ScheduleLightUpdate({ nx, ny, nz }, t);
-			} else {
-				// Neighbor is at least as bright
-				ScheduleLightUpdate({ nx, ny, nz }, t);
-			}
+		if (nVal < _light) {
+			if (_type == LightType::Sky)
+				nc->SetSkyLight(localPos, 0);
+			else
+				nc->SetBlockLight(localPos, 0);
+			unlightQueue.push_back({ { nx, ny, nz }, _type, nVal });
+			// Always re-queue for re-light
+			ScheduleLightUpdate({ nx, ny, nz }, _type);
+		} else {
+			// Neighbor is at least as bright
+			ScheduleLightUpdate({ nx, ny, nz }, _type);
 		}
 	}
 }
@@ -233,10 +239,23 @@ bool Lighter::ProcessLightQueue(WorldManager& _world, int _maxIterations) {
 	if (processingDepth >= 50)
 		return !lightQueue.empty();
 	++processingDepth;
-
+	// Setup
 	ChunkCache cache;
+	PrepareCache(cache);
 	int iters = 0;
+	
+	// Unlight updates first
+	while (!unlightQueue.empty() && iters < _maxIterations) {
+		UnlightUpdate update = unlightQueue.back();
+		unlightQueue.pop_back();
+		++iters;
 
+		UnlightAt(update.pos.x, update.pos.y, update.pos.z, update.type, _world, cache, update.val);
+	}
+
+	// Lighting updates
+	PrepareCache(cache);
+	iters = 0;
 	while (!lightQueue.empty() && iters < _maxIterations) {
 		LightRegion region = lightQueue.back();
 		lightQueue.pop_back();
@@ -258,8 +277,37 @@ bool Lighter::ProcessLightQueue(WorldManager& _world, int _maxIterations) {
 	}
 
 	--processingDepth;
-	if (lightQueue.empty())
-		lightQueue.shrink_to_fit();
+
+	// Resize to minimum bound
+	// this is ugly...
+	if (lightQueue.empty() && lightQueue.capacity() > MIN_LIGHT_QUEUE * 4) {
+		std::vector<LightRegion> fresh;
+		fresh.reserve(MIN_LIGHT_QUEUE);
+		lightQueue.swap(fresh);
+	}
+	if (unlightQueue.empty() && unlightQueue.capacity() > MIN_LIGHT_QUEUE * 4) {
+		std::vector<UnlightUpdate> fresh;
+		fresh.reserve(MIN_LIGHT_QUEUE);
+		unlightQueue.swap(fresh);
+	}
+	if (dLightQueue.empty() && dLightQueue.capacity() > MIN_LIGHT_QUEUE * 4) {
+		std::vector<LightRegion> fresh;
+		fresh.reserve(MIN_LIGHT_QUEUE);
+		dLightQueue.swap(fresh);
+	}
+	if (dUnlightQueue.empty() && dUnlightQueue.capacity() > MIN_LIGHT_QUEUE * 4) {
+		std::vector<UnlightUpdate> fresh;
+		fresh.reserve(MIN_LIGHT_QUEUE);
+		dUnlightQueue.swap(fresh);
+	}
+
+	// Add our updates back here
+	if (dLightQueue.size() > 0) 
+		lightQueue.insert(lightQueue.end(), dLightQueue.begin(), dLightQueue.end());
+	if (dUnlightQueue.size() > 0)
+		unlightQueue.insert(unlightQueue.end(), dUnlightQueue.begin(), dUnlightQueue.end());
+	dLightQueue.clear();
+	dUnlightQueue.clear();
 
 	return !lightQueue.empty();
 }

@@ -7,7 +7,8 @@
 
 #ifdef ONLINE_MODE_AUTHENTICATION
 #pragma once
-#include "../bpp_shared/helpers/java/java_random.h"
+#include "helpers/java/java_random.h"
+#include "helpers/concurrency.h"
 #include "BS_thread_pool.hpp"
 #include "logger.h"
 #include <cstdint>
@@ -21,14 +22,13 @@
 
 struct Authentication {
 	bool onlineMode = false;
-	std::string proxy = "http://betacraft.ee";
-	uint16_t proxyPort = 11705;
+    std::string proxy = "http://betacraft.ee:11705";
 	const std::string baseUrl = "http://www.minecraft.net/game";
 	std::string GenerateAuthHash();
 	bool IsRegisteredUsername(std::string _serverId, std::string _username);
 	std::future<bool> IsRegisteredUsernameAsync(std::string _serverId, std::string _username);
 
 private:
-	BS::thread_pool<> pool{ 2 };
+	BS::thread_pool<> pool{ ThreadAmount::ONLINE_AUTH };
 };
 #endif

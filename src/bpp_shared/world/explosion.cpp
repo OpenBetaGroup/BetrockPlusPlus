@@ -31,8 +31,8 @@
 namespace Explosion {
 
 // This function destroys the blocks but does NOT create particle effects / sounds. That is the callers responsibility.
-std::unordered_set<Int3> DoExplosion(WorldManager& _world, Entity* _exploder, Vec3 _position, float _size,
-                                     bool _doFire) {
+std::unordered_set<Int3> DoExplosion(WorldManager& _world, Entity* _exploder, Vec3 _position, float _size, bool _doFire,
+                                     bool _ignoreSpawnProtection) {
 	Java::Random rand;
 	uint8_t rayGridSize = 16;
 	std::unordered_set<Int3> destroyedBlockPositions;
@@ -82,6 +82,16 @@ std::unordered_set<Int3> DoExplosion(WorldManager& _world, Entity* _exploder, Ve
 	if (dynamic_cast<MobEntity*>(_exploder) && !Gamerule::Get<bool>(Gamerule::Id::MobGriefing))
 		destroyedBlockPositions.clear();
 
+	// Do spawn protection check
+	const int64_t radius = Gamerule::Get<int32_t>(Gamerule::Id::SpawnProtectionRadius);
+	if (radius > 0 && !_ignoreSpawnProtection) {
+		const Int3 spawn = _world.GetSpawnPoint(/*Adjust=*/false);
+		std::erase_if(destroyedBlockPositions, [&](const Int3& pos) {
+			const int64_t dx = int64_t(pos.x) - spawn.x, dz = int64_t(pos.z) - spawn.z;
+			return dx * dx + dz * dz <= radius * radius;
+		});
+	}
+
 	// Damage entities
 	auto expandedExplosionSize = _size * 2.0f;
 	double minX = MathHelper::FloorDouble(_position.x - double(expandedExplosionSize) - 1.0);
@@ -90,7 +100,7 @@ std::unordered_set<Int3> DoExplosion(WorldManager& _world, Entity* _exploder, Ve
 	double maxY = MathHelper::FloorDouble(_position.y + double(expandedExplosionSize) + 1.0);
 	double minZ = MathHelper::FloorDouble(_position.z - double(expandedExplosionSize) - 1.0);
 	double maxZ = MathHelper::FloorDouble(_position.z + double(expandedExplosionSize) + 1.0);
-	auto affectedEntities = _world.entityManager.GetEntitiesWithinAabbExcluding({ minX, minY, minZ, maxX, maxY, maxZ },
+	auto affectedEntities = _world.entityManager->GetEntitiesWithinAabbExcluding({ minX, minY, minZ, maxX, maxY, maxZ },
 	                                                                            _exploder ? _exploder->id
 	                                                                                      : EntityId(-1));
 	auto getBlockDensity = [&_world](Vec3 _explosionCenter, const AABB& _entityBox) -> double {

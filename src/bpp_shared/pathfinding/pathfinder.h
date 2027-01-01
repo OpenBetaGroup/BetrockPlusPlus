@@ -8,7 +8,6 @@
 #pragma once
 
 #include "numeric_structs.h"
-#include "world.h"
 #include <functional>
 #include <limits>
 #include <optional>
