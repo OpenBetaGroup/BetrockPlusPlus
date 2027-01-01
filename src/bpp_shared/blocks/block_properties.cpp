@@ -40,13 +40,12 @@ bool CanFallAt(WorldAccess& _world, Int3 _position) {
 }
 
 void BreakAndDropBlock(WorldManager& _world, Int3 _pos) {
-	BlockType blockType = _world.GetBlockType({ _pos.x, _pos.y, _pos.z });
-	if (blockType == BLOCK_AIR)
+	const Block block = _world.GetBlock({ _pos.x, _pos.y, _pos.z });
+	if (block.type == BLOCK_AIR)
 		return;
-	BlockMeta meta = _world.GetBlockMeta({ _pos.x, _pos.y, _pos.z });
 	_world.SetBlock({ _pos.x, _pos.y, _pos.z }, BLOCK_AIR);
 
-	std::vector<ItemStack> drops = Blocks::GetBlockDrops(blockType, meta, _world.rand);
+	std::vector<ItemStack> drops = Blocks::GetBlockDrops(block.type, block.meta, _world.rand);
 
 	for (ItemStack drop : drops) {
 		Vec3 dropPos = { double(_pos.x), double(_pos.y), double(_pos.z) };
@@ -62,13 +61,12 @@ void BreakAndDropBlock(WorldManager& _world, Int3 _pos) {
 }
 
 void BreakAndDropBlockWithChance(WorldManager& _world, Int3 _pos, float _chance) {
-	BlockType blockType = _world.GetBlockType({ _pos.x, _pos.y, _pos.z });
-	if (blockType == BLOCK_AIR)
+	const Block block = _world.GetBlock({ _pos.x, _pos.y, _pos.z });
+	if (block.type == BLOCK_AIR)
 		return;
-	BlockMeta meta = _world.GetBlockMeta({ _pos.x, _pos.y, _pos.z });
 	_world.SetBlock({ _pos.x, _pos.y, _pos.z }, BLOCK_AIR);
 
-	DropBlockItemsWithChance(_world, _pos, blockType, meta, _chance);
+	DropBlockItemsWithChance(_world, _pos, block.type, block.meta, _chance);
 }
 
 void DropBlockItemsWithChance(WorldManager& _world, Int3 _pos, BlockType _blockType, uint8_t _meta, float _chance) {
@@ -729,6 +727,7 @@ void RegisterBlockProperties() {
 		.hardness = 5.0f,
 		.lightOpacity = 0,
 		.stepSound = StepSound::Stone,
+		.isOpaqueCube = false,
 		.enableStats = false,
 	};
 
@@ -1009,6 +1008,7 @@ void RegisterBlockProperties() {
 		                                      .slipperiness = 0.98f,
 		                                      .lightOpacity = 3,
 		                                      .stepSound = StepSound::Glass,
+		                                      .isOpaqueCube = false,
 		                                      .ticksOnLoad = true };
 
 	// Snow Block

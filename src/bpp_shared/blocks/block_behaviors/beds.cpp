@@ -136,13 +136,13 @@ bool TrySpawnNightmare(WorldManager& _world, PlayerEntity& _player) {
 	Int3 headPos = _player.bedPosition;
 
 	// The bed might've been broken out from under them while they were dozing off
-	if (_world.GetBlockType(headPos) != BLOCK_BED) {
+	const Block head = _world.GetBlock(headPos);
+	if (head.type != BLOCK_BED) {
 		_player.WakeUp(/*_confirmSpawn=*/false);
 		return false;
 	}
 
-	BlockMeta headMeta = _world.GetBlockMeta(headPos);
-	auto bedDir = GetDirectionFromMeta(BLOCK_BED, headMeta);
+	auto bedDir = GetDirectionFromMeta(BLOCK_BED, head.meta);
 	Int3 footPos = headPos.WithOffset(Cardinal::Opposite(bedDir));
 	return TriggerNightmareSpawns(_world, _player, headPos, footPos);
 }
@@ -161,7 +161,8 @@ void BreakBed(WorldManager& _world, Int3 _pos) {
 	// Since we're now guaranteed to be pointing at the foot of the bed,
 	// we can continue like this
 	Int3 headPos = _pos.WithOffset(dir);
-	if (_world.GetBlockType(headPos) == BLOCK_BED && (_world.GetBlockMeta(headPos) & 0b1000)) {
+	const Block head = _world.GetBlock(headPos);
+	if (head.type == BLOCK_BED && (head.meta & 0b1000)) {
 		_world.SetBlock(headPos, BLOCK_AIR);
 	}
 	BreakAndDropBlock(_world, _pos);
@@ -192,7 +193,7 @@ void RegisterBedBehaviors() {
 		if (!_world.IsBlockNormalCube(placePos.WithOffset(Cardinal::Value::Down)) ||
 		    !_world.IsBlockNormalCube(headPos.WithOffset(Cardinal::Value::Down)))
 			return false;
-		if (!IsReplaceable(_world, placePos) || !IsReplaceable(_world, headPos))
+		if (!_world.IsAirBlock(placePos) || !_world.IsAirBlock(headPos))
 			return false;
 
 		BlockMeta meta = GetMetaFromDirection(BLOCK_BED, dir);

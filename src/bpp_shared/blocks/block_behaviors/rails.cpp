@@ -97,7 +97,7 @@ void RegisterRailBehaviors() {
 		auto newPos = CanPlace(_world, _pos, _placer, _face, _blockType, _meta);
 		if (newPos == Int3{ -1, -1, -1 })
 			return false;
-		if (!CanRailStay(_world, newPos, BLOCK_RAIL))
+		if (!_world.IsBlockNormalCube(newPos.WithOffset(Cardinal::Value::Down)))
 			return false;
 		return GenericPlace(_world, _pos, _placer, _face, _blockType, _meta);
 	};
@@ -122,7 +122,7 @@ void RegisterRailBehaviors() {
 		auto newPos = CanPlace(_world, _pos, _placer, _face, _blockType, _meta);
 		if (newPos == Int3{ -1, -1, -1 })
 			return false;
-		if (!CanRailStay(_world, newPos, BLOCK_RAIL_DETECTOR))
+		if (!_world.IsBlockNormalCube(newPos.WithOffset(Cardinal::Value::Down)))
 			return false;
 		return GenericPlace(_world, _pos, _placer, _face, _blockType, _meta);
 	};
@@ -131,9 +131,7 @@ void RegisterRailBehaviors() {
 	                                                               BlockType /*_blockId*/) -> void {
 		if (!CanRailStay(_world, _pos, BLOCK_RAIL_DETECTOR)) {
 			BreakAndDropBlock(_world, _pos);
-			return;
 		}
-		RailManager::RefreshRail(_world, _pos, BLOCK_RAIL_DETECTOR, /*_forceWrite=*/false);
 	};
 	blockBehaviors[BLOCK_RAIL_DETECTOR].onBlockAdded = [](WorldManager& _world, Int3 _pos) -> void {
 		UpdateRail(_world, _pos, BLOCK_RAIL_DETECTOR);
@@ -160,14 +158,9 @@ void RegisterRailBehaviors() {
 		auto newPos = CanPlace(_world, _pos, _placer, _face, _blockType, _meta);
 		if (newPos == Int3{ -1, -1, -1 })
 			return false;
-		if (!CanRailStay(_world, newPos, BLOCK_RAIL_POWERED))
+		if (!_world.IsBlockNormalCube(newPos.WithOffset(Cardinal::Value::Down)))
 			return false;
-		bool canPlace = GenericPlace(_world, _pos, _placer, _face, _blockType, _meta);
-		if (canPlace) {
-			RailManager::UpdateRailPower(_world, _pos, BLOCK_RAIL_POWERED);
-			return true;
-		}
-		return false;
+		return GenericPlace(_world, _pos, _placer, _face, _blockType, _meta);
 	};
 	blockBehaviors[BLOCK_RAIL_POWERED].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
 	                                                              BlockType /*_blockId*/) -> void {

@@ -341,9 +341,13 @@ void OnToolFinishMining(ItemStack* _stack, BlockType _targetBlock) {
 	}
 }
 
-void UseHoe(WorldManager& _world, ItemStack* _stack, Int3 _pos, Entity& /*_user*/, Cardinal::Value /*_face*/) {
+void UseHoe(WorldManager& _world, ItemStack* _stack, Int3 _pos, Entity& /*_user*/, Cardinal::Value _face) {
 	BlockType type = _world.GetBlockType(_pos);
 	if (type != BLOCK_GRASS && type != BLOCK_DIRT)
+		return;
+	// Grass needs air above it, and not from below. Dirt doesn't mind
+	if (type == BLOCK_GRASS &&
+	    (_face == Cardinal::Value::Down || !_world.IsAirBlock(_pos.WithOffset(Cardinal::Value::Up))))
 		return;
 	_world.SetBlock(_pos, BLOCK_FARMLAND);
 	HarmTool(_stack, 1);

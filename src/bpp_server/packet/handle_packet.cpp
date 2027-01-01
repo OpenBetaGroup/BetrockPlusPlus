@@ -589,7 +589,7 @@ void PlaceBlock(Packet::PlaceBlock& _pkt, PlayerSessionMP& _session, WorldManage
 				return;
 			}
 			bool result = function(_world, placePosition, *_session.entity, FaceDirectionToDirection(_pkt.face),
-			                       blockType, heldItem->data);
+			                       blockType, Blocks::GetPlacedMeta(blockType, heldItem->data));
 			if (result) {
 				heldItem->DecrementCount(1);
 				PacketUtilities::SendSlot(_session, 0, heldNetworkSlot, heldItem);
@@ -607,6 +607,11 @@ void PlaceBlock(Packet::PlaceBlock& _pkt, PlayerSessionMP& _session, WorldManage
 			Items::itemBehavior[heldItem->id].onBlockUse(_world, heldItem, position, *_session.entity,
 			                                             FaceDirectionToDirection(_pkt.face));
 		}
+
+		// Undo the client's guess if this was refused
+		resyncBlock(position);
+		resyncBlock(position.WithOffset(FaceDirectionToDirection(_pkt.face)));
+		PacketUtilities::SendSlot(_session, 0, heldNetworkSlot, heldItem);
 	}
 }
 

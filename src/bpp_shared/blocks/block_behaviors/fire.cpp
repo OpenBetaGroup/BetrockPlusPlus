@@ -140,6 +140,13 @@ void RegisterFireBehaviors() {
 			_world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_FIRE, 40);
 	};
 
+	blockBehaviors[BLOCK_FIRE].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
+	                                              Cardinal::Value _face, BlockType _blockType, uint8_t _meta) -> bool {
+		const Int3 target = CanPlace(_world, _pos, _placer, _face, _blockType, _meta);
+		return target != Int3{ -1, -1, -1 } && CanFireStay(_world, target) &&
+		       GenericPlace(_world, _pos, _placer, _face, _blockType, _meta);
+	};
+
 	// Update
 	blockBehaviors[BLOCK_FIRE].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos, BlockType) -> void {
 		if (!CanFireStay(_world, _pos)) {

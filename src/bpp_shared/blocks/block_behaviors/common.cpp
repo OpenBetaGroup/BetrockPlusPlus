@@ -49,9 +49,6 @@ void GenericBreak(WorldManager& _world, Int3 _pos, Entity& /*_destroyer*/) {
 Int3 CanPlace(WorldManager& _world, Int3 _pos, Entity& /*_placer*/, Cardinal::Value _face, BlockType _blockType,
               uint8_t _meta) {
 	Int3 invalid = { -1, -1, -1 };
-	if (!_world.InBounds(_pos.y))
-		return invalid;
-
 	BlockType existing = _world.GetBlockType(_pos);
 	Int3 sourceBlock = _pos.WithOffset(Cardinal::Opposite(_face));
 
@@ -69,14 +66,20 @@ Int3 CanPlace(WorldManager& _world, Int3 _pos, Entity& /*_placer*/, Cardinal::Va
 			return invalid;
 	}
 
+	if (!_world.InBounds(targetPos.y))
+		return invalid;
+
 	// Check to see if any entities overlap our block's collider
 	if (Blocks::blockProperties[_blockType].isCollidable) {
-		auto blockCollider = Blocks::blockBehaviors[_blockType].getCollider(_meta).Offset(
+		const bool whole = _blockType == BLOCK_STAIRS_WOOD || _blockType == BLOCK_STAIRS_COBBLESTONE ||
+		                   _blockType == BLOCK_PISTON || _blockType == BLOCK_PISTON_STICKY;
+		auto blockCollider = (whole ? DefaultCollider(0) : Blocks::blockBehaviors[_blockType].getCollider(_meta)).Offset(
 		    targetPos.x, targetPos.y,
 		    targetPos.z); // Block colliders are at the origin so shift to world space
 		auto entitiesInBlock = _world.entityManager->GetEntitiesWithinAabb(
 		    { double(targetPos.x), double(targetPos.y), double(targetPos.z), double(targetPos.x) + 1.0,
-		      double(targetPos.y) + 1.0, double(targetPos.z) + 1.0 });
+		      double(targetPos.y) + 1.5, // a fence is taller than its cell
+		      double(targetPos.z) + 1.0 });
 		for (auto& entity : entitiesInBlock) {
 			if (blockCollider.Intersects(entity->collider) && entity->preventEntitySpawning) {
 				return invalid;
@@ -87,6 +90,19 @@ Int3 CanPlace(WorldManager& _world, Int3 _pos, Entity& /*_placer*/, Cardinal::Va
 	return targetPos;
 }
 
+BlockMeta GetPlacedMeta(BlockType _blockType, int16_t _damage) {
+	switch (_blockType) {
+	case BLOCK_WOOL:
+	case BLOCK_LOG:
+	case BLOCK_LEAVES:
+	case BLOCK_SLAB:
+	case BLOCK_SAPLING:
+		return BlockMeta(_damage & 0xF);
+	default:
+		return 0;
+	}
+}
+
 bool GenericPlace(WorldManager& _world, Int3 _pos, Entity& _placer, Cardinal::Value _face, BlockType _blockType,
                   uint8_t _meta) {
 	Int3 placePos = CanPlace(_world, _pos, _placer, _face, _blockType, _meta);
@@ -95,6 +111,9 @@ bool GenericPlace(WorldManager& _world, Int3 _pos, Entity& _placer, Cardinal::Va
 		return false;
 
 	if (Blocks::blockProperties[_blockType].material.isSolid && placePos.y >= CHUNK_HEIGHT - 1)
+		return false;
+
+	if (_world.GetBlockType(placePos) == _blockType && _world.GetBlockMeta(placePos) == _meta)
 		return false;
 
 	_world.SetBlock(placePos, _blockType, _meta);

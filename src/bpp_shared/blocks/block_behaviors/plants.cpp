@@ -28,10 +28,11 @@
 namespace Blocks {
 
 void TryGrowTree(WorldManager& _world, Int3 _pos) {
-	if (_world.GetBlockType(_pos) != BLOCK_SAPLING)
+	const Block sapling = _world.GetBlock(_pos);
+	if (sapling.type != BLOCK_SAPLING)
 		return;
 
-	BlockMeta meta = _world.GetBlockMeta(_pos);
+	const BlockMeta meta = sapling.meta;
 
 	// Remove the sapling so it doesn't interfere with the tree
 	_world.SetBlock(_pos, BLOCK_AIR);
@@ -108,11 +109,11 @@ static float GetCropGrowthRate(WorldManager& _world, Int3 _pos) {
 	// Our own tile counts fully and neighbor tiles count for 1/4
 	for (int x = _pos.x - 1; x <= _pos.x + 1; x++) {
 		for (int z = _pos.z - 1; z <= _pos.z + 1; z++) {
-			BlockType below = _world.GetBlockType({ x, _pos.y - 1, z });
+			const Block below = _world.GetBlock({ x, _pos.y - 1, z });
 			float contribution = 0.0f;
-			if (below == BLOCK_FARMLAND) {
+			if (below.type == BLOCK_FARMLAND) {
 				contribution = 1.0f;
-				if (_world.GetBlockMeta({ x, _pos.y - 1, z }) > 0)
+				if (below.meta > 0)
 					contribution = 3.0f; // moist farmland scores triple
 
 				if (x != _pos.x || z != _pos.z)
@@ -293,7 +294,7 @@ void RegisterPlantBehaviors() {
 		auto position = CanPlace(_world, _pos, _placer, _face, _blockType, _meta);
 		if (position == Int3{ -1, -1, -1 })
 			return false;
-		BlockType belowBlock = _world.GetBlockType({ _pos.x, _pos.y - 1, _pos.z });
+		BlockType belowBlock = _world.GetBlockType(position.WithOffset(Cardinal::Value::Down));
 		bool canGrowOnBlock = belowBlock == BLOCK_FARMLAND || belowBlock == BLOCK_DIRT || belowBlock == BLOCK_GRASS;
 		if (canGrowOnBlock) {
 			return GenericPlace(_world, _pos, _placer, _face, _blockType, _meta);
@@ -310,6 +311,18 @@ void RegisterPlantBehaviors() {
 			return GenericPlace(_world, _pos, _placer, _face, _blockType, _meta);
 		}
 		return false;
+	};
+
+	// Light only matters once it's there. Double slabs don't count, a quirk of the original
+	auto onMushroomPlace = [](WorldManager& _world, Int3 _pos, Entity& _placer, Cardinal::Value _face,
+	                          BlockType _blockType, uint8_t _meta) -> bool {
+		const Int3 position = CanPlace(_world, _pos, _placer, _face, _blockType, _meta);
+		if (position == Int3{ -1, -1, -1 })
+			return false;
+		const BlockType below = _world.GetBlockType(position.WithOffset(Cardinal::Value::Down));
+		if (!blockProperties[below].isOpaqueCube || below == BLOCK_DOUBLE_SLAB)
+			return false;
+		return GenericPlace(_world, _pos, _placer, _face, _blockType, _meta);
 	};
 
 	// Dead bush
@@ -396,6 +409,22 @@ void RegisterPlantBehaviors() {
 	blockBehaviors[BLOCK_ROSE].onBlockPlaced = onPlantPlace;
 	blockBehaviors[BLOCK_SAPLING].onBlockPlaced = onPlantPlace;
 	blockBehaviors[BLOCK_TALLGRASS].onBlockPlaced = onPlantPlace;
+	blockBehaviors[BLOCK_MUSHROOM_BROWN].onBlockPlaced = onMushroomPlace;
+	blockBehaviors[BLOCK_MUSHROOM_RED].onBlockPlaced = onMushroomPlace;
+	blockBehaviors[BLOCK_CROP_WHEAT].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
+	                                                    Cardinal::Value _face, BlockType _blockType,
+	                                                    uint8_t _meta) -> bool {
+		const Int3 position = CanPlace(_world, _pos, _placer, _face, _blockType, _meta);
+		return position != Int3{ -1, -1, -1 } && CanCropsSurviveAt(_world, position) &&
+		       GenericPlace(_world, _pos, _placer, _face, _blockType, _meta);
+	};
+	blockBehaviors[BLOCK_SUGARCANE].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
+	                                                   Cardinal::Value _face, BlockType _blockType,
+	                                                   uint8_t _meta) -> bool {
+		const Int3 position = CanPlace(_world, _pos, _placer, _face, _blockType, _meta);
+		return position != Int3{ -1, -1, -1 } && CanSugarcaneSurviveAt(_world, position) &&
+		       GenericPlace(_world, _pos, _placer, _face, _blockType, _meta);
+	};
 	blockBehaviors[BLOCK_CACTUS].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
 	                                                        BlockType /*_blockId*/) -> void {
 		if (!CanCactusSurviveAt(_world, _pos))
@@ -523,15 +552,15 @@ void RegisterPlantBehaviors() {
 	};
 	blockBehaviors[BLOCK_LEAVES].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
 	                                                Cardinal::Value _face, BlockType _blockType, uint8_t _meta) -> bool {
-		// So leaves placed by players dont decay
-		return GenericPlace(_world, _pos, _placer, _face, _blockType, /*meta=*/_meta & 0b11);
+		return GenericPlace(_world, _pos, _placer, _face, _blockType, /*meta=*/(_meta & 0b11) | 8);
 	};
 	// Leaves and logs flag leaves to check for removal
 	blockBehaviors[BLOCK_LOG].onBlockRemoval = [](WorldManager& _world, Int3 _pos) -> void {
 		// Mark a 9x9 area dirty if they are leaves
 		ForEachBlockInVolume(_pos, 4, [&](Int3 _blockPos) {
-			if (_world.GetBlockType(_blockPos) == BLOCK_LEAVES) {
-				BlockMeta meta = _world.GetBlockMeta(_blockPos);
+			Block leaves = _world.GetBlock(_blockPos);
+			if (leaves.type == BLOCK_LEAVES) {
+				BlockMeta meta = leaves.meta;
 				if (!(meta & 8))
 					_world.SetBlockMeta(_blockPos, meta |= 8);
 			}
@@ -540,8 +569,9 @@ void RegisterPlantBehaviors() {
 	blockBehaviors[BLOCK_LEAVES].onBlockRemoval = [](WorldManager& _world, Int3 _pos) -> void {
 		// Mark a 3x3 area dirty if they are leaves
 		ForEachBlockInVolume(_pos, 1, [&](Int3 _blockPos) {
-			if (_world.GetBlockType(_blockPos) == BLOCK_LEAVES) {
-				BlockMeta meta = _world.GetBlockMeta(_blockPos);
+			Block leaves = _world.GetBlock(_blockPos);
+			if (leaves.type == BLOCK_LEAVES) {
+				BlockMeta meta = leaves.meta;
 				if (!(meta & 8))
 					_world.SetBlockMeta(_blockPos, meta |= 8);
 			}

@@ -156,9 +156,11 @@ void RegisterMiscBehaviors() {
 	// Fence
 	blockBehaviors[BLOCK_FENCE].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
 	                                               Cardinal::Value _face, BlockType _blockType, uint8_t _meta) -> bool {
-		const bool fenceBelow = (_world.GetBlockType(_pos.WithOffset(Cardinal::Value::Down)) == BLOCK_FENCE);
-
-		if (!fenceBelow && !_world.GetMaterial(_pos.WithOffset(Cardinal::Value::Down)).isSolid)
+		const Int3 target = CanPlace(_world, _pos, _placer, _face, _blockType, _meta);
+		if (target == Int3{ -1, -1, -1 })
+			return false;
+		const Int3 below = target.WithOffset(Cardinal::Value::Down);
+		if (_world.GetBlockType(below) != BLOCK_FENCE && !_world.GetMaterial(below).isSolid)
 			return false;
 
 		return GenericPlace(_world, _pos, _placer, _face, _blockType, _meta);
@@ -167,19 +169,14 @@ void RegisterMiscBehaviors() {
 	// Slabs
 	blockBehaviors[BLOCK_SLAB].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
 	                                              Cardinal::Value _face, BlockType _blockType, uint8_t _meta) -> bool {
-		auto sourcePos = _pos.WithOffset(Cardinal::Opposite(_face));
-		const Block source = _world.GetBlock(sourcePos);
-		if (source.type == BLOCK_SLAB && _face == Cardinal::Value::Up && source.meta == _meta) {
-			// Vanilla does this weird but this seems to match its behavior
-			auto slabPlacePos = CanPlace(_world, _pos, _placer, _face, BLOCK_SLAB, _meta);
-			if (slabPlacePos != Int3{ -1, -1, -1 }) {
-				_world.SetBlock(sourcePos, BLOCK_AIR, /*meta=*/0, /*KeepTileEntity=*/true, /*updateNeighbors=*/false);
-				bool successfulPlace = GenericPlace(_world, sourcePos, _placer, _face, BLOCK_DOUBLE_SLAB, _meta);
-				if (successfulPlace)
-					return true;
-
-				_world.SetBlock(sourcePos, BLOCK_SLAB, _meta, /*KeepTileEntity=*/true, /*updateNeighbors=*/false);
-			}
+		const Int3 target = CanPlace(_world, _pos, _placer, _face, _blockType, _meta);
+		const Int3 below = target.WithOffset(Cardinal::Value::Down);
+		if (_world.InBounds(target.y) && target.y < CHUNK_HEIGHT - 1 && _world.GetBlockType(below) == BLOCK_SLAB &&
+		    _world.GetBlockMeta(below) == _meta) {
+			_world.SetBlock(below, BLOCK_DOUBLE_SLAB, _meta);
+			if (!_world.IsAirBlock(target)) // water, or snow
+				_world.SetBlock(target, BLOCK_AIR);
+			return true;
 		}
 		return GenericPlace(_world, _pos, _placer, _face, _blockType, _meta);
 	};
@@ -191,6 +188,17 @@ void RegisterMiscBehaviors() {
 	};
 
 	// Snow
+	blockBehaviors[BLOCK_SNOW_LAYER].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
+	                                                    Cardinal::Value _face, BlockType _blockType,
+	                                                    uint8_t _meta) -> bool {
+		const Int3 target = CanPlace(_world, _pos, _placer, _face, _blockType, _meta);
+		if (target == Int3{ -1, -1, -1 })
+			return false;
+		const BlockType below = _world.GetBlockType(target.WithOffset(Cardinal::Value::Down));
+		if (!blockProperties[below].isOpaqueCube || !blockProperties[below].material.isSolid)
+			return false;
+		return GenericPlace(_world, _pos, _placer, _face, _blockType, _meta);
+	};
 	blockBehaviors[BLOCK_SNOW_LAYER].onBlockDestroyedByPlayer = [](WorldManager& _world, Int3 _pos,
 	                                                               Entity& /*_destroyer*/) {
 		// Snow drops itself when broken with a shovel
@@ -237,8 +245,8 @@ void RegisterMiscBehaviors() {
 	auto onPumpkinPlace = [](WorldManager& _world, Int3 _pos, Entity& _placer, Cardinal::Value _face,
 	                         BlockType _blockType, uint8_t /*_meta*/) -> bool {
 		int meta[] = { 2, 3, 0, 1 };
-		auto belowBlockMaterial = _world.GetMaterial({ _pos.x, _pos.y - 1, _pos.z });
-		if (!belowBlockMaterial.isOpaque)
+		const Int3 target = CanPlace(_world, _pos, _placer, _face, _blockType, 0);
+		if (target == Int3{ -1, -1, -1 } || !_world.IsBlockNormalCube(target.WithOffset(Cardinal::Value::Down)))
 			return false;
 		return GenericPlace(_world, _pos, _placer, _face, _blockType, meta[GetDirectionFromYaw(_placer.rotationYaw, 4)]);
 	};
@@ -357,12 +365,12 @@ void RegisterMiscBehaviors() {
 		static constexpr std::array<Cardinal::Value, 4> CHECK_ORDER = { Cardinal::Value::North, Cardinal::Value::South,
 			                                                            Cardinal::Value::West, Cardinal::Value::East };
 
-		if (Cardinal::IsHorizontal(_face) && IsSupported(_world, _pos, _face)) {
+		if (targetPos == _pos && Cardinal::IsHorizontal(_face) && IsSupported(_world, _pos, _face)) {
 			return GenericPlace(_world, _pos, _placer, _face, _blockType, GetMetaFromDirection(BLOCK_LADDER, _face));
 		}
 
 		for (Cardinal::Value dir : CHECK_ORDER) {
-			if (IsSupported(_world, _pos, dir)) {
+			if (IsSupported(_world, targetPos, dir)) {
 				return GenericPlace(_world, _pos, _placer, _face, _blockType, GetMetaFromDirection(BLOCK_LADDER, dir));
 			}
 		}
@@ -384,7 +392,10 @@ void RegisterMiscBehaviors() {
 	                                                   uint8_t _meta) -> bool {
 		if (!IsWallSignSupported(_world, _pos, _meta))
 			return false;
-		return GenericPlace(_world, _pos, _placer, _face, _blockType, _meta);
+		if (CanPlace(_world, _pos, _placer, _face, _blockType, _meta) == Int3{ -1, -1, -1 })
+			return false;
+		_world.SetBlock(_pos, _blockType, _meta);
+		return true;
 	};
 
 	blockBehaviors[BLOCK_SIGN_WALL].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
@@ -407,7 +418,10 @@ void RegisterMiscBehaviors() {
 	                                                       uint8_t _meta) -> bool {
 		if (!IsStandingSignSupported(_world, _pos))
 			return false;
-		return GenericPlace(_world, _pos, _placer, _face, _blockType, _meta);
+		if (CanPlace(_world, _pos, _placer, _face, _blockType, _meta) == Int3{ -1, -1, -1 })
+			return false;
+		_world.SetBlock(_pos, _blockType, _meta);
+		return true;
 	};
 	blockBehaviors[BLOCK_SIGN_STANDING].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
 	                                                               BlockType /*_blockId*/) -> void {

@@ -365,6 +365,8 @@ void RegisterRedstoneBehaviors() {
 		return PlaceTorchLike(_world, _pos, _placer, _face, _blockType);
 	};
 
+	blockBehaviors[BLOCK_REDSTONE_TORCH_OFF].onBlockPlaced = blockBehaviors[BLOCK_REDSTONE_TORCH_ON].onBlockPlaced;
+
 	blockBehaviors[BLOCK_REDSTONE_TORCH_ON].onBlockAdded = [](WorldManager& _world, Int3 _pos) -> void {
 		const auto currentFace = GetDirectionFromMeta(BLOCK_REDSTONE_TORCH_ON, _world.GetBlockMeta(_pos));
 		if (CanTorchAttachTo(_world, _pos, currentFace))
@@ -699,9 +701,10 @@ void RegisterRedstoneBehaviors() {
 	blockBehaviors[BLOCK_PRESSURE_PLATE_WOOD].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
 	                                                             Cardinal::Value _face, BlockType _blockType,
 	                                                             uint8_t _meta) -> bool {
-		if (!CanRedstoneComponentStay(_world, _pos) || !GenericPlace(_world, _pos, _placer, _face, _blockType, _meta))
+		const Int3 target = CanPlace(_world, _pos, _placer, _face, _blockType, _meta);
+		if (target == Int3{ -1, -1, -1 } || !CanRedstoneComponentStay(_world, target))
 			return false;
-		return true;
+		return GenericPlace(_world, _pos, _placer, _face, _blockType, _meta);
 	};
 
 	blockBehaviors[BLOCK_PRESSURE_PLATE_WOOD].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
@@ -737,9 +740,10 @@ void RegisterRedstoneBehaviors() {
 	blockBehaviors[BLOCK_PRESSURE_PLATE_STONE].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
 	                                                              Cardinal::Value _face, BlockType _blockType,
 	                                                              uint8_t _meta) -> bool {
-		if (!CanRedstoneComponentStay(_world, _pos) || !GenericPlace(_world, _pos, _placer, _face, _blockType, _meta))
+		const Int3 target = CanPlace(_world, _pos, _placer, _face, _blockType, _meta);
+		if (target == Int3{ -1, -1, -1 } || !CanRedstoneComponentStay(_world, target))
 			return false;
-		return true;
+		return GenericPlace(_world, _pos, _placer, _face, _blockType, _meta);
 	};
 
 	blockBehaviors[BLOCK_PRESSURE_PLATE_STONE].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,

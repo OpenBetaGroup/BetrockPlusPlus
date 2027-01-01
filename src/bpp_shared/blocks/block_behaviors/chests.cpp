@@ -35,11 +35,14 @@ static bool CanPlaceChest(WorldManager& _world, Int3 _pos) {
 		return false;
 	};
 
+	int neighbors = 0;
 	for (auto& dir : directions) {
-		if (isDoubleChest(_pos.WithOffset(dir)))
+		const Int3 neighbor = _pos.WithOffset(dir);
+		if (isDoubleChest(neighbor))
 			return false;
+		neighbors += _world.GetBlockType(neighbor) == BLOCK_CHEST ? 1 : 0;
 	}
-	return true;
+	return neighbors < 2; // it can't join two single ones either
 }
 
 bool CanOpenChest(WorldManager& _world, Int3 _pos) {
@@ -82,7 +85,8 @@ void RegisterChestBehaviors() {
 	// Chest
 	blockBehaviors[BLOCK_CHEST].onBlockPlaced = [](WorldManager& _world, Int3 _pos, Entity& _placer,
 	                                               Cardinal::Value _face, BlockType _blockType, uint8_t _meta) -> bool {
-		if (!CanPlaceChest(_world, _pos))
+		const Int3 target = CanPlace(_world, _pos, _placer, _face, _blockType, _meta);
+		if (target == Int3{ -1, -1, -1 } || !CanPlaceChest(_world, target))
 			return false;
 		return GenericPlace(_world, _pos, _placer, _face, _blockType, _meta);
 	};
