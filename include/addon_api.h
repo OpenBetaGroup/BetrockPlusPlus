@@ -16,8 +16,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define ADDON_API_VERSION 7
-#define ADDON_API_VERSION 7
+#define ADDON_API_VERSION 8
 
 typedef struct bp_api bp_api;
 typedef struct bp_player bp_player;
