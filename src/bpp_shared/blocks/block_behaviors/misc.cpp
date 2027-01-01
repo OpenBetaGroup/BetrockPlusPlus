@@ -43,10 +43,6 @@ static void IgniteTnt(WorldManager& _world, Int3 _pos, int _fuse = 80) {
 	_world.entityManager->AddEntity(tnt);
 }
 
-static int GetDirectionFromYaw(float _yaw, int _directionCount) {
-	return MathHelper::FloorDouble((_yaw * _directionCount / 360.0f) + 0.5f) & 3;
-}
-
 static bool EatCake(WorldManager& _world, Int3 _pos, PlayerSession* _triggeringSession) {
 	if (!_triggeringSession || !_triggeringSession->entity)
 		return false;

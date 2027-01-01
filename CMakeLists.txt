@@ -241,6 +241,8 @@ set(SHARED_SOURCES
     src/bpp_shared/entities/entity_ghast.cpp
 
     # NBT
+    src/bpp_shared/nbt/nbt.cpp
+    src/bpp_shared/nbt/nbt_tag.cpp
     src/bpp_shared/nbt/nbt_textifier.cpp
 
     # World

@@ -8,11 +8,16 @@
 #pragma once
 #include "blocks/block_behaviors.h"
 #include "direction.h"
+#include "helpers/java/java_math.h"
 #include "numeric_structs.h"
 
 class WorldManager;
 
 namespace Blocks {
+
+inline int GetDirectionFromYaw(float _yaw, int _directionCount) {
+	return MathHelper::FloorDouble((_yaw * _directionCount / 360.0f) + 0.5f) & 3;
+}
 
 void RegisterFluidBehaviors();
 void RegisterRailBehaviors();

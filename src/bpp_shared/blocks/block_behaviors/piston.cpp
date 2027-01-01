@@ -28,10 +28,6 @@ namespace Blocks {
 
 static constexpr int MAX_PUSH_COUNT = 12;
 
-static int GetDirectionFromYaw(float _yaw, int _directionCount) {
-	return MathHelper::FloorDouble((_yaw * _directionCount / 360.0f) + 0.5f) & 3;
-}
-
 static Int3 GetDirectionVectorFromMeta(uint8_t _meta) {
 	auto orientation = _meta & 7;
 	Int3 lut[6] = { { 0, -1, 0 }, { 0, 1, 0 }, { 0, 0, -1 }, { 0, 0, 1 }, { -1, 0, 0 }, { 1, 0, 0 } };

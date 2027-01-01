@@ -67,52 +67,27 @@ struct Tag {
 	// Container values
 	
 	// Constructors
-	Tag() {} // Use never, ideally.
-	Tag(TagType _type, std::string _name = {}) {
-		name = std::move(_name);
-		// Keep the variant in step with the type
-		switch (_type) {
-		case TAG_END: value.emplace<std::monostate>(); break;
-		case TAG_BYTE: value.emplace<int8_t>(); break;
-		case TAG_SHORT: value.emplace<int16_t>(); break;
-		case TAG_INT: value.emplace<int32_t>(); break;
-		case TAG_LONG: value.emplace<int64_t>(); break;
-		case TAG_FLOAT: value.emplace<float>(); break;
-		case TAG_DOUBLE: value.emplace<double>(); break;
-		case TAG_STRING: value.emplace<std::string>(); break;
-		case TAG_BYTEARRAY: value.emplace<TagByteArray>(); break;
-		case TAG_INTARRAY: value.emplace<TagIntArray>(); break;
-		case TAG_LIST: value.emplace<TagList>(); break;
-		case TAG_COMPOUND: value.emplace<TagCompound>(); break;
-		}
-	}
+	Tag(); // Use never, ideally.
+	// Defined in nbt_tag.cpp so the variant's copy/move/destroy code is only compiled once
+	Tag(const Tag&);
+	Tag(Tag&&) noexcept;
+	Tag& operator=(const Tag&);
+	Tag& operator=(Tag&&) noexcept;
+	~Tag();
+	Tag(TagType _type, std::string _name = {});
 	// List init
-	Tag(TagType _type, TagType _listType, std::string _name = {}) : name(std::move(_name)) {
-		if (_type != TAG_LIST)
-			throw std::invalid_argument("Only TAG_LIST takes an element type");
-		value.emplace<TagList>().type = _listType;
-	}
+	Tag(TagType _type, TagType _listType, std::string _name = {});
 	// Regular tag init
-	Tag(bool _value, std::string _name = {})
-		: name(std::move(_name)), value(int8_t(_value)) {}
-	Tag(int8_t _value, std::string _name = {})
-		: name(std::move(_name)), value(_value) {}
-	Tag(int16_t _value, std::string _name = {})
-		: name(std::move(_name)), value(_value) {}
-	Tag(int32_t _value, std::string _name = {})
-		: name(std::move(_name)), value(_value) {}
-	Tag(int64_t _value, std::string _name = {})
-		: name(std::move(_name)), value(_value) {}
-	Tag(float _value, std::string _name = {})
-		: name(std::move(_name)), value(_value) {}
-	Tag(double _value, std::string _name = {})
-		: name(std::move(_name)), value(_value) {}
-	Tag(std::string _value, std::string _name = {})
-		: name(std::move(_name)), value(std::move(_value)) {}
-	Tag(std::vector<int8_t> _value, std::string _name = {})
-		: name(std::move(_name)), value(std::move(_value)) {}
-	Tag(std::vector<int32_t> _value, std::string _name = {})
-		: name(std::move(_name)), value(std::move(_value)) {}
+	Tag(bool _value, std::string _name = {});
+	Tag(int8_t _value, std::string _name = {});
+	Tag(int16_t _value, std::string _name = {});
+	Tag(int32_t _value, std::string _name = {});
+	Tag(int64_t _value, std::string _name = {});
+	Tag(float _value, std::string _name = {});
+	Tag(double _value, std::string _name = {});
+	Tag(std::string _value, std::string _name = {});
+	Tag(std::vector<int8_t> _value, std::string _name = {});
+	Tag(std::vector<int32_t> _value, std::string _name = {});
 
 	// NBT has no bool, it's a byte. A template so that string literals can't decay into it
 	template <std::same_as<bool> T>
@@ -125,14 +100,14 @@ struct Tag {
 	Tag(T, std::string = {}) = delete;
 
 	// Typed value setter
-	void SetValue(bool _value)  { value = int8_t(_value); }
-	void SetValue(int8_t _value)  { value = _value; }
-	void SetValue(int16_t _value) { value = _value; }
-	void SetValue(int32_t _value) { value = _value; }
-	void SetValue(int64_t _value) { value = _value; }
-	void SetValue(float _value)   { value = _value; }
-	void SetValue(double _value)  { value = _value; }
-	void SetValue(std::string _value) { value = std::move(_value); }
+	void SetValue(bool _value);
+	void SetValue(int8_t _value);
+	void SetValue(int16_t _value);
+	void SetValue(int32_t _value);
+	void SetValue(int64_t _value);
+	void SetValue(float _value);
+	void SetValue(double _value);
+	void SetValue(std::string _value);
 
 	bool IsMissing() const {
 		return std::holds_alternative<std::monostate>(value);
@@ -202,85 +177,14 @@ struct Tag {
 		return GetCompound().contains(_key);
 	}
 
-	const Tag& Get(const std::string& _key) const {
-		static const Tag missing(TAG_END);
-		const auto& items = GetCompound();
-		auto it = items.find(_key);
-		return it == items.end() ? missing : it->second;
-	}
+	const Tag& Get(const std::string& _key) const;
 	
-	Tag& Set(const std::string& _key, Tag _value) {
-		auto& items = GetCompound();
-		_value.name = _key;
-		items.insert_or_assign(_key, std::move(_value));
-		return items[_key];
-	}
+	Tag& Set(const std::string& _key, Tag _value);
 
-	bool Matches(const Tag& _pattern) const {
-		if (GetType() != _pattern.GetType())
-			return false;
-
-		switch (GetType()) {
-		case TAG_END:
-			return true;
-		case TAG_BYTE:
-			return GetByte() == _pattern.GetByte();
-		case TAG_SHORT:
-			return GetShort() == _pattern.GetShort();
-		case TAG_INT:
-			return GetInt() == _pattern.GetInt();
-		case TAG_LONG:
-			return GetLong() == _pattern.GetLong();
-		case TAG_FLOAT:
-			return GetFloat() == _pattern.GetFloat();
-		case TAG_DOUBLE:
-			return GetDouble() == _pattern.GetDouble();
-		case TAG_STRING:
-			return GetString() == _pattern.GetString();
-		case TAG_BYTEARRAY:
-			return GetByteArray() == _pattern.GetByteArray();
-		case TAG_INTARRAY:
-			return GetIntArray() == _pattern.GetIntArray();
-		case TAG_COMPOUND: {
-			const auto& patternCompound = _pattern.GetCompound();
-			const auto& compound = GetCompound();
-			for (const auto& [key, pattern] : patternCompound) {
-				auto found = compound.find(key);
-				if (found == compound.end() || !found->second.Matches(pattern))
-					return false;
-			}
-			return true;
-		}
-		case TAG_LIST: {
-			const auto& patternList = _pattern.GetList().entries;
-			const auto& list = GetList().entries;
-			if (patternList.empty())
-				return list.empty();
-			for (const auto& pattern : patternList) {
-				bool found = false;
-
-				for (const auto& actual : list) {
-					if (actual.Matches(pattern)) {
-						found = true;
-						break;
-					}
-				}
-				if (!found)
-					return false;
-			}
-			return true;
-		}
-		}
-		return false;
-	}
+	bool Matches(const Tag& _pattern) const;
 
 private:
-	void Expect(TagType _t) const {
-		if (GetType() != _t) {
-			Logger::Error << "Unexpected NBT type in getter! '" << int(GetType()) << "'. Expected: '" << int(_t) << "'\n";
-			throw std::runtime_error("Unexpected NBT type!");
-		}
-	}
+	void Expect(TagType _t) const;
 };
 
 // Ensures that std::variant and our TagType enum match up
