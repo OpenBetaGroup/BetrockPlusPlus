@@ -565,6 +565,14 @@ target_precompile_headers(BetrockPlusPlus PRIVATE
     <cmath>
     <chrono>
     <optional>
+    <filesystem>
+    <functional>
+    <variant>
+    <mutex>
+    <unordered_set>
+    <deque>
+    <span>
+    <glm/glm.hpp>
     "${PROJECT_SOURCE_DIR}/include/BS_thread_pool.hpp"
 )
 
