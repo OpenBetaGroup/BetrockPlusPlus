@@ -120,7 +120,9 @@ void ChatMessage(Packet::ChatMessage& _pkt, PlayerSessionMP& _session,
 		++_session.recentChatMessageCount;
 
 	{
-		bp_player_chat_event event{ .player = reinterpret_cast<bp_player*>(&_session), .message = _pkt.message.c_str(), .cancel = false };
+		bp_player_chat_event event{ .player = reinterpret_cast<bp_player*>(&_session),
+			                        .message = _pkt.message.c_str(),
+			                        .cancel = false };
 		_server.GetAddonManager().Broadcast(&bp_addon_events::playerChat, event);
 
 		if (event.cancel)
@@ -340,6 +342,9 @@ void MineBlock(Packet::MineBlock& _pkt, PlayerSessionMP& _session, WorldManager&
 		//TODO: Extract common bp_block_use_event and bp_block_break_event code to some helper
 		ItemStack* heldItem = _session.inventory.GetHeldItem();
 
+		// Pin the hotbar slot this break started with
+		const int heldNetworkSlot = _session.inventory.activeHotbarSlot + 36;
+
 		bp_block_break_event event{ .player = reinterpret_cast<bp_player*>(&_session),
 			                        .world = reinterpret_cast<bp_world*>(&_world),
 			                        .tool = AddonHelper::ToBpStack(heldItem),
@@ -349,12 +354,13 @@ void MineBlock(Packet::MineBlock& _pkt, PlayerSessionMP& _session, WorldManager&
 
 		const auto oldItem = heldItem ? *heldItem : ItemStack{};
 
-		AddonHelper::FromBpStack(heldItem, event.tool);
-
 		_server.GetAddonManager().Broadcast(&bp_addon_events::blockBreak, event);
 
+		// Apply any change the addon made to the tool after the broadcast
+		AddonHelper::FromBpStack(heldItem, event.tool);
+
 		if (heldItem && *heldItem != oldItem) {
-			PacketUtilities::SendSlot(_session, 0, _session.inventory.activeHotbarSlot + 36, heldItem);
+			PacketUtilities::SendSlot(_session, 0, heldNetworkSlot, heldItem);
 		}
 
 		// Resync if we missed our break
@@ -406,6 +412,9 @@ void PlaceBlock(Packet::PlaceBlock& _pkt, PlayerSessionMP& _session, WorldManage
 
 	ItemStack* heldItem = _session.inventory.GetHeldItem();
 
+	// Snapshot the hotbar slot this action started with
+	const int heldNetworkSlot = _session.inventory.activeHotbarSlot + 36;
+
 	{
 		bp_block_use_event event{ .player = reinterpret_cast<bp_player*>(&_session),
 			                      .world = reinterpret_cast<bp_world*>(&_world),
@@ -418,8 +427,11 @@ void PlaceBlock(Packet::PlaceBlock& _pkt, PlayerSessionMP& _session, WorldManage
 
 		_server.GetAddonManager().Broadcast(&bp_addon_events::blockUse, event);
 
+		// Apply any change the addon made to the held item, after the broadcast
+		AddonHelper::FromBpStack(heldItem, event.heldItem);
+
 		if (heldItem && *heldItem != oldItem) {
-			PacketUtilities::SendSlot(_session, 0, _session.inventory.activeHotbarSlot + 36, heldItem);
+			PacketUtilities::SendSlot(_session, 0, heldNetworkSlot, heldItem);
 		}
 
 		if (event.cancel) {
@@ -467,7 +479,7 @@ void PlaceBlock(Packet::PlaceBlock& _pkt, PlayerSessionMP& _session, WorldManage
 		if (!IsValidActionInSpawnRadius(_session, _server, target, _world, 1)) {
 			resyncBlock(position);
 			resyncBlock(target);
-			PacketUtilities::SendSlot(_session, 0, _session.inventory.activeHotbarSlot + 36, heldItem);
+			PacketUtilities::SendSlot(_session, 0, heldNetworkSlot, heldItem);
 			return;
 		}
 	}
@@ -486,7 +498,7 @@ void PlaceBlock(Packet::PlaceBlock& _pkt, PlayerSessionMP& _session, WorldManage
 		AddonHelper::FromBpStack(heldItem, event.item);
 
 		if (event.cancel || (heldItem && *heldItem != oldItem)) {
-			PacketUtilities::SendSlot(_session, 0, _session.inventory.activeHotbarSlot + 36, heldItem);
+			PacketUtilities::SendSlot(_session, 0, heldNetworkSlot, heldItem);
 		}
 
 		if (event.cancel)
@@ -539,8 +551,9 @@ void PlaceBlock(Packet::PlaceBlock& _pkt, PlayerSessionMP& _session, WorldManage
 			resyncBlock(position);
 			resyncBlock(placePosition);
 
-			ItemStack* now = _session.inventory.GetHeldItem();
-			PacketUtilities::SendSlot(_session, 0, _session.inventory.activeHotbarSlot + 36, now);
+			// Resync the slot the action started with, to stay consistent with the
+			// DecrementCount below even if an addon changed the active slot.
+			PacketUtilities::SendSlot(_session, 0, heldNetworkSlot, heldItem);
 		};
 
 		if (heldItem->id.value < BLOCK_AIR || heldItem->id.value >= Items::Id::SHOVEL_IRON) {
@@ -579,7 +592,7 @@ void PlaceBlock(Packet::PlaceBlock& _pkt, PlayerSessionMP& _session, WorldManage
 			                       blockId, heldItem->data);
 			if (result) {
 				heldItem->DecrementCount(1);
-				PacketUtilities::SendSlot(_session, 0, _session.inventory.activeHotbarSlot + 36, heldItem);
+				PacketUtilities::SendSlot(_session, 0, heldNetworkSlot, heldItem);
 			}
 		}
 
@@ -828,9 +841,9 @@ void PlayerAction(Packet::PlayerAction& _pkt, PlayerSessionMP& _session, EntityT
 }
 
 void Respawn(Packet::Respawn& /*_pkt*/, PlayerSessionMP& _session, Server& _server) {
-	// Don't respawn a player if they aren't dead
 	if (_session.entity && !_session.entity->isDead)
 		return;
+	Logger::Info << "Respawned Player " << _session.username << "!\n";
 
 	constexpr Dimension TARGET_DIM = Dimension::Overworld;
 	const bool changingDim = _session.dimension != TARGET_DIM;
@@ -839,7 +852,7 @@ void Respawn(Packet::Respawn& /*_pkt*/, PlayerSessionMP& _session, Server& _serv
 	auto oldWorld = _server.GetWorldForDimension(_session.dimension);
 	oldWorld->entityManager->RemoveEntity(_session.entity->id);
 	if (auto entity = _session.GetEntityAsMPEntity())
-    	entity->session = &_session;
+		entity->session = &_session;
 
 	auto newEntity = std::make_shared<EntityMPPlayer>(std::string(_session.username.begin(), _session.username.end()));
 	newEntity->session = &_session;
@@ -851,7 +864,7 @@ void Respawn(Packet::Respawn& /*_pkt*/, PlayerSessionMP& _session, Server& _serv
 	_server.ResetDimensionState(_session, TARGET_DIM);
 	if (!changingDim) {
 		// We are in the overworld but need the respawning screen to stay
-		// The java client will only show the loading terrain screen if the 
+		// The java client will only show the loading terrain screen if the
 		// Source dim and target dim are different
 		// Pain in my ass -Aids
 		Packet::Respawn pkt;
@@ -865,7 +878,8 @@ void Respawn(Packet::Respawn& /*_pkt*/, PlayerSessionMP& _session, Server& _serv
 
 	auto world = _server.GetWorldForDimension(TARGET_DIM);
 	Int3 spawn = {};
-	spawn = _session.entity->hasBedSpawn ? _session.entity->spawnPosition : world->GetSpawnPoint(/*Random Adjust=*/true);
+	spawn = _session.entity->hasBedSpawn ? _session.entity->spawnPosition
+	                                     : world->GetSpawnPoint(/*Random Adjust=*/true);
 	Vec3 spawnLocation = { double(spawn.x) + 0.5, double(CHUNK_HEIGHT) * 4.0, double(spawn.z) + 0.5 };
 	_session.pendingRespawn = true;
 
@@ -897,7 +911,7 @@ void UpdateSign(Packet::UpdateSign& _pkt, PlayerSessionMP& /*_session*/, WorldMa
 	if (blockId != BLOCK_SIGN_STANDING && blockId != BLOCK_SIGN_WALL)
 		return;
 
-		// sanitize in place the same packet is relayed to the viewers below
+	// sanitize in place the same packet is relayed to the viewers below
 	for (auto& line : _pkt.lines)
 		line = TileEntitySign::SanitizeLine(line);
 
