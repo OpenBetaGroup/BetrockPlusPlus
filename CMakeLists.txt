@@ -484,6 +484,7 @@ if(NOT replxx_FOUND)
         GIT_SHALLOW    TRUE
     )
     FetchContent_MakeAvailable(replxx)
+    set_target_properties(replxx PROPERTIES UNITY_BUILD OFF)
 endif()
 target_link_libraries(BetrockPlusPlus PRIVATE replxx::replxx)
 endif()
