@@ -120,6 +120,16 @@ void WorldManager::SeedChunkLighting(Int32_2 _pos, Lighter& _lighter) {
 					                          : LightLookup(*this, _lighter, { nx >> 4, nz >> 4 });
 					if (!nchunk)
 						continue;
+					// This fixes a dumb edge cases with not full opaque blocks like leaves and water
+					// Water under an overhang next to water exposed to open air would previously fail to spread
+					// its light sideways to the water under the overhang, so this fixes it
+					for (int y = thisH - 1; y >= 0; --y) {
+						const int ours = chunk->GetSkyLight({ x, uint8_t(y), z });
+						if (ours <= 1)
+							break;
+						if (nchunk->GetSkyLight({ uint8_t(nx & 15), uint8_t(y), uint8_t(nz & 15) }) < ours - 1)
+							_lighter.ScheduleLightUpdate({ nx, y, nz }, LightType::Sky);
+					}
 					int neighborH = nchunk->GetHeightValue({ uint8_t(nx & 15), uint8_t(nz & 15) });
 					if (neighborH == thisH)
 						continue;
@@ -151,6 +161,9 @@ void WorldManager::PropagateChunkLightBorders(Int32_2 _cpos, Lighter& _lighter) 
 	const Cardinal::Value dirs[4] = { Cardinal::Value::West, Cardinal::Value::East, Cardinal::Value::North,
 		                              Cardinal::Value::South };
 	const Int32_2 bpos = _cpos * CHUNK_WIDTH;
+	const Chunk* chunk = LightLookup(*this, _lighter, _cpos);
+	if (!chunk)
+		return;
 	for (auto dir : dirs) {
 		Chunk* neighborChunk = LightLookup(*this, _lighter, _cpos.WithOffset(dir));
 		if (!neighborChunk)
@@ -196,6 +209,11 @@ void WorldManager::PropagateChunkLightBorders(Int32_2 _cpos, Lighter& _lighter) 
 					_lighter.ScheduleLightUpdate({ bpos.x + lx, y, bpos.z + lz }, LightType::Block);
 				if (neighborChunk->GetSkyLight(lightUpdatePos) > 0 && dimension->hasSky)
 					_lighter.ScheduleLightUpdate({ bpos.x + lx, y, bpos.z + lz }, LightType::Sky);
+
+				// Can we spread our light to our neighboring chunk?
+				const Int3 outside = Int3{ bpos.x + lx, y, bpos.z + lz }.WithOffset(dir);
+				if (neighborChunk->GetBlockLight(lightUpdatePos) + 1 < chunk->GetBlockLight({ uint8_t(lx), y, uint8_t(lz) }))
+					_lighter.ScheduleLightUpdate(outside, LightType::Block);
 			}
 		}
 	}

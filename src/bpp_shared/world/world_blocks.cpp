@@ -185,8 +185,9 @@ void WorldManager::SetBlock(const Int3 _wpos, const BlockType _blockType, const 
 					lightManager->ScheduleUnlightUpdate({ pos.x, sy, pos.z }, LightType::Sky, chunk->GetSkyLight({localXz.x, uint8_t(sy), localXz.z}));
 				}
 			} else if (newHeight < oldHeight) {
-				// Height fell
-				for (int sy = newHeight; sy < oldHeight; ++sy)
+				// Start below our new height to catch edge cases where our top block already has its correct lighting,
+				// But the block below it does not
+				for (int sy = newHeight - 1; sy < oldHeight; ++sy)
 					lightManager->ScheduleLightUpdate({ pos.x, sy, pos.z }, LightType::Sky);
 			}
 		} else {
@@ -356,11 +357,38 @@ void WorldManager::FillVolume(Int3 _posA, Int3 _posB, BlockType _type, uint8_t _
 			                         }),
 			          tes.end());
 
+			// Unlight the outside of the box first
+			for (int x = x0; x <= x1; x++)
+				for (int z = z0; z <= z1; z++) {
+					const int wx = baseX + x, wz = baseZ + z;
+					const bool side = wx == mn.x || wx == mx.x || wz == mn.z || wz == mx.z;
+					for (int y = mn.y; y <= mx.y; y++) {
+						const int oldLight = chunk->GetBlockLight({ uint8_t(x), uint8_t(y), uint8_t(z) });
+						if (oldLight > emission && (side || y == mn.y || y == mx.y)) {
+							lightManager->ScheduleUnlightUpdate({ wx, y, wz }, LightType::Block, oldLight);
+							lightManager->ScheduleLightUpdate({ wx, y, wz }, LightType::Block);
+						}
+					}
+				}
+
 			// Light. Whatever was in the box before is meaningless now, so set what the new block implies
 			chunk->FillBlockLightRegion({ x0, mn.y, z0 }, { x1, mx.y, z1 }, emission);
 			for (int x = x0; x <= x1; x++)
-				for (int z = z0; z <= z1; z++)
-					chunk->RecalculateSkyLightColumn({ uint8_t(x), uint8_t(z) });
+				for (int z = z0; z <= z1; z++) {
+					const UInt8_2 column{ uint8_t(x), uint8_t(z) };
+					uint8_t oldSky[CHUNK_HEIGHT] = {};
+					for (int y = 0; y <= mx.y; y++)
+						oldSky[y] = chunk->GetSkyLight({ column.x, uint8_t(y), column.z });
+					chunk->RecalculateSkyLightColumn(column);
+					if (!dimension->hasSky)
+						continue;
+					// Same for the sky light, which can also change below the box
+					for (int y = 0; y <= mx.y; y++)
+						if (chunk->GetSkyLight({ column.x, uint8_t(y), column.z }) < oldSky[y]) {
+							lightManager->ScheduleUnlightUpdate({ baseX + x, y, baseZ + z }, LightType::Sky, oldSky[y]);
+							lightManager->ScheduleLightUpdate({ baseX + x, y, baseZ + z }, LightType::Sky);
+						}
+				}
 			chunk->Compact();
 			chunk->isModified = true;
 

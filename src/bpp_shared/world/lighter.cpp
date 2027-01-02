@@ -136,6 +136,11 @@ void Lighter::PropagateLightAt(int _x, int _y, int _z, LightType _type, WorldMan
 		MarkTouched(cx, cz);
 	} else {
 		int emitted = Blocks::blockProperties[blockType].lightEmission;
+		// When we are working within a specific job region, we don't want to treat emmitters in chunks that haven't been lit
+		// yet as as actual emmitters. Their light could try and spill into chunks that don't exist yet, so skip them
+		// They will be properly lit later
+		if (jobRegion && chunk->state.load(std::memory_order_acquire) < ChunkState::Lighting)
+			emitted = 0;
 		if (opacity < 15) {
 			newVal = std::max<int>(emitted, scanBest() - opacity);
 		} else {
