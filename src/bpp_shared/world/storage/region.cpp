@@ -431,12 +431,17 @@ std::shared_ptr<Chunk> Region::DecodeDecompressedNbtData(std::vector<uint8_t>& _
 						continue;
 					const unsigned shift = (ly & 1) ? 4u : 0u;
 					sub.SetBlock(li, { thisBlock, uint8_t((uint8_t(dataIn[idx / 2]) >> shift) & 0xF) });
-					sub.SetBlockLight(li, uint8_t((uint8_t(blightIn[idx / 2]) >> shift) & 0xF));
-					sub.SetSkyLight(li, uint8_t((uint8_t(skyIn[idx / 2]) >> shift) & 0xF));
+					sub.SetBlockLight(li, chunk->refreshLighting ? 0 : uint8_t((uint8_t(blightIn[idx / 2]) >> shift) & 0xF));
+					sub.SetSkyLight(li, chunk->refreshLighting ? 0 : uint8_t((uint8_t(skyIn[idx / 2]) >> shift) & 0xF));
 				}
 			}
 		}
 		chunk->TryToCompactSubChunk(s);
+	}
+
+	// Rebuild our heightmap just incase
+	if (chunk->refreshLighting) {
+		chunk->GenerateSkylightMap();
 	}
 
 	// Load our entities
