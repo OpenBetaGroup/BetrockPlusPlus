@@ -22,6 +22,9 @@
 
 namespace Blocks {
 
+// Same in every dimension
+static constexpr int LAVA_TICK_RATE = 30;
+
 static bool IsBurningMaterial(WorldManager& _world, Int3 _pos) {
 	switch (_world.GetMaterial(_pos).type) {
 	case MaterialType::Wood:
@@ -369,16 +372,11 @@ void RegisterFluidBehaviors() {
 	blockBehaviors[BLOCK_LAVA_FLOWING].onBlockAdded = [](WorldManager& _world, Int3 _pos) -> void {
 		// Schedule ourselves for an update
 		if (_world.tickScheduler)
-			_world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_LAVA_FLOWING,
-		                                        _world.GetDimension() == Dimension::Nether ? 10 : 30);
+			_world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_LAVA_FLOWING, LAVA_TICK_RATE);
 		TryLavaHarden(_world, _pos);
 	};
 	blockBehaviors[BLOCK_LAVA_FLOWING].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
 	                                                              BlockType /*_blockId*/) -> void {
-		// Stack overflow if this was regular set block!
-		if (_world.tickScheduler)
-			_world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_LAVA_FLOWING,
-		                                        _world.GetDimension() == Dimension::Nether ? 10 : 30);
 		TryLavaHarden(_world, _pos);
 	};
 	blockBehaviors[BLOCK_LAVA_STILL].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
@@ -386,8 +384,7 @@ void RegisterFluidBehaviors() {
 		// Stack overflow if this was regular set block!
 		_world.SetBlockRaw(_pos, BLOCK_LAVA_FLOWING, _world.GetBlockMeta(_pos));
 		if (_world.tickScheduler)
-			_world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_LAVA_FLOWING,
-		                                        _world.GetDimension() == Dimension::Nether ? 10 : 30);
+			_world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_LAVA_FLOWING, LAVA_TICK_RATE);
 		TryLavaHarden(_world, _pos);
 	};
 	blockBehaviors[BLOCK_LAVA_STILL].onBlockAdded = [](WorldManager& _world, Int3 _pos) -> void {
@@ -396,7 +393,7 @@ void RegisterFluidBehaviors() {
 	blockBehaviors[BLOCK_LAVA_FLOWING].onTick = [](WorldManager& _world, Int3 _pos, uint8_t /*_meta*/,
 	                                               Java::Random& _random) -> void {
 		FlowingFluidTick(_world, _pos, BLOCK_LAVA_FLOWING, BLOCK_LAVA_STILL, MaterialType::Lava,
-		                 _world.GetDimension() == Dimension::Nether ? 10 : 30, _random);
+		                 LAVA_TICK_RATE, _random);
 	};
 	blockBehaviors[BLOCK_LAVA_STILL].onTick = [](WorldManager& _world, Int3 _pos, uint8_t /*_meta*/,
 	                                             Java::Random& _random) -> void {
@@ -428,12 +425,6 @@ void RegisterFluidBehaviors() {
 	// FLUID PHYSICS (water)
 	blockBehaviors[BLOCK_WATER_FLOWING].onBlockAdded = [](WorldManager& _world, Int3 _pos) -> void {
 		// Schedule ourselves for an update
-		if (_world.tickScheduler)
-			_world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_WATER_FLOWING, 5);
-	};
-	blockBehaviors[BLOCK_WATER_FLOWING].onNeighborBlockChange = [](WorldManager& _world, Int3 _pos,
-	                                                               BlockType /*_blockId*/) -> void {
-		// Stack overflow if this was regular set block!
 		if (_world.tickScheduler)
 			_world.tickScheduler->ScheduleUpdateTick(_pos, BLOCK_WATER_FLOWING, 5);
 	};

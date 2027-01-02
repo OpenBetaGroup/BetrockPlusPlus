@@ -71,6 +71,7 @@ public:
 	}
 
 	NbtSlotId GetNbtSlotId(NetworkSlotId _slot) {
+		// See https://openbeta.group/beta-wiki/general/inventory
 		if (_slot >= 9 && _slot <= 35)
 			return static_cast<int8_t>(_slot.value);
 		if (_slot >= 5 && _slot <= 8)
@@ -81,6 +82,7 @@ public:
 	}
 
 	NetworkSlotId GetNetworkSlotId(NbtSlotId _slot) const override {
+		// See https://openbeta.group/beta-wiki/general/inventory
 		if (_slot >= 100 && _slot <= 103)
 			return 5 + (8 - (_slot - 95));
 		if (_slot >= 9 && _slot <= 35)
@@ -90,23 +92,25 @@ public:
 		return -1;
 	}
 
-	// Tries to "pickup" an item. Returns if it succeeded
-	// Not sure why vanilla does it in such a convoluted way
-	// but it is the way it is
+	// Tries to "pickup" an item. Returns if anything was picked up
 	bool PickupItem(ItemStack& _stack) {
-		// Can we combine with anything in the inventory?
-		if (CanMergeItemStackInInventory(_stack, false, 9, 35)) {
-			MergeItemStackInInventory(_stack, false, 9, 35);
-			return true;
-		} else {
-			// We couldn't combine this stack with anything in the inventory
-			// so try the hotbar
-			if (MergeItemStackInInventory(_stack, false, 36, 44)) {
-				return true;
-			}
-			// Try to find an empty slot in the inventory as a last resort
-			return MergeItemStackInInventory(_stack, false, 9, 35);
+		const ItemAmount countBefore = _stack.count;
+
+		// Top up matching stacks BEFORE using any empty slot
+		// 0 = first hotbar slot, 8 = last hotbar slot 
+		// 9 = top left inventory slot, 35 = bottom right inventory slot
+		for (int i = 0; i < 36 && _stack.count > 0; i++) {
+			NetworkSlotId slot = GetNetworkSlotId(i);
+			if (CanMergeItemStackInInventory(_stack, false, slot, slot))
+				MergeItemStackInInventory(_stack, false, slot, slot);
 		}
+
+		for (int i = 0; i < 36 && _stack.count > 0; i++) {
+			NetworkSlotId slot = GetNetworkSlotId(i);
+			MergeItemStackInInventory(_stack, false, slot, slot);
+		}
+
+		return _stack.count != countBefore;
 	}
 };
 

@@ -150,7 +150,7 @@ bool CanMushroomSurviveAt(WorldAccess& _world, Int3 _pos) {
 		return false;
 	uint8_t lightLevel = _world.GetComboLight(_pos);
 	BlockType belowBlock = _world.GetBlockType({ _pos.x, _pos.y - 1, _pos.z });
-	bool canGrowOnBlock = blockProperties[belowBlock].isOpaqueCube;
+	bool canGrowOnBlock = blockProperties[belowBlock].isOpaqueCube && belowBlock != BLOCK_DOUBLE_SLAB;
 	return lightLevel < 13 && canGrowOnBlock;
 }
 
